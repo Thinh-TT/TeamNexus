@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TeamNexus.Modules.Ai.Services.Jev.Local;
 
 namespace TeamNexus.Modules.Ai.Services.Jev;
 
@@ -143,11 +144,12 @@ public sealed class JevDecisionService : IJevDecisionService
         var confidence = ConfidenceOf(answers, DomainQuestion);
         var advice = ConfidenceRouting.For(confidence, _options.Effective);
         var latencyMs = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        var decisionSource = JevDecisionSources.FromProvider(decision?.Provider);
 
         if (advice == ConfidenceRouting.ManualRequired)
         {
             LogDegraded("TriageTask", confidence, Stopwatch.GetElapsedTime(start));
-            return EmptyTriageResult(advice, latencyMs, ToUsage(decision));
+            return EmptyTriageResult(advice, latencyMs, ToUsage(decision), decision?.Model, decisionSource);
         }
 
         var domain = ResolveChoice(answers, DomainQuestion, domains);
@@ -170,12 +172,14 @@ public sealed class JevDecisionService : IJevDecisionService
             advice,
             options,
             latencyMs,
-            ToUsage(decision));
+            ToUsage(decision),
+            decision?.Model,
+            decisionSource);
 
         _logger.LogDebug(
-            "Jev triage: advice={Advice}, confidence={Confidence}, latencyMs={LatencyMs}, "
+            "Jev triage: advice={Advice}, confidence={Confidence}, latencyMs={LatencyMs}, source={Source}, "
             + "domain={Domain}, workType={WorkType}, priority={Priority}, security={Security}.",
-            advice, confidence, latencyMs,
+            advice, confidence, latencyMs, decisionSource,
             result.SuggestedDomain, result.SuggestedWorkType, result.SuggestedPriority, needsSecurity);
 
         return result;
@@ -311,7 +315,9 @@ public sealed class JevDecisionService : IJevDecisionService
             advice != ConfidenceRouting.ManualRequired && ResolveNoul(answers, DominoRiskQuestion),
             confidence,
             advice,
-            ToUsage(decision));
+            ToUsage(decision),
+            decision?.Model,
+            JevDecisionSources.FromProvider(decision?.Provider));
 
         _logger.LogDebug(
             "Jev observer risk: advice={Advice}, confidence={Confidence}, latencyMs={LatencyMs}, severity={Severity}, "
@@ -499,8 +505,12 @@ public sealed class JevDecisionService : IJevDecisionService
     /// what the failed attempt cost (Jev bills input tokens whether or not the answer was usable).
     /// </summary>
     private static TaskTriageResult EmptyTriageResult(
-        string advice, long latencyMs = 0, JevDecisionUsage? usage = null)
-        => new(null, null, null, false, 0d, advice, [], latencyMs, usage);
+        string advice,
+        long latencyMs = 0,
+        JevDecisionUsage? usage = null,
+        string? providerModel = null,
+        string? decisionSource = null)
+        => new(null, null, null, false, 0d, advice, [], latencyMs, usage, providerModel, decisionSource);
 
     /// <summary>
     /// Confidence of the decision as a whole. Read from the question that carries the routing weight

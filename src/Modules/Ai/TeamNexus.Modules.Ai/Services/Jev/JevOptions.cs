@@ -1,3 +1,5 @@
+using TeamNexus.Modules.Ai.Services.Jev.Local;
+
 namespace TeamNexus.Modules.Ai.Services.Jev;
 
 /// <summary>
@@ -99,6 +101,48 @@ public sealed class JevOptions
     /// </summary>
     public int RagEmbeddingDimension { get; set; } = 1_536;
 
+    // ---- Giai đoạn 15.6: Model Cascading & Self-Hosted Student Models ----------------------------
+
+    /// <summary>
+    /// Selects how <see cref="IJevDecisionProvider"/> routes decisions: <c>Cloud</c> (default, preserves
+    /// Phase 14.7 behaviour), <c>LocalOnly</c> ($0 local student only for eligible tasks), or
+    /// <c>Cascade</c> (local student first, escalating to Jev Cloud below <see cref="CascadeConfidenceThreshold"/>).
+    /// </summary>
+    public string ProviderMode { get; set; } = JevProviderModes.Cloud;
+
+    /// <summary>
+    /// Directory containing distilled ONNX student artifacts (<c>triage/</c> and <c>observer/</c>).
+    /// Relative paths resolve against <see cref="AppContext.BaseDirectory"/> with fallback to the working directory.
+    /// </summary>
+    public string LocalModelsDir { get; set; } = "ml-models";
+
+    /// <summary>
+    /// Minimum calibrated confidence required for <c>Cascade</c> mode to short-circuit on the local
+    /// student model instead of escalating to Jev Cloud. Clamped in <see cref="Effective"/> to <c>[0.50, 0.99]</c>.
+    /// </summary>
+    public double CascadeConfidenceThreshold { get; set; } = 0.85;
+
+    /// <summary>
+    /// When <c>true</c> (default), a cloud provider failure during Cascade escalation falls back gracefully
+    /// to the already-computed local prediction instead of degrading to an empty suggestion.
+    /// </summary>
+    public bool FallbackToLocalOnCloudError { get; set; } = true;
+
+    /// <summary>Allows the local Auto-Triage student model to serve eligible triage requests.</summary>
+    public bool EnableLocalTriage { get; set; } = true;
+
+    /// <summary>Allows the local Observer Risk student model to serve Observer severity scans.</summary>
+    public bool EnableLocalObserver { get; set; } = true;
+
+    /// <summary>
+    /// Explicit opt-in prototype heuristic engine used only when trained ONNX weights are not yet present
+    /// on disk. Defaults to <c>false</c> so production never mistakes a heuristic prototype for a trained model.
+    /// </summary>
+    public bool AllowPrototypeHeuristicModel { get; set; }
+
+    /// <summary>Normalized execution mode (<c>Cloud</c>, <c>LocalOnly</c>, or <c>Cascade</c>).</summary>
+    public string EffectiveProviderMode => JevProviderModes.Normalize(ProviderMode);
+
     /// <summary>True when a usable key is configured → the real OpenRouter provider instead of the fake one.</summary>
     public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
 
@@ -151,6 +195,10 @@ public sealed class JevOptions
             var medium = Math.Clamp(MediumConfidenceThreshold, 0.05, 0.90);
             var high = Math.Clamp(HighConfidenceThreshold, medium + 0.05, 0.99);
 
+            var cascadeThreshold = double.IsFinite(CascadeConfidenceThreshold)
+                ? Math.Clamp(CascadeConfidenceThreshold, 0.50, 0.99)
+                : 0.85;
+
             return new JevEffectiveOptions(
                 TimeoutSeconds: Math.Clamp(TimeoutSeconds, 1, 120),
                 HighConfidenceThreshold: high,
@@ -161,7 +209,9 @@ public sealed class JevOptions
                 RagChunkChars: Math.Clamp(RagChunkChars, 200, 8_000),
                 RagMaxChunksPerDocument: Math.Clamp(RagMaxChunksPerDocument, 1, 2_000),
                 RagMaxContextChars: Math.Clamp(RagMaxContextChars, 200, 20_000),
-                RagEmbeddingDimension: Math.Clamp(RagEmbeddingDimension, 64, 8_192));
+                RagEmbeddingDimension: Math.Clamp(RagEmbeddingDimension, 64, 8_192),
+                CascadeConfidenceThreshold: cascadeThreshold,
+                ProviderMode: EffectiveProviderMode);
         }
     }
 }
@@ -177,4 +227,6 @@ public sealed record JevEffectiveOptions(
     int RagChunkChars,
     int RagMaxChunksPerDocument,
     int RagMaxContextChars,
-    int RagEmbeddingDimension);
+    int RagEmbeddingDimension,
+    double CascadeConfidenceThreshold = 0.85,
+    string ProviderMode = JevProviderModes.Cloud);
