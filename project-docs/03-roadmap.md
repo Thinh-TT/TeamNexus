@@ -2,7 +2,7 @@
 
 > Tài liệu theo dõi tiến độ tổng thể và các tiêu chí hoàn thành (Definition of Done – DoD) qua từng giai đoạn của dự án **TeamNexus**.
 >
-> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `16 (⏳)`.
+> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `15.6 (✅)` → `16 (⏳)`.
 
 ---
 
@@ -28,6 +28,7 @@
 | **14.6** | Hoàn thiện UX Đính kèm Thẻ & Chống rò rỉ Định danh | ✅ Hoàn thành | 11 | 665 | 657 |
 | **14.7** | Kiến trúc Hybrid AI với Jev, Personas, ReAct & RAG (`pgvector`) | ✅ Hoàn thành | 14 | 1.167 | 738 |
 | **15** | Tích hợp Hệ sinh thái Bên ngoài (Slack, Discord, GitHub) | ✅ Hoàn thành | 16 | 1.346 | 799 |
+| **15.6** | Tối ưu Chi phí AI: Model Cascading & Knowledge Distillation (ONNX) | ✅ Hoàn thành | 16 | 1.366 *(686 Pure)* | 803 |
 | **16** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
 
 ---
@@ -298,6 +299,22 @@ Kết nối TeamNexus với hệ sinh thái công cụ phát triển phần mề
 
 > **Kết quả nghiệm thu:** **16 migrations** (35 bảng vật lý) · Backend **1.346 tests PASS** (0 fail, 0 skip) · Frontend **799 tests PASS** (129 test files).
 > **Hồ sơ chi tiết:** Thiết kế [`07-external-integrations-design.md`](07-external-integrations-design.md) · Kế hoạch [`tasks/phase-15-0-external-integrations-master-plan.md`](tasks/phase-15-0-external-integrations-master-plan.md) (`phase-15-1..15-5.md`) · Bàn giao [`tasks/handovers/phase-15-remaining-frontend-handover.md`](tasks/handovers/phase-15-remaining-frontend-handover.md) · Báo cáo review [`report/reviews/phase-15-3-15-4-code-review-and-remediation-plan.md`](report/reviews/phase-15-3-15-4-code-review-and-remediation-plan.md), [`report/reviews/phase-15-5-code-review-and-remediation-plan.md`](report/reviews/phase-15-5-code-review-and-remediation-plan.md) · Báo cáo nghiệm thu [`report/phase-15-external-integrations-test-report.md`](report/phase-15-external-integrations-test-report.md) & [`report/phase-14-15-acceptance-test-and-remediation-report.md`](report/phase-14-15-acceptance-test-and-remediation-report.md).
+
+---
+
+## Giai đoạn 15.6: Tối ưu Chi phí AI — Model Cascading & Knowledge Distillation — ✅ HOÀN THÀNH
+
+Giải quyết bài toán chi phí API bên thứ 3 và phụ thuộc nhà cung cấp ở tầng System-1 (Jev 1.13) bằng kiến trúc **Model Cascading** kết hợp **Knowledge Distillation** và hiệu chỉnh xác suất (**Temperature Scaling**): triển khai 2 Student Models tự host chạy trực tiếp trên CPU trong .NET 10 qua **ONNX Runtime** cho **Auto-Triage** (Multilingual Transformer INT8) và **Observer Risk Severity** (Tabular 15 đặc trưng), bọc trong `CascadingJevDecisionProvider` trên đúng cổng `IJevDecisionProvider` mà không thay đổi schema CSDL.
+
+**Yêu cầu hoàn thiện (DoD):**
+- [x] Ban hành tài liệu đặc tả kỹ thuật & học thuật [`08-model-cascading-and-knowledge-distillation.md`](08-model-cascading-and-knowledge-distillation.md).
+- [x] Tích hợp `Microsoft.ML.OnnxRuntime` & `Microsoft.ML.Tokenizers` vào `TeamNexus.Modules.Ai`, xây dựng `LocalModelCalibration`, `ObserverFeatureExtractor`, `OnnxLocalStudentInferenceEngine`, `HeuristicPrototypeStudentEngine` (bật tường minh qua config), `LocalStudentDecisionProvider` và `CascadingJevDecisionProvider` hỗ trợ 3 chế độ `Cloud | LocalOnly | Cascade`.
+- [x] Mở rộng DTO theo nguyên tắc Append-Only (`decisionSource`) và hiển thị badge nguồn suy luận (`Local AI · $0`, `Jev Cloud`, `Local Fallback`) trên `JevTriagePanel`.
+- [x] Xây dựng bộ khung Python ML Pipeline (`ml-pipeline/`) và Google Colab Notebook (`TeamNexus_Phase15_6_Colab.ipynb`) hoàn chỉnh.
+- [x] Hoàn thành chạy huấn luyện mô hình thực tế trên bộ dữ liệu Distillation (`1.800` Triage + `1.120` Observer từ Jev 1.13, tổng phí `$0.0875`), kiểm chứng chạy trực tiếp cả 2 file `.onnx` trong `.NET 10` (`OnnxRealModelSmokeTests` PASS), và ghi nhận bảng Benchmark + biểu đồ Reliability/Pareto vào `08-model-cascading-and-knowledge-distillation.md`.
+
+> **Kết quả nghiệm thu:** **16 migrations** (0 thay đổi schema) · Backend **686 Pure unit tests PASS** (+20 tests mới, gồm `OnnxRealModelSmokeTests` nạp thật 2 model ONNX) · Frontend **803 tests PASS** (`oxlint` 0/0, `tsc -b` 0) · Observer ONNX **`0.9965` Macro-F1 (`15.6 KB`, `$0`)** · Triage Calibration ECE **`0.2462 → 0.0484`** · Cascade (`τ = 0.75–0.85`) nâng Domain Macro-F1 từ `0.410` lên **`0.958–0.994`** (`−22.8%` chi phí API ở `τ = 0.75`).
+> **Hồ sơ chi tiết:** Thiết kế & Benchmark [`08-model-cascading-and-knowledge-distillation.md`](08-model-cascading-and-knowledge-distillation.md) · Pipeline & Colab Notebook [`../ml-pipeline/README.md`](../ml-pipeline/README.md).
 
 ---
 

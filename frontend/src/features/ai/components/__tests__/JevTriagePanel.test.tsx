@@ -237,4 +237,70 @@ describe('JevTriagePanel', () => {
       expect(devops.getAttribute('aria-label')).not.toBe(bug.getAttribute('aria-label'))
     })
   })
+
+  describe('Phase 15.6: Model Cascading decision source badges', () => {
+    const baseData: TaskTriageResponse = {
+      suggestedDomain: 'Database',
+      suggestedWorkType: 'Bug',
+      suggestedPriority: 'High',
+      needsSecurityReview: false,
+      confidenceScore: 0.91,
+      routingAdvice: 'DirectAssign',
+      options: [],
+      degraded: false,
+      model: 'local-onnx-triage-v1',
+      latencyMs: 12,
+    }
+
+    it('renders Local AI · $0 badge when decisionSource is cascade-local', () => {
+      render(
+        <JevTriagePanel
+          triageData={{ ...baseData, decisionSource: 'cascade-local' }}
+          isLoading={false}
+          isDegraded={false}
+        />
+      )
+
+      const badge = screen.getByTestId('jev-decision-source-badge')
+      expect(badge).toHaveTextContent('Local AI · $0')
+    })
+
+    it('renders Jev Cloud badge when decisionSource is cascade-cloud', () => {
+      render(
+        <JevTriagePanel
+          triageData={{ ...baseData, model: 'typesafe/jev-1.13', latencyMs: 680, decisionSource: 'cascade-cloud' }}
+          isLoading={false}
+          isDegraded={false}
+        />
+      )
+
+      const badge = screen.getByTestId('jev-decision-source-badge')
+      expect(badge).toHaveTextContent('Jev Cloud')
+    })
+
+    it('renders Local Fallback badge when decisionSource is cascade-local-fallback', () => {
+      render(
+        <JevTriagePanel
+          triageData={{ ...baseData, decisionSource: 'cascade-local-fallback' }}
+          isLoading={false}
+          isDegraded={false}
+        />
+      )
+
+      const badge = screen.getByTestId('jev-decision-source-badge')
+      expect(badge).toHaveTextContent('Local Fallback')
+    })
+
+    it('omits the source badge when decisionSource is cloud or absent', () => {
+      render(
+        <JevTriagePanel
+          triageData={{ ...baseData, decisionSource: 'cloud' }}
+          isLoading={false}
+          isDegraded={false}
+        />
+      )
+
+      expect(screen.queryByTestId('jev-decision-source-badge')).toBeNull()
+    })
+  })
 })

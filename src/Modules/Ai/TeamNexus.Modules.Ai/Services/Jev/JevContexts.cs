@@ -105,7 +105,9 @@ public sealed record TaskTriageResult(
     string RoutingAdvice,
     IReadOnlyList<TriageOption> Options,
     long LatencyMs = 0,
-    JevDecisionUsage? Usage = null);
+    JevDecisionUsage? Usage = null,
+    string? ProviderModel = null,
+    string? DecisionSource = null);
 
 /// <summary>One ranked option inside a triage result: which field, which value, how likely.</summary>
 public sealed record TriageOption(string Field, string Value, double Probability);
@@ -133,7 +135,9 @@ public sealed record ObserverRiskAssessmentResult(
     bool HasDominoRisk,
     double ConfidenceScore,
     string RoutingAdvice,
-    JevDecisionUsage? Usage = null);
+    JevDecisionUsage? Usage = null,
+    string? ProviderModel = null,
+    string? DecisionSource = null);
 
 /// <summary>Recovery routing decision (Giai đoạn 14.7 §A5 Phần B).</summary>
 public sealed record RecoveryActionDecisionResult(

@@ -40,6 +40,46 @@ const FIELD_LABELS: Record<string, string> = {
 
 const fieldLabel = (field: string): string => FIELD_LABELS[field] ?? field
 
+interface SourceBadgeSpec {
+  label: string
+  tooltip: string
+  color: string
+  bg: string
+  border: string
+}
+
+const getDecisionSourceBadge = (source?: string | null): SourceBadgeSpec | null => {
+  switch (source) {
+    case 'local':
+    case 'cascade-local':
+      return {
+        label: 'Local AI · $0',
+        tooltip: 'Xử lý cục bộ bởi Student Model tự host — không tốn phí API bên thứ ba.',
+        color: '#047857',
+        bg: '#ecfdf5',
+        border: '#a7f3d0',
+      }
+    case 'cascade-local-fallback':
+      return {
+        label: 'Local Fallback',
+        tooltip: 'Jev Cloud tạm không khả dụng sau khi escalate — đang dùng kết quả từ Student Model cục bộ.',
+        color: '#b45309',
+        bg: '#fffbeb',
+        border: '#fde68a',
+      }
+    case 'cascade-cloud':
+      return {
+        label: 'Jev Cloud',
+        tooltip: 'Độ tự tin model cục bộ chưa đạt ngưỡng — hệ thống đã tự động chuyển tiếp lên Jev 1.13.',
+        color: '#4338ca',
+        bg: '#eef2ff',
+        border: '#c7d2fe',
+      }
+    default:
+      return null
+  }
+}
+
 /**
  * Jev System 1 triage suggestions for a task (Giai đoạn 14.7 §A3).
  *
@@ -98,9 +138,11 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
     routingAdvice,
     options,
     latencyMs,
+    decisionSource,
   } = triageData
 
   const confidencePct = formatConfidencePercent(confidenceScore)
+  const sourceBadge = getDecisionSourceBadge(decisionSource)
 
   return (
     <Card
@@ -147,25 +189,52 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
             </Tag>
           </Flex>
 
-          {latencyMs > 0 && (
-            <Space
-              size={4}
-              style={{
-                padding: '1px 7px',
-                borderRadius: 6,
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
-              }}
-            >
-              <ClockCircleOutlined style={{ fontSize: 11, color: '#64748b' }} />
-              <Typography.Text
-                type="secondary"
-                style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)', fontWeight: 500 }}
+          <Flex align="center" gap={6} style={{ flexShrink: 0 }}>
+            {sourceBadge && (
+              <Tooltip title={sourceBadge.tooltip}>
+                <Tag
+                  data-testid="jev-decision-source-badge"
+                  style={{
+                    margin: 0,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: 'var(--tn-font-mono, monospace)',
+                    color: sourceBadge.color,
+                    backgroundColor: sourceBadge.bg,
+                    border: `1px solid ${sourceBadge.border}`,
+                    borderRadius: 6,
+                    padding: '1px 7px',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  {sourceBadge.label}
+                </Tag>
+              </Tooltip>
+            )}
+
+            {latencyMs > 0 && (
+              <Space
+                size={4}
+                style={{
+                  padding: '1px 7px',
+                  borderRadius: 6,
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
               >
-                {latencyMs}ms
-              </Typography.Text>
-            </Space>
-          )}
+                <ClockCircleOutlined style={{ fontSize: 11, color: '#64748b' }} />
+                <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)', fontWeight: 500 }}
+                >
+                  {latencyMs}ms
+                </Typography.Text>
+              </Space>
+            )}
+          </Flex>
         </Flex>
 
         {needsSecurityReview && (

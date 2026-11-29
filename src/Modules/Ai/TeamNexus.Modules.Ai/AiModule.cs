@@ -14,6 +14,7 @@ using TeamNexus.Modules.Ai.Services.Appliers;
 using TeamNexus.Modules.Ai.Services.Email;
 using TeamNexus.Modules.Ai.Services.Integrations;
 using TeamNexus.Modules.Ai.Services.Jev;
+using TeamNexus.Modules.Ai.Services.Jev.Local;
 using TeamNexus.Modules.Ai.Services.Knowledge;
 using TeamNexus.Modules.Board.Endpoints;
 using TeamNexus.Modules.Board.Services;
@@ -101,13 +102,30 @@ public static class AiModule
             client.Timeout = options.Timeout;
         });
 
+        // Giai đoạn 15.6: self-hosted ONNX student inference engine & Model Cascading decorator.
+        // Default mode remains `Cloud` so existing deployments and tests keep 100% identical behaviour until
+        // operators explicitly switch `Jev:ProviderMode` to `Cascade` or `LocalOnly`.
+        services.AddSingleton<ILocalStudentInferenceEngine, OnnxLocalStudentInferenceEngine>();
+        services.AddSingleton<LocalStudentDecisionProvider>();
+
         services.AddSingleton<IJevDecisionProvider>(provider =>
         {
             var options = provider.GetRequiredService<IOptions<JevOptions>>().Value;
 
-            return options.HasApiKey
+            IJevDecisionProvider remoteProvider = options.HasApiKey
                 ? ActivatorUtilities.CreateInstance<JevDecisionHttpProvider>(provider)
                 : ActivatorUtilities.CreateInstance<FakeJevDecisionProvider>(provider);
+
+            return options.EffectiveProviderMode switch
+            {
+                JevProviderModes.LocalOnly => provider.GetRequiredService<LocalStudentDecisionProvider>(),
+                JevProviderModes.Cascade => new CascadingJevDecisionProvider(
+                    provider.GetRequiredService<LocalStudentDecisionProvider>(),
+                    remoteProvider,
+                    provider.GetRequiredService<IOptions<JevOptions>>(),
+                    provider.GetRequiredService<ILogger<CascadingJevDecisionProvider>>()),
+                _ => remoteProvider,
+            };
         });
 
         // Singleton for the same reason the providers are: it holds only configuration, a stateless
@@ -624,17 +642,27 @@ public static class AiModule
         var effectiveJev = jev.Effective;
 
         logger.LogInformation(
-            "Ai module: Jev enabled={Enabled}, provider={Provider}, model={Model}, url={Url}, "
+            "Ai module: Jev enabled={Enabled}, mode={Mode}, provider={Provider}, model={Model}, url={Url}, "
             + "timeout={TimeoutSeconds}s, highConfidence={High}, mediumConfidence={Medium}, "
+            + "cascadeThreshold={CascadeThreshold}, localModelsDir={LocalModelsDir}, prototypeLocal={PrototypeLocal}, "
             + "observerSeverityRouting={ObserverRouting}, autoRecoveryPlan={RecoveryPlan}, rag={Rag} "
             + "(dimension={Dimension}).",
             jev.Enabled,
-            jev.HasApiKey ? nameof(JevDecisionHttpProvider) : nameof(FakeJevDecisionProvider),
+            jev.EffectiveProviderMode,
+            jev.EffectiveProviderMode switch
+            {
+                JevProviderModes.LocalOnly => nameof(LocalStudentDecisionProvider),
+                JevProviderModes.Cascade => nameof(CascadingJevDecisionProvider),
+                _ => jev.HasApiKey ? nameof(JevDecisionHttpProvider) : nameof(FakeJevDecisionProvider),
+            },
             jev.EffectiveModel,
             jev.DecisionsUri,
             effectiveJev.TimeoutSeconds,
             effectiveJev.HighConfidenceThreshold,
             effectiveJev.MediumConfidenceThreshold,
+            effectiveJev.CascadeConfidenceThreshold,
+            jev.LocalModelsDir,
+            jev.AllowPrototypeHeuristicModel,
             jev.ObserverSeverityRouting,
             jev.AutoRecoveryPlanEnabled,
             jev.RagEnabled,

@@ -36,7 +36,8 @@ public sealed record TaskTriageResponse(
     IReadOnlyList<TriageOptionResponse> Options,
     bool Degraded,
     string Model,
-    long LatencyMs = 0);
+    long LatencyMs = 0,
+    string? DecisionSource = null);
 
 /// <summary>One scored assignee candidate (Giai đoạn 14.7 §A4).</summary>
 /// <param name="Reason">

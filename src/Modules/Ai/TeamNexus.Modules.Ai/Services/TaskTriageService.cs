@@ -216,8 +216,22 @@ public sealed class TaskTriageService : ITaskTriageService
             result.RoutingAdvice,
             result.Options.Select(option => new TriageOptionResponse(option.Field, option.Value, option.Probability)).ToList(),
             Degraded: IsProviderDegraded(result.Usage),
-            Model: _options.EffectiveModel,
-            LatencyMs: result.LatencyMs);
+            Model: ResolveEffectiveModelName(result),
+            LatencyMs: result.LatencyMs,
+            DecisionSource: result.DecisionSource);
+
+    private string ResolveEffectiveModelName(Jev.TaskTriageResult result)
+    {
+        if (!string.IsNullOrWhiteSpace(result.ProviderModel)
+            && (string.Equals(result.DecisionSource, Jev.Local.JevDecisionSources.Local, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(result.DecisionSource, Jev.Local.JevDecisionSources.CascadeLocal, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(result.DecisionSource, Jev.Local.JevDecisionSources.CascadeLocalFallback, StringComparison.OrdinalIgnoreCase)))
+        {
+            return result.ProviderModel;
+        }
+
+        return _options.EffectiveModel;
+    }
 
     /// <summary>
     /// <c>true</c> only when the call never produced a decision (provider exception/timeout ⇒

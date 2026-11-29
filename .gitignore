@@ -500,3 +500,13 @@ sqlite_mcp_server.db
 sqlite_mcp_server.db-*
 *.sqlite_mcp*
 .mcp/
+
+# ---- Phase 15.6 ML distillation artifacts (large ONNX weights & raw datasets) ----
+ml-models/
+ml-pipeline/data/
+ml-pipeline/*.zip
+reports/
+
+
+TeamNexus.mdj
+TeamNexus.mdj.bak

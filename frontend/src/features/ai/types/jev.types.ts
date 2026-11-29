@@ -11,6 +11,14 @@ export interface TaskTriageRequest {
   description?: string | null
 }
 
+export type JevDecisionSource =
+  | 'cloud'
+  | 'local'
+  | 'cascade-local'
+  | 'cascade-cloud'
+  | 'cascade-local-fallback'
+  | 'fake'
+
 export interface TaskTriageResponse {
   suggestedDomain: string | null
   suggestedWorkType: string | null
@@ -22,6 +30,7 @@ export interface TaskTriageResponse {
   degraded: boolean
   model: string
   latencyMs: number
+  decisionSource?: JevDecisionSource | string | null
 }
 
 export interface CandidateSuggestion {
