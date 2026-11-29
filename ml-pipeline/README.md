@@ -84,12 +84,17 @@ Compress-Archive -Path ml-pipeline/data/*_train.jsonl, ml-pipeline/data/*_val.js
 
 ### Bước 4 — Nạp Model ONNX thật vào Backend .NET 10
 
-Giải nén thư mục `ml-models/` vào gốc repo (`e:\TeamNexus\ml-models\`) rồi khởi chạy ở chế độ **Cascade**:
+Giải nén thư mục `ml-models/` vào gốc repo (`e:\TeamNexus\ml-models\`), chỉnh cấu hình vận hành trong file `.env` ở thư mục gốc repo (tạo từ `.env.example`):
+
+```dotenv
+Jev__ProviderMode=Cascade
+Jev__LocalModelsDir=ml-models
+Jev__CascadeConfidenceThreshold=0.85
+Jev__AllowPrototypeHeuristicModel=false
+```
+
+Sau đó khởi chạy Backend bình thường (tự động đọc `.env` ở môi trường `Development`, trong khi API keys vẫn lấy an toàn từ `.NET User Secrets`):
 
 ```powershell
-$env:Jev__ProviderMode = "Cascade"
-$env:Jev__LocalModelsDir = "ml-models"
-$env:Jev__CascadeConfidenceThreshold = "0.85"
-$env:Jev__AllowPrototypeHeuristicModel = "false"
 dotnet run --project src/TeamNexus.Api
 ```

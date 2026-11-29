@@ -12,3 +12,5 @@ tests/
 project-docs/
 *.md
 .gitignore
+.env
+.env.*
