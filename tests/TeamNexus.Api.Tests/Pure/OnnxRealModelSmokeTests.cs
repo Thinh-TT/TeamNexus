@@ -125,4 +125,30 @@ public sealed class OnnxRealModelSmokeTests
         Assert.True(criticalResp.Answers["immediateAlert"].Noul > 0.5);
         Assert.True(healthyResp.Answers["immediateAlert"].Noul < 0.5);
     }
+
+    [Fact]
+    public void RealOnnxModels_ResolveDefaultRelativeLocalModelsDir_WhenRunningFromBinDirectory()
+    {
+        if (FindRepoMlModelsDir() is null)
+        {
+            // Clean CI environment without large .onnx binaries.
+            return;
+        }
+
+        // Exact default configuration used by TeamNexus.Api when running locally with Jev__ProviderMode=LocalOnly.
+        using var engine = new OnnxLocalStudentInferenceEngine(
+            Options.Create(new JevOptions
+            {
+                LocalModelsDir = "ml-models",
+                AllowPrototypeHeuristicModel = false,
+                EnableLocalTriage = true,
+                EnableLocalObserver = true,
+            }),
+            NullLogger<OnnxLocalStudentInferenceEngine>.Instance);
+
+        Assert.True(engine.IsTriageAvailable, "Expected default relative 'ml-models' to resolve triage-student.onnx from repo root.");
+        Assert.True(engine.IsObserverAvailable, "Expected default relative 'ml-models' to resolve observer-risk-student.onnx from repo root.");
+        Assert.Equal("local-onnx-triage-v1", engine.TriageModelName);
+        Assert.Equal("local-onnx-observer-v1", engine.ObserverModelName);
+    }
 }

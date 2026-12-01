@@ -322,7 +322,7 @@ public sealed class OnnxLocalStudentInferenceEngine : ILocalStudentInferenceEngi
 
             _triageInitialized = true;
 
-            var dir = ResolveSubdirectory(TriageSubdirectory);
+            var dir = ResolveSubdirectory(TriageSubdirectory, TriageOnnxFileName);
             var onnxPath = Path.Combine(dir, TriageOnnxFileName);
             var calibrationPath = Path.Combine(dir, CalibrationFileName);
 
@@ -405,7 +405,7 @@ public sealed class OnnxLocalStudentInferenceEngine : ILocalStudentInferenceEngi
 
             _observerInitialized = true;
 
-            var dir = ResolveSubdirectory(ObserverSubdirectory);
+            var dir = ResolveSubdirectory(ObserverSubdirectory, ObserverOnnxFileName);
             var onnxPath = Path.Combine(dir, ObserverOnnxFileName);
             var calibrationPath = Path.Combine(dir, CalibrationFileName);
 
@@ -444,17 +444,80 @@ public sealed class OnnxLocalStudentInferenceEngine : ILocalStudentInferenceEngi
         }
     }
 
-    private string ResolveSubdirectory(string subDirectory)
+    private string ResolveSubdirectory(string subDirectory, string expectedModelFileName)
     {
         var configured = string.IsNullOrWhiteSpace(_options.LocalModelsDir)
             ? "ml-models"
             : _options.LocalModelsDir.Trim();
 
-        var root = Path.IsPathRooted(configured)
-            ? configured
-            : Path.Combine(AppContext.BaseDirectory, configured);
+        if (Path.IsPathRooted(configured))
+        {
+            return Path.Combine(configured, subDirectory);
+        }
 
-        return Path.Combine(root, subDirectory);
+        // Probe in deterministic priority order:
+        // 1. AppContext.BaseDirectory (published / container layout: /app/ml-models)
+        // 2. Working directory & ancestors up to repo root (dotnet run from repo root or src/TeamNexus.Api)
+        // 3. Ancestors of AppContext.BaseDirectory up to repo root (bin/Debug/net10.0 -> repo root)
+        var candidates = EnumerateRelativeProbeRoots(AppContext.BaseDirectory, Directory.GetCurrentDirectory());
+        foreach (var root in candidates)
+        {
+            var candidateDir = Path.Combine(root, configured, subDirectory);
+            if (File.Exists(Path.Combine(candidateDir, expectedModelFileName)))
+            {
+                return candidateDir;
+            }
+        }
+
+        return Path.Combine(AppContext.BaseDirectory, configured, subDirectory);
+    }
+
+    internal static IReadOnlyList<string> EnumerateRelativeProbeRoots(string baseDirectory, string currentDirectory)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var roots = new List<string>();
+
+        void AddRoot(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            var full = Path.GetFullPath(path);
+            if (seen.Add(full))
+            {
+                roots.Add(full);
+            }
+        }
+
+        void AddWithAncestors(string? startDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(startDirectory) || !Directory.Exists(startDirectory))
+            {
+                return;
+            }
+
+            var cursor = new DirectoryInfo(startDirectory);
+            for (var depth = 0; cursor is not null && depth < 8; depth++)
+            {
+                AddRoot(cursor.FullName);
+
+                // Stop walking once we reach the repository root so we never escape the project tree.
+                if (File.Exists(Path.Combine(cursor.FullName, "TeamNexus.sln")))
+                {
+                    break;
+                }
+
+                cursor = cursor.Parent;
+            }
+        }
+
+        AddRoot(baseDirectory);
+        AddWithAncestors(currentDirectory);
+        AddWithAncestors(baseDirectory);
+
+        return roots;
     }
 
     private static LocalModelCalibrationConfig LoadCalibration(string calibrationPath, string defaultModelVersion)
