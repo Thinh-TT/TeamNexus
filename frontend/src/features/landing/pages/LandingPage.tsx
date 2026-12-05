@@ -173,17 +173,21 @@ export const LandingPage: React.FC = () => {
           </Button>
         </Space>
 
-        <Space size="small">
+        <Flex align="center" gap={8}>
           <Button
             type="default"
             onClick={() => navigate('/login')}
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               borderColor: '#cbd5e1',
               color: '#334155',
               fontWeight: 600,
               borderRadius: 8,
               height: 40,
               padding: '0 16px',
+              lineHeight: 1,
             }}
           >
             Đăng nhập
@@ -193,18 +197,22 @@ export const LandingPage: React.FC = () => {
             icon={<GitHubIcon />}
             onClick={() => loginWithProvider('github')}
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
               border: 'none',
               borderRadius: 8,
               fontWeight: 600,
               height: 40,
               padding: '0 18px',
+              lineHeight: 1,
               boxShadow: '0 4px 14px rgba(79, 70, 229, 0.3)',
             }}
           >
             Bắt đầu với GitHub
           </Button>
-        </Space>
+        </Flex>
       </Header>
 
       <Content>

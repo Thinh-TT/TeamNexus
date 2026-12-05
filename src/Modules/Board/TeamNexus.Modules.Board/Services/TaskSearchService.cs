@@ -312,7 +312,7 @@ public sealed class TaskSearchService : ITaskSearchService
             .Select(b => b.WorkspaceId)
             .FirstOrDefaultAsync(ct);
 
-        var assigneeIsAiAgent = await TaskReadHelpers.ResolveAssigneeIsAiAgentAsync(_agents, workspaceId, tasks, ct);
+        var aiAgentAssigneeIds = await TaskReadHelpers.ResolveAiAgentAssigneeIdsAsync(_agents, workspaceId, tasks, ct);
 
         var boardNames = await _db.Boards
             .AsNoTracking()
@@ -334,7 +334,7 @@ public sealed class TaskSearchService : ITaskSearchService
                     t,
                     labelsByTask.GetValueOrDefault(t.Id, []),
                     counts.GetValueOrDefault(t.Id),
-                    assigneeIsAiAgent,
+                    TaskReadHelpers.IsTaskAssignedToAiAgent(t, aiAgentAssigneeIds),
                     // TryGetValue, NOT GetValueOrDefault: the latter yields Guid.Empty for a task with
                     // no live run, which serializes as "00000000-…" instead of null (Phase 7 harness bug).
                     activeRunIds.TryGetValue(t.Id, out var runId) ? runId : null,

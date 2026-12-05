@@ -1,6 +1,6 @@
 import React from 'react'
 import { HistoryOutlined } from '@ant-design/icons'
-import { Avatar, Button, Card, Empty, Flex, List, Typography } from 'antd'
+import { Avatar, Button, Card, Empty, Flex, Typography } from 'antd'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import 'dayjs/locale/vi'
@@ -48,47 +48,43 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
           style={{ margin: '24px 0' }}
         />
       ) : (
-        <List
-          itemLayout="horizontal"
-          dataSource={activities}
-          renderItem={(item) => {
+        <Flex vertical>
+          {activities.map((item) => {
             const actor = item.authorName || 'Hệ thống'
             const actionLabel = getActivityActionLabel(item.action)
 
             return (
-              <List.Item
+              <Flex
+                key={item.id}
+                align="flex-start"
+                gap={12}
                 style={{
                   padding: '10px 0',
                   borderBottom: '1px solid #f8fafc',
                 }}
               >
-                <List.Item.Meta
-                  avatar={
-                    <Avatar
-                      size={28}
-                      style={{
-                        backgroundColor: item.authorName ? '#6366f1' : '#94a3b8',
-                        fontSize: 12,
-                      }}
-                    >
-                      {actor[0]?.toUpperCase() ?? 'H'}
-                    </Avatar>
-                  }
-                  title={
-                    <Typography.Text style={{ fontSize: 13 }}>
-                      <strong>{actor}</strong> {actionLabel}
-                    </Typography.Text>
-                  }
-                  description={
-                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                      {dayjs(item.createdAt).fromNow()}
-                    </Typography.Text>
-                  }
-                />
-              </List.Item>
+                <Avatar
+                  size={28}
+                  style={{
+                    backgroundColor: item.authorName ? '#6366f1' : '#94a3b8',
+                    fontSize: 12,
+                    flexShrink: 0,
+                  }}
+                >
+                  {actor[0]?.toUpperCase() ?? 'H'}
+                </Avatar>
+                <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
+                  <Typography.Text style={{ fontSize: 13 }}>
+                    <strong>{actor}</strong> {actionLabel}
+                  </Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                    {dayjs(item.createdAt).fromNow()}
+                  </Typography.Text>
+                </Flex>
+              </Flex>
             )
-          }}
-        />
+          })}
+        </Flex>
       )}
     </Card>
   )

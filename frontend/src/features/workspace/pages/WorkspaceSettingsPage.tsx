@@ -161,15 +161,17 @@ export const WorkspaceSettingsPage: React.FC = () => {
           </Tag>
         </Flex>
 
-        <Button
-          type="primary"
-          icon={<EditOutlined />}
-          style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8, fontWeight: 600 }}
-          onClick={() => setModalOpen(true)}
-          data-testid="open-settings-modal-btn"
-        >
-          Chỉnh Sửa Cài Đặt
-        </Button>
+        {activeTab === 'general' && (
+          <Button
+            type="primary"
+            icon={<EditOutlined />}
+            style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8, fontWeight: 600 }}
+            onClick={() => setModalOpen(true)}
+            data-testid="open-settings-modal-btn"
+          >
+            Chỉnh Sửa Cài Đặt
+          </Button>
+        )}
       </div>
 
       <Content style={{ padding: '24px 32px', maxWidth: 1120, margin: '0 auto', width: '100%' }}>

@@ -219,7 +219,7 @@ export const TaskSearchFilters: React.FC<TaskSearchFiltersProps> = ({
                   onChange={(checked) => onFilterChange({ overdue: checked || undefined })}
                   data-testid="filter-overdue-switch"
                 />
-                <Typography.Text style={{ fontSize: 13 }}>Chỉ task quá hạn</Typography.Text>
+                <Typography.Text style={{ fontSize: 13 }}>Chỉ thẻ quá hạn</Typography.Text>
               </Space>
 
               <Space>
@@ -228,7 +228,7 @@ export const TaskSearchFilters: React.FC<TaskSearchFiltersProps> = ({
                   onChange={(checked) => onFilterChange({ includeDone: checked })}
                   data-testid="filter-include-done-switch"
                 />
-                <Typography.Text style={{ fontSize: 13 }}>Bao gồm task đã xong</Typography.Text>
+                <Typography.Text style={{ fontSize: 13 }}>Bao gồm thẻ đã xong</Typography.Text>
               </Space>
             </Flex>
           </Col>

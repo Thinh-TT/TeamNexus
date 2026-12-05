@@ -28,7 +28,6 @@ import {
   Popconfirm,
   Radio,
   Row,
-  Space,
   Statistic,
   Switch,
   Table,
@@ -298,16 +297,16 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 240,
+      width: 270,
       render: (_, record) => (
-        <Space size={4} wrap>
+        <Flex align="center" gap={6} wrap="nowrap">
           <Button
             size="small"
             icon={<SendOutlined />}
             loading={testingId === record.id}
             onClick={() => void handleTest(record.id)}
             data-testid={`test-webhook-btn-${record.id}`}
-            style={{ borderRadius: 6 }}
+            style={{ borderRadius: 6, whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             Gửi thử
           </Button>
@@ -316,7 +315,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
             icon={<HistoryOutlined />}
             onClick={() => void handleOpenHistory(record)}
             data-testid={`webhook-history-btn-${record.id}`}
-            style={{ borderRadius: 6 }}
+            style={{ borderRadius: 6, whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             Lịch sử
           </Button>
@@ -326,7 +325,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
               icon={<EditOutlined />}
               onClick={() => openEditModal(record)}
               data-testid={`edit-webhook-btn-${record.id}`}
-              style={{ borderRadius: 6 }}
+              style={{ borderRadius: 6, flexShrink: 0 }}
             />
           </Tooltip>
           <Popconfirm
@@ -343,11 +342,11 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
                 danger
                 icon={<DeleteOutlined />}
                 data-testid={`delete-webhook-btn-${record.id}`}
-                style={{ borderRadius: 6 }}
+                style={{ borderRadius: 6, flexShrink: 0 }}
               />
             </Tooltip>
           </Popconfirm>
-        </Space>
+        </Flex>
       ),
     },
   ]

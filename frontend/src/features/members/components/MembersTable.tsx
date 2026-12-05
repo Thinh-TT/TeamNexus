@@ -85,11 +85,6 @@ export const MembersTable: React.FC<MembersTableProps> = ({
                     </Tag>
                   </Tooltip>
                 )}
-                {isAgent && (
-                  <Tag color="cyan" style={{ margin: 0 }}>
-                    AI Agent
-                  </Tag>
-                )}
               </Space>
               {record.email && (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -152,16 +147,21 @@ export const MembersTable: React.FC<MembersTableProps> = ({
         if (record.memberType === 'ai_agent') {
           return <Tag color="purple">Hệ thống AI</Tag>
         }
+        const hasSkills = Boolean(record.skills && record.skills.length > 0)
+        const showPrimaryRole =
+          Boolean(record.primaryRole) &&
+          (hasSkills || record.primaryRole?.toLowerCase() !== 'member')
+
         return (
           <Space orientation="vertical" size={2}>
-            {record.primaryRole && (
+            {showPrimaryRole && (
               <Typography.Text strong style={{ fontSize: 12 }}>
                 {record.primaryRole}
               </Typography.Text>
             )}
             <Space size={2} wrap>
-              {record.skills && record.skills.length > 0 ? (
-                record.skills.slice(0, 3).map((s) => (
+              {hasSkills ? (
+                record.skills!.slice(0, 3).map((s) => (
                   <Tag key={s} style={{ margin: 0, fontSize: 11 }}>
                     {s}
                   </Tag>

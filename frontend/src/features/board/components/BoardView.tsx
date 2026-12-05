@@ -564,8 +564,22 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
           {/* Right: Primary Actions & Tools */}
           <Flex align="center" gap={8} wrap="wrap">
+            {/* Direct Notification Bell shortcut on Kanban toolbar (Phase 15.7 B8) */}
+            <Tooltip title="Trung tâm thông báo">
+              <Badge count={unreadNotificationCount} size="small" offset={[-2, 2]}>
+                <Button
+                  type="text"
+                  icon={<BellOutlined style={{ fontSize: 16, color: '#475569' }} />}
+                  aria-label="Mở trung tâm thông báo"
+                  data-testid="board-notification-bell-btn"
+                  onClick={() => setNotificationOpen(true)}
+                  style={{ borderRadius: 8 }}
+                />
+              </Badge>
+            </Tooltip>
+
             {/* Consolidated AI Assistant Dropdown (Phase 15.1 Audit #5) */}
-            <Badge count={unreadNotificationCount + pendingAiActionCount} offset={[-4, 4]}>
+            <Badge count={pendingAiActionCount} offset={[-4, 4]}>
               <Dropdown
                 trigger={['click']}
                 placement="bottomRight"

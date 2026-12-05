@@ -320,6 +320,7 @@ export const DashboardPage: React.FC = () => {
                             <Button
                               type="text"
                               size="small"
+                              aria-label={`Cài đặt ${ws.name}`}
                               icon={<SettingOutlined />}
                               onClick={() => navigate(`/workspaces/${ws.id}/settings`)}
                             />
@@ -328,6 +329,7 @@ export const DashboardPage: React.FC = () => {
                             <Button
                               type="text"
                               size="small"
+                              aria-label={`Thành viên ${ws.name}`}
                               icon={<TeamOutlined />}
                               onClick={() => navigate(`/workspaces/${ws.id}/members`)}
                             />
@@ -336,6 +338,7 @@ export const DashboardPage: React.FC = () => {
                             <Button
                               type="text"
                               size="small"
+                              aria-label={`Báo cáo ${ws.name}`}
                               icon={<BarChartOutlined />}
                               onClick={() => navigate(`/workspaces/${ws.id}/reports`)}
                             />

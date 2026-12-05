@@ -119,7 +119,7 @@ public sealed class GitHubWebhookService : IGitHubWebhookService
             DeliveryId = deliveryId,
             EventName = eventName,
             Status = "Ignored",
-            Summary = $"Sự kiện '{eventName}' chưa được xử lý trong giai đoạn 15.3.",
+            Summary = $"Sự kiện '{eventName}' không nằm trong danh sách tự động hóa được hỗ trợ.",
             ReceivedAt = DateTimeOffset.UtcNow,
         };
 

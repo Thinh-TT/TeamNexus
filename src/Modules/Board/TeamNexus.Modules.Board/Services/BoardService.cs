@@ -67,7 +67,7 @@ public sealed class BoardService : IBoardService
         // TaskResponse fields must be resolved here too — otherwise cards silently lose the agent
         // badge (regression guarded by harness check I-2).
         var activeRunIds = await AgentRunLookup.LoadActiveRunIdsAsync(_db, taskIds, ct);
-        var assigneeIsAiAgent = await ResolvePageAssigneeIsAiAgentAsync(board.WorkspaceId, tasks, ct);
+        var aiAgentAssigneeIds = await TaskReadHelpers.ResolveAiAgentAssigneeIdsAsync(_agents, board.WorkspaceId, tasks, ct);
 
         var columnResponses = columns.Select(c => new ColumnResponse(
             c.Id, c.BoardId, c.Name, c.Position, c.IsDone, c.CreatedAt, c.UpdatedAt,
@@ -76,7 +76,7 @@ public sealed class BoardService : IBoardService
                      t,
                      labelsByTask.GetValueOrDefault(t.Id, []),
                      commentCounts.GetValueOrDefault(t.Id),
-                     assigneeIsAiAgent,
+                     TaskReadHelpers.IsTaskAssignedToAiAgent(t, aiAgentAssigneeIds),
                      // TryGetValue, NOT GetValueOrDefault (Guid.Empty would leak as a fake run id).
                      activeRunIds.TryGetValue(t.Id, out var runId) ? runId : null,
                      externalLinksByTask.GetValueOrDefault(t.Id, [])))
@@ -203,25 +203,4 @@ public sealed class BoardService : IBoardService
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
-    /// <summary>
-    /// Phase 7 §3.3 — <c>AssigneeIsAiAgent</c> for a whole board. Exactly one agent per workspace
-    /// (partial unique index <c>uq_workspace_members_ai_agent</c>), so the resolver is asked once per
-    /// distinct assignee, never once per task.
-    /// </summary>
-    private async Task<bool> ResolvePageAssigneeIsAiAgentAsync(
-        Guid workspaceId, IReadOnlyList<BoardTask> tasks, CancellationToken ct)
-    {
-        foreach (var assigneeId in tasks
-                     .Where(t => t.AssigneeId.HasValue)
-                     .Select(t => t.AssigneeId!.Value)
-                     .Distinct())
-        {
-            if (await _agents.IsAiAgentAsync(workspaceId, assigneeId, ct))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

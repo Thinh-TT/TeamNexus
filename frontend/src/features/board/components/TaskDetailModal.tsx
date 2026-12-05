@@ -173,6 +173,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     triageData,
     isLoading: isTriageLoading,
     isDegraded: isTriageDegraded,
+    triggerTriage,
   } = useJevTriage({
     boardId: task?.boardId || '',
     title: titleWatch || task?.title || '',
@@ -744,6 +745,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 triageData={triageData}
                 isLoading={isTriageLoading}
                 isDegraded={isTriageDegraded}
+                onRefresh={() =>
+                  void triggerTriage(
+                    titleWatch || task.title || '',
+                    descriptionWatch ?? task.description
+                  )
+                }
                 onApplyDirect={async (sug) => {
                   if (sug.priority) {
                     form.setFieldValue('priority', sug.priority)

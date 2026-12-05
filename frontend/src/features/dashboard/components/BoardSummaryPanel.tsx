@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert, Card, Empty, Flex, List, Progress, Space, Tag, Typography } from 'antd'
+import { Alert, Card, Empty, Flex, Progress, Space, Tag, Typography } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import type { DashboardBoardSummary } from '../types/dashboard.types'
 
@@ -38,16 +38,14 @@ export const BoardSummaryPanel: React.FC<BoardSummaryPanelProps> = ({
           style={{ margin: '24px 0' }}
         />
       ) : (
-        <List
-          itemLayout="vertical"
-          dataSource={boards}
-          renderItem={(board) => {
+        <Flex vertical>
+          {boards.map((board) => {
             const denominator = board.done + board.open
             const percent =
               denominator > 0 ? Math.round((board.done / denominator) * 100) : 0
 
             return (
-              <List.Item
+              <div
                 key={board.boardId}
                 style={{
                   padding: '16px 0',
@@ -105,10 +103,10 @@ export const BoardSummaryPanel: React.FC<BoardSummaryPanelProps> = ({
                     </Flex>
                   )}
                 </Flex>
-              </List.Item>
+              </div>
             )
-          }}
-        />
+          })}
+        </Flex>
       )}
     </Card>
   )

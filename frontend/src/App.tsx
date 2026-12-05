@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import { ConfigProvider } from 'antd'
+import viVN from 'antd/locale/vi_VN'
+import dayjs from 'dayjs'
+import 'dayjs/locale/vi'
 import { AppRouter } from './app/router'
 import { useAuth } from './features/auth/hooks/useAuth'
+
+dayjs.locale('vi')
 
 const luminousTheme = {
   token: {
@@ -58,7 +63,7 @@ function App() {
   }, [checkAuth])
 
   return (
-    <ConfigProvider theme={luminousTheme}>
+    <ConfigProvider theme={luminousTheme} locale={viVN}>
       <AppRouter />
     </ConfigProvider>
   )

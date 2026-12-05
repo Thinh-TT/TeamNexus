@@ -447,22 +447,22 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             return (
               <Flex
                 key={msg.id}
-                gap={8}
+                gap={6}
                 align="flex-start"
                 style={{ flexDirection: isUser ? 'row-reverse' : 'row' }}
               >
                 <Avatar
-                  size={26}
+                  size={22}
                   icon={isUser ? <UserOutlined /> : <RobotOutlined />}
-                  style={{ backgroundColor: isUser ? '#4f46e5' : '#7c3aed', flexShrink: 0 }}
+                  style={{ backgroundColor: isUser ? '#4f46e5' : '#7c3aed', flexShrink: 0, fontSize: 11 }}
                 />
                 <div
                   style={{
-                    maxWidth: '85%',
+                    maxWidth: '90%',
                     backgroundColor: isUser ? '#4f46e5' : '#ffffff',
                     border: `1px solid ${isUser ? '#4338ca' : '#e2e8f0'}`,
                     borderRadius: isUser ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                    padding: '9px 12px',
+                    padding: '8px 11px',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
                     fontSize: 12.5,
@@ -490,16 +490,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           })}
 
           {streamingAnswer && (
-            <Flex gap={8} align="flex-start">
-              <Avatar size={26} icon={<RobotOutlined />} style={{ backgroundColor: '#7c3aed', flexShrink: 0 }} />
+            <Flex gap={6} align="flex-start">
+              <Avatar size={22} icon={<RobotOutlined />} style={{ backgroundColor: '#7c3aed', flexShrink: 0, fontSize: 11 }} />
               <div
                 aria-live="polite"
                 style={{
-                  maxWidth: '85%',
+                  maxWidth: '90%',
                   backgroundColor: '#ffffff',
                   border: '1px solid #c4b5fd',
                   borderRadius: '12px 12px 12px 2px',
-                  padding: '9px 12px',
+                  padding: '8px 11px',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
                   fontSize: 12.5,
@@ -679,7 +679,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               loading={isStreaming}
               disabled={!input.trim() || isBusy}
               data-testid="agent-chat-send"
-              style={{ backgroundColor: '#6366f1' }}
+              style={
+                !input.trim() || isBusy
+                  ? { backgroundColor: '#e2e8f0', borderColor: '#cbd5e1', color: '#64748b' }
+                  : { backgroundColor: '#4f46e5', borderColor: '#4f46e5' }
+              }
             >
               Gửi
             </Button>

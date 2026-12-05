@@ -49,7 +49,7 @@ export const ProfilePage: React.FC = () => {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user?.avatarUrl ?? null)
 
   const [workspaces, setWorkspaces] = useState<MyWorkspaceResponse[]>([])
-  const [loadingWorkspaces, setLoadingWorkspaces] = useState(false)
+  const [loadingWorkspaces, setLoadingWorkspaces] = useState(true)
   const [workspaceError, setWorkspaceError] = useState<string | null>(null)
 
   /**
@@ -289,7 +289,7 @@ export const ProfilePage: React.FC = () => {
                       </Flex>
                       <Space size={8} wrap>
                         <Tag color="purple" style={{ margin: 0, borderRadius: 999, fontWeight: 600 }}>
-                          {workspaces.length} Workspace tham gia
+                          {loadingWorkspaces ? 'Đang tải Workspace...' : `${workspaces.length} Workspace tham gia`}
                         </Tag>
                         <Tag color={digestEnabled ? 'success' : 'default'} style={{ margin: 0, borderRadius: 999, fontWeight: 600 }}>
                           AI Digest: {digestEnabled ? 'Đang bật' : 'Đang tắt'}

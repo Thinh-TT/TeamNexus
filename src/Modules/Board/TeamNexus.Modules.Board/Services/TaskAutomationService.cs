@@ -465,13 +465,13 @@ public sealed class TaskAutomationService : ITaskAutomation
         var labels = await TaskReadHelpers.LoadLabelsByTaskAsync(_db, [task.Id], ct);
         var externalLinks = await TaskReadHelpers.LoadExternalLinksByTaskAsync(_db, [task.Id], ct);
         var activeRunIds = await AgentRunLookup.LoadActiveRunIdsAsync(_db, [task.Id], ct);
-        var assigneeIsAiAgent = await TaskReadHelpers.ResolveAssigneeIsAiAgentAsync(_agents, workspaceId, [task], ct);
+        var aiAgentAssigneeIds = await TaskReadHelpers.ResolveAiAgentAssigneeIdsAsync(_agents, workspaceId, [task], ct);
 
         return DtoMapping.MapTask(
             task,
             labels.GetValueOrDefault(task.Id, []),
             count,
-            assigneeIsAiAgent,
+            TaskReadHelpers.IsTaskAssignedToAiAgent(task, aiAgentAssigneeIds),
             activeRunIds.TryGetValue(task.Id, out var runId) ? runId : null,
             externalLinks.GetValueOrDefault(task.Id, []));
     }
