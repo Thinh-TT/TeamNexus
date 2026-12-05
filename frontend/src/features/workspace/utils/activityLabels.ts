@@ -51,8 +51,17 @@ export function getActivityPayloadSummary(item: WorkspaceActivityItem): string |
     }
 
     if (item.action === 'TaskUpdated') {
+      const priorityLabels: Record<string, string> = {
+        Urgent: 'Khẩn cấp',
+        High: 'Cao',
+        Medium: 'Trung bình',
+        Low: 'Thấp',
+      }
       const parts: string[] = []
-      if (p.priority) parts.push(`ưu tiên ${p.priority}`)
+      if (p.priority) {
+        const raw = String(p.priority)
+        parts.push(`ưu tiên ${priorityLabels[raw] ?? raw}`)
+      }
       if (p.dueDate) parts.push('hạn chót')
       if (p.descriptionChanged) parts.push('mô tả')
       if (parts.length > 0) {

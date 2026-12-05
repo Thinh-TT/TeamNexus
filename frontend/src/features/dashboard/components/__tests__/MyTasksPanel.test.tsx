@@ -89,10 +89,10 @@ describe('MyTasksPanel', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Không có task quá hạn')).toBeInTheDocument()
+    expect(screen.getByText('Không có thẻ quá hạn')).toBeInTheDocument()
 
     // Switch to Sắp đến hạn
     await user.click(screen.getByText('Sắp đến hạn (0)'))
-    expect(screen.getByText('Không có task sắp đến hạn')).toBeInTheDocument()
+    expect(screen.getByText('Không có thẻ sắp đến hạn')).toBeInTheDocument()
   })
 })

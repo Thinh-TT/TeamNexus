@@ -128,7 +128,7 @@ export const WorkspaceDashboardPage: React.FC = () => {
                         style={{ margin: 0, borderRadius: 9999, fontWeight: 600, fontSize: 11, padding: '0 8px' }}
                       >
                         <ThunderboltFilled style={{ fontSize: 10, marginRight: 4 }} />
-                        Jev Sys-1 + DeepSeek Sys-2
+                        ONNX Local · Jev · DeepSeek
                       </Tag>
                     </Flex>
                     <Typography.Text type="secondary" style={{ fontSize: 13 }}>
@@ -166,99 +166,126 @@ export const WorkspaceDashboardPage: React.FC = () => {
             </div>
 
             {/* Quick Summary KPI Cards & Project Health (Bento Row) */}
-            <Row gutter={[16, 16]} align="stretch">
-              <Col xs={12} sm={8} lg={4}>
-                <Card
-                  style={{
-                    borderRadius: 12,
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #4f46e5',
-                    height: '100%',
-                  }}
-                >
-                  <Statistic
-                    title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Tổng số thẻ</span>}
-                    value={dashboard.summary.totalTasks}
-                    prefix={<ProjectOutlined style={{ color: '#4f46e5' }} />}
-                    styles={{ content: { color: '#0f172a', fontWeight: 700 } }}
-                  />
-                </Card>
+            <Row gutter={[16, 16]} align="top">
+              <Col xs={24} xl={17}>
+                <Row gutter={[12, 12]}>
+                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
+                    <Card
+                      size="small"
+                      style={{
+                        borderRadius: 12,
+                        border: '1px solid #e2e8f0',
+                        borderTop: '3px solid #4f46e5',
+                      }}
+                      styles={{ body: { padding: '14px 16px' } }}
+                    >
+                      <Statistic
+                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Tổng số thẻ</span>}
+                        value={dashboard.summary.totalTasks}
+                        prefix={<ProjectOutlined style={{ color: '#4f46e5' }} />}
+                        styles={{ content: { color: '#0f172a', fontWeight: 700, fontSize: 22 } }}
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                        Trên {dashboard.boards.length} bảng công việc
+                      </Typography.Text>
+                    </Card>
+                  </Col>
+                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
+                    <Card
+                      size="small"
+                      style={{
+                        borderRadius: 12,
+                        border: '1px solid #e2e8f0',
+                        borderTop: '3px solid #10b981',
+                      }}
+                      styles={{ body: { padding: '14px 16px' } }}
+                    >
+                      <Statistic
+                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đã hoàn thành</span>}
+                        value={dashboard.summary.doneTasks}
+                        prefix={<CheckCircleOutlined style={{ color: '#10b981' }} />}
+                        styles={{ content: { color: '#10b981', fontWeight: 700, fontSize: 22 } }}
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                        {dashboard.summary.totalTasks > 0
+                          ? `${Math.round((dashboard.summary.doneTasks / dashboard.summary.totalTasks) * 100)}% tổng số thẻ`
+                          : 'Chưa có thẻ hoàn thành'}
+                      </Typography.Text>
+                    </Card>
+                  </Col>
+                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
+                    <Card
+                      size="small"
+                      style={{
+                        borderRadius: 12,
+                        border: '1px solid #e2e8f0',
+                        borderTop: '3px solid #3b82f6',
+                      }}
+                      styles={{ body: { padding: '14px 16px' } }}
+                    >
+                      <Statistic
+                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đang mở</span>}
+                        value={dashboard.summary.openTasks}
+                        prefix={<ClockCircleOutlined style={{ color: '#3b82f6' }} />}
+                        styles={{ content: { color: '#3b82f6', fontWeight: 700, fontSize: 22 } }}
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                        Đang triển khai & chờ xử lý
+                      </Typography.Text>
+                    </Card>
+                  </Col>
+                  <Col xs={12} sm={12} md={12} lg={12} xl={12}>
+                    <Card
+                      size="small"
+                      style={{
+                        borderRadius: 12,
+                        border: dashboard.summary.overdueTasks > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0',
+                        borderTop: '3px solid #ef4444',
+                        backgroundColor: dashboard.summary.overdueTasks > 0 ? '#fffafa' : '#ffffff',
+                      }}
+                      styles={{ body: { padding: '14px 16px' } }}
+                    >
+                      <Statistic
+                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ quá hạn</span>}
+                        value={dashboard.summary.overdueTasks}
+                        prefix={<ExclamationCircleOutlined style={{ color: '#ef4444' }} />}
+                        styles={{
+                          content: {
+                            color: dashboard.summary.overdueTasks > 0 ? '#ef4444' : '#0f172a',
+                            fontWeight: 700,
+                            fontSize: 22,
+                          },
+                        }}
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                        {dashboard.summary.overdueTasks > 0 ? 'Cần ưu tiên xử lý ngay' : 'Không có thẻ trễ hạn'}
+                      </Typography.Text>
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} md={12} lg={12} xl={12}>
+                    <Card
+                      size="small"
+                      style={{
+                        borderRadius: 12,
+                        border: '1px solid #e2e8f0',
+                        borderTop: '3px solid #7c3aed',
+                      }}
+                      styles={{ body: { padding: '14px 16px' } }}
+                    >
+                      <Statistic
+                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ mở của tôi</span>}
+                        value={dashboard.summary.myOpenTasks}
+                        prefix={<UserOutlined style={{ color: '#7c3aed' }} />}
+                        styles={{ content: { color: '#7c3aed', fontWeight: 700, fontSize: 22 } }}
+                      />
+                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                        Đang được giao cho bạn
+                      </Typography.Text>
+                    </Card>
+                  </Col>
+                </Row>
               </Col>
-              <Col xs={12} sm={8} lg={4}>
-                <Card
-                  style={{
-                    borderRadius: 12,
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #10b981',
-                    height: '100%',
-                  }}
-                >
-                  <Statistic
-                    title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đã hoàn thành</span>}
-                    value={dashboard.summary.doneTasks}
-                    prefix={<CheckCircleOutlined style={{ color: '#10b981' }} />}
-                    styles={{ content: { color: '#10b981', fontWeight: 700 } }}
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} sm={8} lg={4}>
-                <Card
-                  style={{
-                    borderRadius: 12,
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #3b82f6',
-                    height: '100%',
-                  }}
-                >
-                  <Statistic
-                    title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đang mở</span>}
-                    value={dashboard.summary.openTasks}
-                    prefix={<ClockCircleOutlined style={{ color: '#3b82f6' }} />}
-                    styles={{ content: { color: '#3b82f6', fontWeight: 700 } }}
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} sm={8} lg={4}>
-                <Card
-                  style={{
-                    borderRadius: 12,
-                    border: dashboard.summary.overdueTasks > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0',
-                    borderTop: '3px solid #ef4444',
-                    backgroundColor: dashboard.summary.overdueTasks > 0 ? '#fffafa' : '#ffffff',
-                    height: '100%',
-                  }}
-                >
-                  <Statistic
-                    title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ quá hạn</span>}
-                    value={dashboard.summary.overdueTasks}
-                    prefix={<ExclamationCircleOutlined style={{ color: '#ef4444' }} />}
-                    styles={{
-                      content: {
-                        color: dashboard.summary.overdueTasks > 0 ? '#ef4444' : '#0f172a',
-                        fontWeight: 700,
-                      },
-                    }}
-                  />
-                </Card>
-              </Col>
-              <Col xs={12} sm={8} lg={4}>
-                <Card
-                  style={{
-                    borderRadius: 12,
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #7c3aed',
-                    height: '100%',
-                  }}
-                >
-                  <Statistic
-                    title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ mở của tôi</span>}
-                    value={dashboard.summary.myOpenTasks}
-                    prefix={<UserOutlined style={{ color: '#7c3aed' }} />}
-                    styles={{ content: { color: '#7c3aed', fontWeight: 700 } }}
-                  />
-                </Card>
-              </Col>
-              <Col xs={24} sm={8} lg={4}>
+              <Col xs={24} xl={7}>
                 <ProjectHealthGauge health={dashboard.health} />
               </Col>
             </Row>
@@ -266,7 +293,11 @@ export const WorkspaceDashboardPage: React.FC = () => {
             {/* Upper Row: My Tasks (left) + Observer Alerts (right) */}
             <Row gutter={[16, 16]}>
               <Col xs={24} lg={15}>
-                <MyTasksPanel workspaceId={workspaceId} myTasks={dashboard.myTasks} />
+                <MyTasksPanel
+                  workspaceId={workspaceId}
+                  myTasks={dashboard.myTasks}
+                  myOpenTasks={dashboard.summary.myOpenTasks}
+                />
               </Col>
               <Col xs={24} lg={9}>
                 <ObserverAlertsPanel workspaceId={workspaceId} />

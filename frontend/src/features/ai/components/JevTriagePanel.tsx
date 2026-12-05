@@ -8,6 +8,7 @@ import {
   SafetyCertificateOutlined,
   LoadingOutlined,
   ClockCircleOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons'
 import type { TaskTriageResponse, TriageOption } from '../types/jev.types'
 import {
@@ -29,6 +30,7 @@ interface JevTriagePanelProps {
     priority?: string | null
   }) => void
   onSelectOption?: (option: TriageOption) => void
+  onRefresh?: () => void
 }
 
 /** Human label for one suggestion field. */
@@ -92,6 +94,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
   isDegraded,
   onApplyDirect,
   onSelectOption,
+  onRefresh,
 }) => {
   if (isLoading) {
     return (
@@ -233,6 +236,20 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   {latencyMs}ms
                 </Typography.Text>
               </Space>
+            )}
+
+            {onRefresh && (
+              <Tooltip title="Phân loại lại">
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<ReloadOutlined style={{ fontSize: 12, color: '#64748b' }} />}
+                  aria-label="Phân loại lại"
+                  data-testid="jev-triage-refresh-btn"
+                  onClick={onRefresh}
+                  style={{ padding: '0 4px', height: 22 }}
+                />
+              </Tooltip>
             )}
           </Flex>
         </Flex>
@@ -386,9 +403,9 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         {/* ---- branch 3: ManualRequired (confidence < 0.50) ---- */}
         {isManualRequired(routingAdvice) && (
           <Flex align="flex-start" gap={8}>
-            <QuestionCircleOutlined style={{ fontSize: 16, color: getAdviceIconColor(routingAdvice) }} />
+            <QuestionCircleOutlined style={{ fontSize: 16, color: getAdviceIconColor(routingAdvice), flexShrink: 0, marginTop: 2 }} />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Thông tin chưa đủ để Jev tự tin phân loại. Vui lòng tự chọn miền kỹ thuật và mức ưu tiên bên dưới.
+              Thông tin chưa đủ để Jev tự tin phân loại. Vui lòng tự chọn nhãn ở phía trên và mức ưu tiên ở cột Thuộc tính thẻ bên phải.
             </Typography.Text>
           </Flex>
         )}

@@ -254,7 +254,7 @@ export const KnowledgeBasePage: React.FC = () => {
               fontFamily: "'JetBrains Mono', monospace",
             }}
           >
-            pgvector 384-dim RAG
+            pgvector 1536-dim RAG
           </Tag>
         </Flex>
 
@@ -297,8 +297,8 @@ export const KnowledgeBasePage: React.FC = () => {
             showIcon
             data-testid="knowledge-disabled-alert"
             // `title`, not the deprecated `message`.
-            title="Bộ nhớ ngữ nghĩa đang tắt (Jev:RagEnabled)"
-            description="Tính năng này đang bị tắt trên máy chủ, nên danh sách tài liệu không được tải và không thể thêm hay xoá tài liệu. Hãy bật cấu hình Jev:RagEnabled rồi mở lại trang."
+            title="Kho tri thức ngữ nghĩa hiện chưa được bật"
+            description="Tính năng này đang bị tắt trên máy chủ nên chưa thể tải, thêm hoặc xoá tài liệu. Quản trị viên cần bật cấu hình Jev:RagEnabled rồi tải lại trang."
             style={{ marginBottom: 16 }}
           />
         )}
@@ -386,28 +386,26 @@ export const KnowledgeBasePage: React.FC = () => {
           </>
         )}
 
-        <Card style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}>
-          <Table<KnowledgeDocument>
-            dataSource={documents}
-            columns={columns}
-            rowKey="id"
-            loading={loading}
-            pagination={false}
-            tableLayout="auto"
-            // With the feature off — or with the list never loaded — the table's own "no data" text would claim
-            // the workspace has no documents. That is only knowable when the request actually succeeded, so the
-            // empty state is shown on exactly that condition and the alerts above explain the other two.
-            locale={{
-              emptyText:
-                enabled && !error ? (
+        {enabled && (
+          <Card style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}>
+            <Table<KnowledgeDocument>
+              dataSource={documents}
+              columns={columns}
+              rowKey="id"
+              loading={loading}
+              pagination={false}
+              tableLayout="auto"
+              locale={{
+                emptyText: !error ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                     description="Chưa có tài liệu nào trong bộ nhớ ngữ nghĩa."
                   />
                 ) : null,
-            }}
-          />
-        </Card>
+              }}
+            />
+          </Card>
+        )}
       </Content>
 
       <KnowledgeDocumentForm

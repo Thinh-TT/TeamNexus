@@ -182,21 +182,31 @@ export const useBoardHub = (
       }
     }
 
-    startConnection()
+    const startPromise = startConnection()
 
     return () => {
       isMounted = false
       const conn = connectionRef.current
       if (conn) {
-        if (isJoinedRef.current && conn.state === HubConnectionState.Connected) {
-          conn
-            .invoke('LeaveBoard', boardId)
-            .catch((e) => console.warn('[SignalR] LeaveBoard error:', e))
-            .finally(() => {
-              conn.stop().catch(() => {})
-            })
+        const stopSafely = () => {
+          if (isJoinedRef.current && conn.state === HubConnectionState.Connected) {
+            conn
+              .invoke('LeaveBoard', boardId)
+              .catch((e) => console.warn('[SignalR] LeaveBoard error:', e))
+              .finally(() => {
+                conn.stop().catch(() => {})
+              })
+          } else if (conn.state !== HubConnectionState.Disconnected) {
+            conn.stop().catch(() => {})
+          }
+        }
+
+        // Wait for negotiation/start to settle before stopping so React 19 StrictMode
+        // double-mount does not log "The connection was stopped during negotiation."
+        if (conn.state === HubConnectionState.Connecting) {
+          void startPromise.finally(stopSafely)
         } else {
-          conn.stop().catch(() => {})
+          stopSafely()
         }
       }
       setConnectionStatus('disconnected')

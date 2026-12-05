@@ -141,7 +141,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                 gap={8}
                 style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: 8 }}
               >
-                <Flex align="center" gap={6} wrap="wrap">
+                <Flex align="center" gap={6} wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
                   <Typography.Text strong style={{ fontSize: 12.5, color: '#0f172a' }}>
                     Đánh giá phân công
                   </Typography.Text>
@@ -158,15 +158,23 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                 </Flex>
 
                 {data.latencyMs > 0 && (
-                  <Space size={4}>
+                  <Flex
+                    align="center"
+                    gap={4}
+                    style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+                  >
                     <ClockCircleOutlined style={{ fontSize: 11, color: '#64748b' }} />
                     <Typography.Text
                       type="secondary"
-                      style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)' }}
+                      style={{
+                        fontSize: 11,
+                        fontFamily: 'var(--tn-font-mono, monospace)',
+                        whiteSpace: 'nowrap',
+                      }}
                     >
                       {data.latencyMs}ms
                     </Typography.Text>
-                  </Space>
+                  </Flex>
                 )}
               </Flex>
 

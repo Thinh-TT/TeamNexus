@@ -1,5 +1,8 @@
 export function formatDurationHours(hours: number | null | undefined): string {
   if (hours === null || hours === undefined) return '—'
+  if (hours >= 48) {
+    return `${(hours / 24).toFixed(1)} ngày`
+  }
   return `${hours.toFixed(1)} giờ`
 }
 

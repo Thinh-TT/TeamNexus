@@ -250,28 +250,37 @@ Dự án duy trì kỷ luật mã nguồn nghiêm ngặt với cổng chất lư
   docker run --name teamnexus-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d pgvector/pgvector:pg18
   ```
 
-### 2. Cài đặt & Cấu hình Bí mật (User Secrets)
+### 2. Cài đặt & Cấu hình 2 Lớp (`User Secrets` + `.env`)
 Clone mã nguồn về máy:
 ```bash
 git clone https://github.com/Thinh-TT/TeamNexus.git
 cd TeamNexus
 ```
 
-Khởi tạo và cấu hình `User Secrets` cho project backend:
+TeamNexus tách cấu hình phát triển cục bộ thành **2 lớp rõ ràng** (thứ tự ưu tiên từ thấp → cao: `appsettings*.json` < `.env` < `User Secrets` < `OS Env`):
+
+**Lớp 1 — Bí mật & Hạ tầng (ít thay đổi, lưu ngoài repo qua `.NET User Secrets`):**
 ```bash
 dotnet user-secrets init --project src/TeamNexus.Api
 
 # Cấu hình Connection String tới database PostgreSQL cục bộ:
 dotnet user-secrets set --project src/TeamNexus.Api "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=TeamNexus;Username=postgres;Password=postgres"
 
-# Cấu hình JWT & API Keys (nếu chạy đầy đủ tính năng AI ngoài):
-dotnet user-secrets set --project src/TeamNexus.Api "Jwt:Key" "your_super_secret_jwt_key_at_least_32_characters_long"
+# Cấu hình JWT & API Keys (nếu chạy đầy đủ tính năng AI / Email ngoài):
+dotnet user-secrets set --project src/TeamNexus.Api "Jwt:SigningKey" "your_super_secret_jwt_key_at_least_32_characters_long"
 dotnet user-secrets set --project src/TeamNexus.Api "DeepSeek:ApiKey" "your_deepseek_api_key_or_empty"
 dotnet user-secrets set --project src/TeamNexus.Api "Jev:ApiKey" "your_openrouter_api_key_or_empty"
 dotnet user-secrets set --project src/TeamNexus.Api "Embeddings:ApiKey" "your_openrouter_api_key_or_empty"
 dotnet user-secrets set --project src/TeamNexus.Api "Tavily:ApiKey" "your_tavily_api_key_or_empty"
+dotnet user-secrets set --project src/TeamNexus.Api "Email:ApiKey" "your_resend_api_key_or_empty"
 ```
 *(Ghi chú: Nếu để trống các khóa API của Jev, DeepSeek, Embeddings, Tavily hoặc Email, hệ thống sẽ tự động kích hoạt chế độ Offline Fakes tất định `FakeJevDecisionProvider`, `FakeAiProvider`, `FakeEmbeddingProvider`, `FakeWebSearchProvider` và `NullEmailSender` mà không tiêu tốn token).*
+
+**Lớp 2 — Biến vận hành & Thử nghiệm (thường xuyên bật/tắt, lưu tại `.env` ở gốc repo):**
+```bash
+cp .env.example .env
+```
+File `.env` (đã bị `.gitignore` và `.dockerignore` bỏ qua) chỉ chứa các công tắc vận hành như `Jev__ProviderMode` (`Cloud` / `Cascade` / `LocalOnly`), `Jev__CascadeConfidenceThreshold`, `Jev__RagEnabled`, `Embeddings__Enabled`, `Observer__IntervalMinutes`, `Digest__Enabled`... — được Backend tự động nạp khi chạy `Development` và tự động tắt trong bộ kiểm thử tích hợp (`TeamNexusApiFactory`). Frontend giữ riêng [frontend/.env.example](frontend/.env.example) với 2 biến public `VITE_*`.
 
 ### 3. Cập nhật Cơ sở Dữ liệu (Migrations)
 Áp dụng toàn bộ 16 migrations lên database:

@@ -11,6 +11,7 @@ import {
 } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../features/auth/store/useAuthStore'
+import { useCurrentWorkspace } from '../context/WorkspaceContext'
 import { NotificationBell } from './NotificationBell'
 import { NexusLogo } from './NexusLogo'
 
@@ -45,6 +46,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const navigate = useNavigate()
   const location = useLocation()
   const { user, logout } = useAuthStore()
+  const { workspaceName } = useCurrentWorkspace()
 
   const isInsideWorkspaceRoute = Boolean(workspaceId) && location.pathname.startsWith('/workspaces/')
   const isSearchPage = location.pathname.endsWith('/search')
@@ -93,6 +95,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <Flex align="center" gap={8} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
             <span
               onClick={() => navigate(`/workspaces/${workspaceId}/dashboard`)}
+              title={workspaceName ?? 'Không gian làm việc'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -102,10 +105,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 color: '#64748b',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
+                maxWidth: 220,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              <AppstoreOutlined style={{ color: '#4f46e5' }} />
-              Workspace
+              <AppstoreOutlined style={{ color: '#4f46e5', flexShrink: 0 }} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {workspaceName ?? 'Workspace'}
+              </span>
             </span>
             <span style={{ color: '#cbd5e1', fontSize: 13 }}>/</span>
             {title ? (

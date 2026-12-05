@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using TeamNexus.Api.Configuration;
 using TeamNexus.Modules.Ai;
 using TeamNexus.Modules.Auth;
 using TeamNexus.Modules.Auth.Endpoints;
@@ -13,6 +14,10 @@ using TeamNexus.Modules.Reporting;
 using TeamNexus.Persistence.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Nạp biến vận hành từ file `.env` ở gốc repo (chỉ Development, đứng trước User Secrets & OS Env,
+// bị tắt trong TeamNexusApiFactory để không rò rỉ vào bộ kiểm thử tích hợp).
+var dotEnvResult = builder.Configuration.AddRepoDotEnv(builder.Environment);
 
 // =====================================================================
 // Services (DI)
@@ -86,6 +91,13 @@ if (!string.IsNullOrWhiteSpace(dataProtectionCertPath))
 dataProtection.PersistKeysToDbContext<TeamNexusDbContext>();
 
 var app = builder.Build();
+
+if (dotEnvResult.Loaded)
+{
+    app.Logger.LogInformation(
+        "DotEnv: đã nạp {KeyCount} biến vận hành từ .env (chỉ môi trường Development; đứng trước User Secrets & OS Env).",
+        dotEnvResult.KeyCount);
+}
 
 app.Logger.LogInformation(
     "DataProtection: key ring lưu tại PostgreSQL (data_protection_keys); mã hoá at-rest: {AtRest}.",

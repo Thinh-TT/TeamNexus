@@ -103,7 +103,7 @@ describe('ReportSummaryPanel', () => {
 
     // Values
     expect(screen.getByText('Tiến Độ Hoàn Thành Toàn Diện')).toBeInTheDocument()
-    expect(screen.getByText('3/5 task (60.0%)')).toBeInTheDocument()
+    expect(screen.getByText('3/5 thẻ (60.0%)')).toBeInTheDocument()
     expect(screen.getByText('Bảng Alpha')).toBeInTheDocument()
 
     // Switch to By Assignee tab

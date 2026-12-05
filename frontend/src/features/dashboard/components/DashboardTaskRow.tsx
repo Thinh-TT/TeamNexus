@@ -1,6 +1,6 @@
 import React from 'react'
 import { CalendarOutlined, CheckCircleOutlined, FolderOutlined } from '@ant-design/icons'
-import { Flex, List, Space, Tag, Typography } from 'antd'
+import { Flex, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import type { DashboardTaskItem } from '../types/dashboard.types'
@@ -58,12 +58,13 @@ export const DashboardTaskRow: React.FC<DashboardTaskRowProps> = ({ workspaceId,
   const priorityConfig = task.priority ? PRIORITY_MAP[task.priority] : null
 
   return (
-    <List.Item
+    <div
       onClick={handleClick}
       style={{
         padding: '12px 16px',
         cursor: 'pointer',
         borderRadius: 8,
+        borderBottom: '1px solid #f1f5f9',
         transition: 'background 0.2s',
       }}
       className="dashboard-task-row"
@@ -92,6 +93,6 @@ export const DashboardTaskRow: React.FC<DashboardTaskRowProps> = ({ workspaceId,
           {renderDueTag()}
         </Space>
       </Flex>
-    </List.Item>
+    </div>
   )
 }

@@ -42,6 +42,33 @@ import { QuickEmailModal } from '../components/QuickEmailModal'
 
 const { Content } = Layout
 
+const AI_PERSONA_CATALOG = [
+  {
+    key: 'general',
+    code: 'TeamNexus Agent',
+    role: 'Trợ lý tổng hợp & Điều phối chung',
+    color: '#4f46e5',
+  },
+  {
+    key: 'scrum_master',
+    code: '@scrum_master',
+    role: 'Theo dõi Sprint, Tiến độ & Điểm nghẽn',
+    color: '#0284c7',
+  },
+  {
+    key: 'tech_lead',
+    code: '@tech_lead',
+    role: 'Thiết kế kỹ thuật, Kiến trúc & Subtasks',
+    color: '#7c3aed',
+  },
+  {
+    key: 'qa_security',
+    code: '@qa_security',
+    role: 'Kiểm thử QA, Bảo mật & Nghiệm thu',
+    color: '#059669',
+  },
+] as const
+
 export const WorkspaceMembersPage: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>()
   const navigate = useNavigate()
@@ -206,6 +233,20 @@ export const WorkspaceMembersPage: React.FC = () => {
   }
 
   const pendingCount = invitations.filter((i: InvitationResponse) => i.status === 'Pending').length
+  const aiAgentMembers = members.filter((m) => m.memberType === 'ai_agent')
+  const personaCards = AI_PERSONA_CATALOG.map((persona) => {
+    const matchedAgent = aiAgentMembers.find((m) =>
+      persona.key === 'general'
+        ? !m.personaKey || m.personaKey === 'general'
+        : m.personaKey === persona.key
+    )
+    return {
+      ...persona,
+      matchedAgent,
+      isActive: Boolean(matchedAgent),
+    }
+  })
+  const activePersonaCount = personaCards.filter((p) => p.isActive).length
 
   const tabItems = [
     {
@@ -369,98 +410,106 @@ export const WorkspaceMembersPage: React.FC = () => {
                   color: '#6d28d9',
                   backgroundColor: '#ede9fe',
                   borderColor: '#ddd6fe',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                5 Chuyên gia AI sẵn sàng nhận việc
+                {activePersonaCount}/{AI_PERSONA_CATALOG.length} Chuyên gia AI sẵn sàng nhận việc
               </Tag>
             </Flex>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Nhấp vào thẻ AI Persona để lọc nhanh các công việc đang phụ trách
+              Nhấp vào AI Persona đang hoạt động để lọc nhanh các thẻ đang phụ trách
             </Typography.Text>
           </Flex>
 
           <Row gutter={[10, 10]}>
-            {[
-              { code: '@Researcher', role: 'Phân tích & RAG Context', color: '#4f46e5', bg: '#eef2ff' },
-              { code: '@Developer', role: 'Thiết kế kỹ thuật & Subtasks', color: '#7c3aed', bg: '#f5f3ff' },
-              { code: '@Tester', role: 'Test Cases & Edge Verification', color: '#0284c7', bg: '#f0f9ff' },
-              { code: '@Reviewer', role: 'Kiểm định chất lượng & DoD', color: '#059669', bg: '#ecfdf5' },
-              { code: '@Writer', role: 'Tài liệu kỹ thuật & Release Notes', color: '#d97706', bg: '#fffbeb' },
-            ].map((persona) => (
-              <Col xs={24} sm={12} md={8} lg={4} key={persona.code} style={{ flex: '1 1 180px' }}>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() =>
-                    navigate(
-                      `/workspaces/${workspaceId}/search?q=${encodeURIComponent(
-                        persona.code.replace('@', '')
-                      )}`
-                    )
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      navigate(
-                        `/workspaces/${workspaceId}/search?q=${encodeURIComponent(
-                          persona.code.replace('@', '')
-                        )}`
-                      )
-                    }
-                  }}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 4,
-                    cursor: 'pointer',
-                    transition: 'all 0.16s ease',
-                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = persona.color
-                    e.currentTarget.style.transform = 'translateY(-1px)'
-                    e.currentTarget.style.boxShadow = '0 4px 10px rgba(79, 70, 229, 0.1)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = '#e2e8f0'
-                    e.currentTarget.style.transform = 'translateY(0)'
-                    e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 23, 42, 0.03)'
-                  }}
-                >
-                  <Flex align="center" justify="space-between">
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: persona.color,
-                        fontFamily: "'JetBrains Mono', monospace",
-                      }}
-                    >
-                      {persona.code}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 600,
-                        color: '#059669',
-                        backgroundColor: '#ecfdf5',
-                        padding: '0 6px',
-                        borderRadius: 999,
-                      }}
-                    >
-                      Sẵn sàng →
-                    </span>
-                  </Flex>
-                  <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                    {persona.role}
-                  </Typography.Text>
-                </div>
-              </Col>
-            ))}
+            {personaCards.map((persona) => {
+              const handleOpenPersonaTasks = () => {
+                if (!persona.matchedAgent) return
+                navigate(
+                  `/workspaces/${workspaceId}/search?assigneeId=${encodeURIComponent(
+                    persona.matchedAgent.userId
+                  )}`
+                )
+              }
+
+              return (
+                <Col xs={24} sm={12} lg={6} key={persona.key}>
+                  <div
+                    role={persona.isActive ? 'button' : undefined}
+                    tabIndex={persona.isActive ? 0 : -1}
+                    aria-disabled={!persona.isActive}
+                    data-testid={`ai-persona-card-${persona.key}`}
+                    onClick={handleOpenPersonaTasks}
+                    onKeyDown={(e) => {
+                      if (persona.isActive && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault()
+                        handleOpenPersonaTasks()
+                      }
+                    }}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      backgroundColor: persona.isActive ? '#ffffff' : '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                      cursor: persona.isActive ? 'pointer' : 'default',
+                      opacity: persona.isActive ? 1 : 0.72,
+                      transition: 'all 0.16s ease',
+                      boxShadow: persona.isActive ? '0 1px 2px rgba(15, 23, 42, 0.03)' : 'none',
+                      height: '100%',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!persona.isActive) return
+                      e.currentTarget.style.borderColor = persona.color
+                      e.currentTarget.style.transform = 'translateY(-1px)'
+                      e.currentTarget.style.boxShadow = '0 4px 10px rgba(79, 70, 229, 0.1)'
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!persona.isActive) return
+                      e.currentTarget.style.borderColor = '#e2e8f0'
+                      e.currentTarget.style.transform = 'translateY(0)'
+                      e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 23, 42, 0.03)'
+                    }}
+                  >
+                    <Flex align="center" justify="space-between" gap={8}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: persona.isActive ? persona.color : '#64748b',
+                          fontFamily: "var(--tn-font-mono, 'JetBrains Mono', monospace)",
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          minWidth: 0,
+                        }}
+                      >
+                        {persona.matchedAgent?.displayName || persona.code}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: persona.isActive ? '#059669' : '#64748b',
+                          backgroundColor: persona.isActive ? '#ecfdf5' : '#f1f5f9',
+                          padding: '1px 7px',
+                          borderRadius: 999,
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {persona.isActive ? 'Sẵn sàng →' : 'Chưa kích hoạt'}
+                      </span>
+                    </Flex>
+                    <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                      {persona.role}
+                    </Typography.Text>
+                  </div>
+                </Col>
+              )
+            })}
           </Row>
         </Card>
 

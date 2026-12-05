@@ -18,6 +18,8 @@ import {
 import { Avatar, Button, Flex, Tag, Tooltip, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '../../features/auth/store/useAuthStore'
+import { workspaceApi } from '../../features/workspace/services/workspaceApi'
+import { WorkspaceContext } from '../context/WorkspaceContext'
 import { NexusLogo } from './NexusLogo'
 
 interface NavItem {
@@ -92,6 +94,30 @@ export const WorkspaceShell: React.FC = () => {
   const location = useLocation()
   const { user } = useAuthStore()
   const [collapsed, setCollapsed] = useState(false)
+  const [loadedWorkspace, setLoadedWorkspace] = useState<{ id?: string; name: string | null }>({
+    id: undefined,
+    name: null,
+  })
+
+  useEffect(() => {
+    if (!workspaceId) return
+    let ignore = false
+    workspaceApi
+      .get(workspaceId)
+      .then((ws) => {
+        if (!ignore && ws?.name) {
+          setLoadedWorkspace({ id: workspaceId, name: ws.name })
+        }
+      })
+      .catch(() => {
+        // Non-blocking: sidebar and breadcrumb gracefully fall back when detail fails.
+      })
+    return () => {
+      ignore = true
+    }
+  }, [workspaceId])
+
+  const workspaceName = loadedWorkspace.id === workspaceId ? loadedWorkspace.name : null
 
   // Global Ctrl+K / Cmd+K shortcut to jump to Cross-Board Search
   useEffect(() => {
@@ -226,14 +252,16 @@ export const WorkspaceShell: React.FC = () => {
                 transition: 'border-color 0.15s ease',
               }}
             >
-              <Flex align="center" justify="space-between" style={{ marginBottom: 4 }}>
-                <Typography.Text
-                  strong
-                  ellipsis
-                  style={{ fontSize: 12.5, color: '#0f172a', maxWidth: 145 }}
-                >
-                  WS #{shortWorkspaceId}
-                </Typography.Text>
+              <Flex align="center" justify="space-between" gap={6} style={{ marginBottom: 4 }}>
+                <Tooltip title={workspaceName ?? `Workspace #${shortWorkspaceId}`}>
+                  <Typography.Text
+                    strong
+                    ellipsis
+                    style={{ fontSize: 12.5, color: '#0f172a', maxWidth: 145 }}
+                  >
+                    {workspaceName ?? `WS #${shortWorkspaceId}`}
+                  </Typography.Text>
+                </Tooltip>
                 <Flex align="center" gap={4}>
                   <span className="tn-live-dot" />
                   <span
@@ -441,17 +469,17 @@ export const WorkspaceShell: React.FC = () => {
                     fontWeight: 600,
                   }}
                 >
-                  &lt;300ms
+                  Cascade
                 </span>
               </Flex>
               <Typography.Text
                 style={{ fontSize: 11, color: '#475569', display: 'block', lineHeight: 1.35 }}
               >
-                Jev 1.13 Sys-1 + DeepSeek Sys-2
+                ONNX Local · Jev · DeepSeek
               </Typography.Text>
             </div>
           ) : (
-            <Tooltip title="Dual-Engine AI: Jev 1.13 System 1 (<300ms) + DeepSeek System 2" placement="right">
+            <Tooltip title="Hybrid AI Cascade: ONNX Local Student · Jev 1.13 · DeepSeek" placement="right">
               <div
                 style={{
                   width: 36,
@@ -530,7 +558,9 @@ export const WorkspaceShell: React.FC = () => {
           flexDirection: 'column',
         }}
       >
-        <Outlet />
+        <WorkspaceContext.Provider value={{ workspaceId, workspaceName }}>
+          <Outlet />
+        </WorkspaceContext.Provider>
       </div>
     </div>
   )

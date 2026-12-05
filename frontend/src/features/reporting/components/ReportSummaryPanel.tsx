@@ -314,7 +314,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
               Tiến Độ Hoàn Thành Toàn Diện
             </Typography.Text>
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {progress.done}/{progress.total} task ({formatPercent(progress.donePercent)})
+              {progress.done}/{progress.total} thẻ ({formatPercent(progress.donePercent)})
             </Typography.Text>
           </Flex>
 
@@ -352,14 +352,14 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
             <Col xs={12} sm={8} md={5}>
               <Statistic
                 title="Throughput / tuần"
-                value={`${performance.throughputPerWeek.toFixed(1)} task`}
+                value={`${performance.throughputPerWeek.toFixed(1)} thẻ`}
                 styles={{ content: { fontSize: 18 } }}
               />
             </Col>
             <Col xs={12} sm={8} md={5}>
               <Statistic
                 title="Xong trong kỳ"
-                value={`${performance.completedInRange} task`}
+                value={`${performance.completedInRange} thẻ`}
                 styles={{ content: { fontSize: 18, color: '#16a34a' } }}
               />
             </Col>

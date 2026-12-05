@@ -1,9 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
-  ArrowLeftOutlined,
-  BarChartOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
   DeleteOutlined,
   EditOutlined,
   FolderOpenOutlined,
@@ -11,9 +7,6 @@ import {
   PlusOutlined,
   ProjectOutlined,
   ReloadOutlined,
-  SearchOutlined,
-  SettingOutlined,
-  TeamOutlined,
   RobotOutlined,
 } from '@ant-design/icons'
 import {
@@ -39,6 +32,7 @@ import { BoardModal } from '../components/BoardModal'
 import { BoardTemplateModal } from '../../ai'
 import { AiActionHistoryDrawer } from '../../ai/components/AiActionHistoryDrawer'
 import { boardApi } from '../services/boardApi'
+import { workspaceApi } from '../../workspace/services/workspaceApi'
 import type { BoardResponse, CreateBoardRequest, UpdateBoardRequest } from '../types/board.types'
 
 const { Content } = Layout
@@ -49,6 +43,7 @@ export const BoardListPage: React.FC = () => {
   const { isManagerOrAdmin } = useWorkspaceRole(workspaceId)
 
   const [boards, setBoards] = useState<BoardResponse[]>([])
+  const [workspaceName, setWorkspaceName] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingBoard, setEditingBoard] = useState<BoardResponse | null>(null)
@@ -97,6 +92,17 @@ export const BoardListPage: React.FC = () => {
           message.error(errorMsg)
           setLoading(false)
         }
+      })
+
+    workspaceApi
+      .get(workspaceId)
+      .then((ws) => {
+        if (!ignore && ws?.name) {
+          setWorkspaceName(ws.name)
+        }
+      })
+      .catch(() => {
+        // Non-blocking: fallback subtitle keeps page usable if workspace detail fails.
       })
 
     return () => {
@@ -157,76 +163,28 @@ export const BoardListPage: React.FC = () => {
             }}
           >
             <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
-              <Flex align="center" gap={10}>
-                <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/')} />
-                <div>
-                  <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    Danh Sách Bảng Kanban
-                  </Typography.Title>
-                  <Typography.Text type="secondary" style={{ fontSize: 12.5, fontFamily: 'var(--tn-font-mono, monospace)' }}>
-                    Workspace: {workspaceId}
-                  </Typography.Text>
-                </div>
-              </Flex>
+              <div>
+                <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
+                  Danh Sách Bảng Kanban
+                </Typography.Title>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  {workspaceName ?? 'Quản lý các bảng công việc trong không gian làm việc'}
+                </Typography.Text>
+              </div>
 
               <Space wrap size={[8, 8]}>
-                <Button
-                  icon={<DashboardOutlined />}
-                  style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                  onClick={() => navigate(`/workspaces/${workspaceId}/dashboard`)}
-                  data-testid="nav-dashboard-btn"
-                >
-                  Tổng quan
-                </Button>
-                <Button
-                  icon={<SearchOutlined />}
-                  style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                  onClick={() => navigate(`/workspaces/${workspaceId}/search`)}
-                  data-testid="nav-search-btn"
-                >
-                  Tìm kiếm
-                </Button>
                 <Tooltip title="Làm mới">
                   <Button icon={<ReloadOutlined />} onClick={fetchBoards} style={{ borderRadius: 8 }} />
                 </Tooltip>
-                <Button
-                  icon={<TeamOutlined />}
-                  style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                  onClick={() => navigate(`/workspaces/${workspaceId}/members`)}
-                  data-testid="nav-members-toolbar-btn"
-                >
-                  Thành viên
-                </Button>
-                <Button
-                  icon={<DatabaseOutlined />}
-                  style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                  onClick={() => navigate(`/workspaces/${workspaceId}/knowledge`)}
-                  data-testid="nav-knowledge-toolbar-btn"
-                >
-                  Kho tri thức
-                </Button>
-                <Button
-                  icon={<BarChartOutlined />}
-                  style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                  onClick={() => navigate(`/workspaces/${workspaceId}/reports`)}
-                >
-                  Báo cáo
-                </Button>
                 {isManagerOrAdmin && (
                   <>
                     <Button
                       icon={<HistoryOutlined />}
+                      data-testid="workspace-ai-history-btn"
                       style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                      onClick={() => navigate(`/workspaces/${workspaceId}/activity`)}
+                      onClick={() => setAiHistoryOpen(true)}
                     >
-                      Hoạt động
-                    </Button>
-                    <Button
-                      icon={<SettingOutlined />}
-                      style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                      onClick={() => navigate(`/workspaces/${workspaceId}/settings`)}
-                    >
-                      Cài đặt
+                      Lịch sử AI
                     </Button>
                     <Button
                       icon={<RobotOutlined />}
@@ -241,14 +199,6 @@ export const BoardListPage: React.FC = () => {
                       onClick={() => setAiTemplateModalOpen(true)}
                     >
                       Tạo board bằng AI
-                    </Button>
-                    <Button
-                      icon={<HistoryOutlined />}
-                      data-testid="workspace-ai-history-btn"
-                      style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                      onClick={() => setAiHistoryOpen(true)}
-                    >
-                      Lịch sử AI
                     </Button>
                   </>
                 )}

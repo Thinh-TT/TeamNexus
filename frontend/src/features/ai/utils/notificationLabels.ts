@@ -41,8 +41,12 @@ export const getTypeText = (type: NotificationType | string): string => {
       return 'Bình luận mới'
     case 'CommentMention':
       return 'Được nhắc đến'
+    case 'AtRiskDeadline':
+      return 'Nguy cơ trễ hạn'
     case 'WorkspaceInvitation':
       return 'Lời mời workspace'
+    case 'MemberJoined':
+      return 'Thành viên mới'
     default:
       return type
   }

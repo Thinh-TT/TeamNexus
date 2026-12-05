@@ -71,14 +71,14 @@ public sealed class TaskService : ITaskService
         var labelsByTask = await TaskReadHelpers.LoadLabelsByTaskAsync(_db, taskIds, ct);
         var externalLinksByTask = await TaskReadHelpers.LoadExternalLinksByTaskAsync(_db, taskIds, ct);
         var activeRunIds = await AgentRunLookup.LoadActiveRunIdsAsync(_db, taskIds, ct);
-        var assigneeIsAiAgent = await TaskReadHelpers.ResolveAssigneeIsAiAgentAsync(
+        var aiAgentAssigneeIds = await TaskReadHelpers.ResolveAiAgentAssigneeIdsAsync(
             _agents, board.WorkspaceId, tasks, ct);
 
         return tasks.Select(t => DtoMapping.MapTask(
             t,
             labelsByTask.GetValueOrDefault(t.Id, []),
             counts.GetValueOrDefault(t.Id),
-            assigneeIsAiAgent,
+            TaskReadHelpers.IsTaskAssignedToAiAgent(t, aiAgentAssigneeIds),
             // TryGetValue, NOT GetValueOrDefault: the latter returns Guid.Empty for a missing
             // task, which would serialize as "00000000-..." instead of null (real bug, §3 harness).
             activeRunIds.TryGetValue(t.Id, out var runId) ? runId : null,
@@ -98,14 +98,14 @@ public sealed class TaskService : ITaskService
         var labels = await TaskReadHelpers.LoadLabelsByTaskAsync(_db, [taskId], ct);
         var externalLinks = await TaskReadHelpers.LoadExternalLinksByTaskAsync(_db, [taskId], ct);
         var activeRunIds = await AgentRunLookup.LoadActiveRunIdsAsync(_db, [taskId], ct);
-        var assigneeIsAiAgent = await TaskReadHelpers.ResolveAssigneeIsAiAgentAsync(
+        var aiAgentAssigneeIds = await TaskReadHelpers.ResolveAiAgentAssigneeIdsAsync(
             _agents, workspaceId, [task], ct);
 
         return DtoMapping.MapTask(
             task,
             labels.GetValueOrDefault(taskId, []),
             count,
-            assigneeIsAiAgent,
+            TaskReadHelpers.IsTaskAssignedToAiAgent(task, aiAgentAssigneeIds),
             // See the note in GetTasksAsync: GetValueOrDefault would produce Guid.Empty, not null.
             activeRunIds.TryGetValue(taskId, out var detailRunId) ? detailRunId : null,
             externalLinks.GetValueOrDefault(taskId, []));

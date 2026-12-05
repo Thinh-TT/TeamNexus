@@ -233,6 +233,10 @@ public sealed class TeamNexusApiFactory : WebApplicationFactory<Program>
         // Production (which would also wire different cookie policies).
         builder.UseEnvironment(Environments.Development);
 
+        // Không nạp file `.env` cục bộ của lập trình viên vào test host (Nhóm 2 vận hành như
+        // Jev__ProviderMode=Cascade hay Observer__Enabled=true không được phép rò rỉ vào integration suites).
+        builder.UseSetting(TeamNexus.Api.Configuration.DotEnvConfigurationExtensions.DisableSettingKey, "true");
+
         builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
 
         builder.UseSetting($"{JwtOptions.SectionName}:Issuer", "TeamNexus");
@@ -291,6 +295,9 @@ public sealed class TeamNexusApiFactory : WebApplicationFactory<Program>
         }
         builder.UseSetting("Jev:AutoRecoveryPlanEnabled", AutoRecoveryPlanEnabled ? "true" : "false");
         builder.UseSetting("Jev:ObserverSeverityRouting", ObserverJevSeverityRouting ? "true" : "false");
+        // Phase 15.6: ghim chế độ mặc định Cloud để suite không phụ thuộc file ONNX hay cấu hình Cascade cục bộ.
+        builder.UseSetting("Jev:ProviderMode", "Cloud");
+        builder.UseSetting("Jev:AllowPrototypeHeuristicModel", "false");
 
         // Giai đoạn 14.7 Track B §B3: BOTH switches are stated explicitly, because the knowledge block only
         // appears when the two agree. A developer's own User Secrets must never be able to switch the RAG path

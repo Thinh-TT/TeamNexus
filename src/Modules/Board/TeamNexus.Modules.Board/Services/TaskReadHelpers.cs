@@ -16,7 +16,7 @@ namespace TeamNexus.Modules.Board.Services;
 /// deliberately unchanged; this is an extract-method refactor, not a rewrite.
 /// </para>
 /// </summary>
-internal static class TaskReadHelpers
+public static class TaskReadHelpers
 {
     /// <summary>
     /// Labels of each task in <paramref name="taskIds"/>, grouped by task. One query for the whole
@@ -62,17 +62,17 @@ internal static class TaskReadHelpers
     }
 
     /// <summary>
-    /// <c>AssigneeIsAiAgent</c> for a whole page (Phase 7 §3.3). There is exactly ONE agent per
-    /// workspace (partial unique index <c>uq_workspace_members_ai_agent</c>), so the resolver is
-    /// asked once per distinct assignee in the page rather than once per task. If a workspace ever
-    /// gets several agents this must become a set-based lookup.
+    /// Resolves the set of assignee user IDs in <paramref name="tasks"/> that belong to AI Agents
+    /// in <paramref name="workspaceId"/> (Phase 15.7 A2 fix: per-task resolution so non-agent or
+    /// unassigned tasks on the same board/page never inherit <c>AssigneeIsAiAgent = true</c>).
     /// </summary>
-    public static async Task<bool> ResolveAssigneeIsAiAgentAsync(
+    public static async Task<HashSet<Guid>> ResolveAiAgentAssigneeIdsAsync(
         IAiAgentResolver agents,
         Guid workspaceId,
         IReadOnlyCollection<BoardTask> tasks,
         CancellationToken ct = default)
     {
+        var aiAgentIds = new HashSet<Guid>();
         foreach (var assigneeId in tasks
                      .Where(t => t.AssigneeId.HasValue)
                      .Select(t => t.AssigneeId!.Value)
@@ -80,12 +80,15 @@ internal static class TaskReadHelpers
         {
             if (await agents.IsAiAgentAsync(workspaceId, assigneeId, ct))
             {
-                return true;
+                aiAgentIds.Add(assigneeId);
             }
         }
 
-        return false;
+        return aiAgentIds;
     }
+
+    public static bool IsTaskAssignedToAiAgent(BoardTask task, IReadOnlySet<Guid> aiAgentAssigneeIds)
+        => task.AssigneeId.HasValue && aiAgentAssigneeIds.Contains(task.AssigneeId.Value);
 
     /// <summary>
     /// External GitHub PR / Issue links of each task in <paramref name="taskIds"/>, grouped by task

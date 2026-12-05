@@ -365,25 +365,31 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 backgroundColor: '#fffbeb',
                 border: '1px solid #fde68a',
                 borderRadius: 6,
-                padding: '5px 8px',
+                padding: '6px 8px',
                 marginTop: 2,
               }}
             >
-              <QuestionCircleOutlined style={{ color: '#d97706', fontSize: 12, marginTop: 2 }} />
-              <Typography.Paragraph
+              <QuestionCircleOutlined
+                style={{ color: '#d97706', fontSize: 12, marginTop: 2, flexShrink: 0 }}
+              />
+              <div
                 style={{
+                  flex: 1,
+                  minWidth: 0,
                   margin: 0,
                   fontSize: 11.5,
                   color: '#92400e',
-                  lineHeight: 1.35,
+                  lineHeight: 1.4,
                   display: '-webkit-box',
-                  WebkitLineClamp: 2,
+                  WebkitLineClamp: 3,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  wordBreak: 'break-word',
                 }}
               >
                 {clarificationQuestion}
-              </Typography.Paragraph>
+              </div>
             </Flex>
           )}
 

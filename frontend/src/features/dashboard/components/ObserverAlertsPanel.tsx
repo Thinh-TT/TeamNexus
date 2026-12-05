@@ -3,6 +3,7 @@ import { AlertOutlined, RobotOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Empty, Flex, Spin, Typography } from 'antd'
 import { notificationApi } from '../../ai/services/notificationApi'
 import { NotificationDrawer } from '../../ai/components/NotificationDrawer'
+import { redactIdentifiers } from '../../ai/utils/redactIdentifiers'
 import type { NotificationResponse } from '../../ai/types/notification.types'
 
 interface ObserverAlertsPanelProps {
@@ -64,26 +65,71 @@ export const ObserverAlertsPanel: React.FC<ObserverAlertsPanelProps> = ({ worksp
               </Typography.Text>
             }
             description={
-              <Flex vertical gap={8} style={{ marginTop: 6 }}>
-                <div>
-                  {alerts.slice(0, 3).map((item) => (
-                    <div key={item.id} style={{ fontSize: 13, marginBottom: 4 }}>
-                      • <strong>{item.title}</strong>: {item.message}
-                    </div>
-                  ))}
+              <Flex vertical gap={10} style={{ marginTop: 6 }}>
+                <Flex
+                  vertical
+                  gap={8}
+                  style={{ maxHeight: 260, overflowY: 'auto', paddingRight: 4 }}
+                  data-testid="observer-alerts-preview-list"
+                >
+                  {alerts.slice(0, 3).map((item) => {
+                    const cleanMessage = redactIdentifiers(item.message)
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          fontSize: 12.5,
+                          lineHeight: 1.45,
+                          paddingBottom: 6,
+                          borderBottom: '1px dashed #fde68a',
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            color: '#78350f',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 1,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          • {item.title}
+                        </div>
+                        {cleanMessage && (
+                          <div
+                            style={{
+                              color: '#92400e',
+                              fontSize: 12,
+                              marginTop: 2,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {cleanMessage}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                   {unreadCount > 3 && (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       và {unreadCount - 3} cảnh báo khác...
                     </Typography.Text>
                   )}
-                </div>
+                </Flex>
                 <div>
                   <Button
                     type="primary"
                     size="small"
                     icon={<AlertOutlined />}
                     onClick={() => setDrawerOpen(true)}
-                    style={{ backgroundColor: '#6366f1', marginTop: 4 }}
+                    style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 6 }}
                   >
                     Xem chi tiết
                   </Button>

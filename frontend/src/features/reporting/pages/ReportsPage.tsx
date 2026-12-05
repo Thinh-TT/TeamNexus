@@ -21,6 +21,7 @@ import {
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
 import { AppHeader } from '../../../shared/components/AppHeader'
+import { useCurrentWorkspace } from '../../../shared/context/WorkspaceContext'
 import { BurndownChart } from '../components/BurndownChart'
 import { ReportExportDrawer } from '../components/ReportExportDrawer'
 import { ReportFilters } from '../components/ReportFilters'
@@ -35,6 +36,7 @@ export const ReportsPage: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  const { workspaceName: contextWorkspaceName } = useCurrentWorkspace()
 
   const initialBoardId = searchParams.get('boardId') || undefined
   const [selectedBoardId, setSelectedBoardId] = useState<string | undefined>(initialBoardId)
@@ -144,11 +146,13 @@ export const ReportsPage: React.FC = () => {
                       borderColor: '#c7d2fe',
                     }}
                   >
-                    Burndown + Velocity + CSV/PDF
+                    Burndown + Velocity + Excel/PDF
                   </Tag>
                 </Flex>
                 <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  {report ? `${report.workspaceName} ${report.scope.boardName ? `› ${report.scope.boardName}` : ''}` : `Workspace: ${workspaceId}`}
+                  {report
+                    ? `${report.workspaceName} ${report.scope.boardName ? `› ${report.scope.boardName}` : ''}`
+                    : (contextWorkspaceName ?? 'Đang tải thông tin không gian làm việc...')}
                 </Typography.Text>
               </div>
             </Flex>

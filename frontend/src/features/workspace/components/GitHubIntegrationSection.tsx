@@ -20,6 +20,7 @@ import {
   Input,
   Popconfirm,
   Row,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -74,6 +75,17 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
   const [rotating, setRotating] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [refreshingDeliveries, setRefreshingDeliveries] = useState(false)
+  const [deliveryStatusFilter, setDeliveryStatusFilter] = useState<'all' | 'Processed' | 'Ignored' | 'Failed'>('all')
+
+  const isLocalhostPayloadUrl = Boolean(
+    config?.webhookPayloadUrl &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(config.webhookPayloadUrl)
+  )
+
+  const filteredDeliveries =
+    deliveryStatusFilter === 'all'
+      ? deliveries
+      : deliveries.filter((d) => d.status === deliveryStatusFilter)
 
   useEffect(() => {
     if (config) {
@@ -374,6 +386,15 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
                     Sao chép
                   </Button>
                 </Flex>
+                {isLocalhostPayloadUrl && (
+                  <Typography.Text
+                    type="warning"
+                    style={{ fontSize: 11.5, display: 'block', marginTop: 4 }}
+                    data-testid="github-localhost-warning"
+                  >
+                    URL đang trỏ tới localhost — cần URL công khai (Cloudflare Tunnel / Production) để GitHub gửi sự kiện tới được.
+                  </Typography.Text>
+                )}
               </Col>
               <Col xs={24} md={9}>
                 <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>
@@ -587,22 +608,47 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
                 <Typography.Text strong style={{ fontSize: 14 }}>
                   Nhật ký sự kiện GitHub Webhook (30 gần nhất)
                 </Typography.Text>
-                <Button
-                  size="small"
-                  icon={<ReloadOutlined />}
-                  loading={refreshingDeliveries}
-                  onClick={() => void handleRefreshDeliveries()}
-                  data-testid="refresh-github-deliveries-btn"
-                >
-                  Làm mới nhật ký
-                </Button>
+                <Space size={8} wrap>
+                  <Segmented
+                    size="small"
+                    value={deliveryStatusFilter}
+                    onChange={(val) =>
+                      setDeliveryStatusFilter(val as 'all' | 'Processed' | 'Ignored' | 'Failed')
+                    }
+                    options={[
+                      { label: `Tất cả (${deliveries.length})`, value: 'all' },
+                      {
+                        label: `Processed (${deliveries.filter((d) => d.status === 'Processed').length})`,
+                        value: 'Processed',
+                      },
+                      {
+                        label: `Ignored (${deliveries.filter((d) => d.status === 'Ignored').length})`,
+                        value: 'Ignored',
+                      },
+                      {
+                        label: `Failed (${deliveries.filter((d) => d.status === 'Failed').length})`,
+                        value: 'Failed',
+                      },
+                    ]}
+                    data-testid="github-delivery-status-filter"
+                  />
+                  <Button
+                    size="small"
+                    icon={<ReloadOutlined />}
+                    loading={refreshingDeliveries}
+                    onClick={() => void handleRefreshDeliveries()}
+                    data-testid="refresh-github-deliveries-btn"
+                  >
+                    Làm mới nhật ký
+                  </Button>
+                </Space>
               </Flex>
 
               <Table<GitHubWebhookDeliveryResponse>
                 rowKey="id"
                 size="small"
                 columns={deliveryColumns}
-                dataSource={deliveries}
+                dataSource={filteredDeliveries}
                 pagination={false}
                 locale={{
                   emptyText: (

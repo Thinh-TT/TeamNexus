@@ -72,6 +72,6 @@ describe('activityLabels utils', () => {
       payload: { priority: 'Urgent', dueDate: '2026-09-20T00:00:00Z' },
       createdAt: '2026-09-14T00:00:00Z',
     }
-    expect(getActivityPayloadSummary(updateItem)).toBe('ưu tiên Urgent, hạn chót')
+    expect(getActivityPayloadSummary(updateItem)).toBe('ưu tiên Khẩn cấp, hạn chót')
   })
 })

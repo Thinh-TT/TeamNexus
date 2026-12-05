@@ -1,10 +1,13 @@
 """
-Safe runtime credential resolver for `ml-pipeline/` scripts (Phase 15.6).
+Safe runtime credential & config resolver for `ml-pipeline/` scripts (Phase 15.6).
 
-Reads API keys ONLY in memory at runtime, in priority order:
-  1. Explicit environment variable (e.g. `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`).
+Reads values ONLY in memory at runtime, following TeamNexus's 2-layer local config
+precedence (highest → lowest):
+  1. Explicit OS environment variable (e.g. `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`, `Jev__Model`).
   2. `.NET User Secrets` bound to `src/TeamNexus.Api/TeamNexus.Api.csproj`
-     (`DeepSeek:ApiKey`, `Jev:ApiKey`, `DeepSeek:BaseUrl`, `Jev:BaseUrl`, etc.).
+     (Group 1 secrets: `DeepSeek:ApiKey`, `Jev:ApiKey`, ...).
+  3. Repo-root `.env` file (Group 2 operational knobs: `Jev__Model`, `Jev__DecisionsPath`,
+     `Jev__BaseUrl`, `DeepSeek__BaseUrl`, ...).
 
 Security invariant: NEVER prints or logs raw key values.
 """
@@ -84,9 +87,64 @@ def _lookup_secret(secrets: dict[str, Any], colon_key: str) -> str | None:
     return cursor.strip() if isinstance(cursor, str) and cursor.strip() else None
 
 
+def _parse_dotenv_value(raw_value: str) -> str:
+    if not raw_value:
+        return ""
+    if raw_value[0] == '"':
+        chars: list[str] = []
+        i = 1
+        while i < len(raw_value):
+            ch = raw_value[i]
+            if ch == "\\" and i + 1 < len(raw_value):
+                nxt = raw_value[i + 1]
+                chars.append({"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}.get(nxt, nxt))
+                i += 2
+                continue
+            if ch == '"':
+                break
+            chars.append(ch)
+            i += 1
+        return "".join(chars)
+    if raw_value[0] == "'":
+        end = raw_value.find("'", 1)
+        return raw_value[1:end] if end >= 1 else raw_value[1:]
+    for i in range(1, len(raw_value)):
+        if raw_value[i] == "#" and raw_value[i - 1].isspace():
+            return raw_value[:i].rstrip()
+    return raw_value.rstrip()
+
+
+def _load_repo_dotenv_dict() -> dict[str, str]:
+    path = _find_repo_root() / ".env"
+    if not path.exists():
+        return {}
+    entries: dict[str, str] = {}
+    try:
+        for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith(("export ", "export\t")):
+                line = line[6:].lstrip()
+            if "=" not in line:
+                continue
+            key, raw_val = line.split("=", 1)
+            key = key.strip()
+            if not key:
+                continue
+            val = _parse_dotenv_value(raw_val.lstrip()).strip()
+            normalized = key.replace("__", ":").lower()
+            entries[key.lower()] = val
+            entries[normalized] = val
+    except OSError:
+        return {}
+    return entries
+
+
 def resolve_secret(env_names: list[str], user_secret_keys: list[str]) -> tuple[str | None, str]:
     """
     Returns `(secret_value, source_label)` without ever exposing the value in `source_label`.
+    Precedence: OS env > .NET User Secrets > repo-root `.env`.
     """
     for env_name in env_names:
         val = os.getenv(env_name, "").strip()
@@ -98,6 +156,12 @@ def resolve_secret(env_names: list[str], user_secret_keys: list[str]) -> tuple[s
         val = _lookup_secret(secrets, key)
         if val:
             return val, f"dotnet-user-secrets:{key}"
+
+    dotenv = _load_repo_dotenv_dict()
+    for key in [*env_names, *user_secret_keys]:
+        val = dotenv.get(key.lower(), "").strip()
+        if val:
+            return val, f"dotenv:{key}"
 
     return None, "missing"
 
