@@ -20,6 +20,29 @@ public sealed class LocalModelCalibrationConfig
     /// <summary>Maximum sequence length padded/truncated before ONNX inference.</summary>
     public int MaxSequenceLength { get; set; } = 128;
 
+    /// <summary>
+    /// Optional model-required prompt prefix (e.g. <c>"query: "</c> for <c>intfloat/multilingual-e5-small</c> v2).
+    /// Defaults to empty so v1 artifacts remain backward-compatible.
+    /// </summary>
+    public string InputPrefix { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Separator inserted between task title and description (v1 default: <c>" — "</c>; v2: <c>"\n"</c>).
+    /// </summary>
+    public string InputSeparator { get; set; } = " — ";
+
+    /// <summary>
+    /// When <c>true</c>, guarantees <see cref="BosTokenId"/> and <see cref="EosTokenId"/> wrap the encoded token
+    /// sequence to match HuggingFace <c>AutoTokenizer</c> parity (XLM-R / multilingual-e5).
+    /// </summary>
+    public bool AddBosEosTokens { get; set; }
+
+    /// <summary>Beginning-of-sequence token id (<c>&lt;s&gt;</c> = 0 for XLM-R / multilingual-e5).</summary>
+    public int BosTokenId { get; set; }
+
+    /// <summary>End-of-sequence token id (<c>&lt;/s&gt;</c> = 2 for XLM-R / multilingual-e5).</summary>
+    public int EosTokenId { get; set; } = 2;
+
     public List<string> DomainLabels { get; set; } = [];
 
     public List<string> WorkTypeLabels { get; set; } = [];
@@ -33,6 +56,25 @@ public sealed class LocalModelCalibrationConfig
 
     [JsonIgnore]
     public int EffectiveMaxSequenceLength => Math.Clamp(MaxSequenceLength, 16, 512);
+
+    /// <summary>
+    /// Formats task title and optional description using this artifact's exact training contract
+    /// (<see cref="InputPrefix"/> + title + <see cref="InputSeparator"/> + description).
+    /// </summary>
+    public string FormatTriageInput(string title, string? description)
+    {
+        var cleanTitle = (title ?? string.Empty).Trim();
+        var cleanDesc = string.IsNullOrWhiteSpace(description) ? string.Empty : description.Trim();
+        var separator = string.IsNullOrEmpty(InputSeparator) ? "\n" : InputSeparator;
+
+        var body = string.IsNullOrEmpty(cleanDesc)
+            ? cleanTitle
+            : string.IsNullOrEmpty(cleanTitle)
+                ? cleanDesc
+                : $"{cleanTitle}{separator}{cleanDesc}";
+
+        return string.IsNullOrEmpty(InputPrefix) ? body : $"{InputPrefix}{body}";
+    }
 
     /// <summary>Returns a safe, finite, strictly positive temperature for the given head.</summary>
     public double GetTemperature(string headName)

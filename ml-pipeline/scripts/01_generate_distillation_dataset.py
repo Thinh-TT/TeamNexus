@@ -1,38 +1,42 @@
 #!/usr/bin/env python3
 """
-Step 1 — Synthetic Knowledge Distillation Dataset Generator (Phase 15.6).
+Step 1 — Synthetic Knowledge Distillation Dataset Generator (Phase 15.6 v2).
 
 Two-stage resumable pipeline with zero wasted API spend:
-  Stage 1A (Task Prompt Synthesis via DeepSeek):
-    - Generates ~1,800–2,200 unique bilingual (Vietnamese + English) software tasks evenly covering
-      all 7 Domains x 6 WorkTypes, 4 Priority levels, security-sensitive vs normal flows, AND
-      ~12% intentionally ambiguous / cross-domain tasks to exercise Cascade escalation.
-    - Deduplicates via normalized title + Jaccard token similarity filter.
-    - Streams every batch to `triage_raw_prompts.jsonl` so interrupted runs resume seamlessly.
+  Stage 1A (Task Prompt Synthesis via DeepSeek + Authentic Production Observer Snapshots):
+    - Auto-Triage (~4,000 bilingual Vietnamese/English software tasks):
+      * Resumes seamlessly from existing `triage_raw_prompts.jsonl` / `triage_distilled.jsonl`.
+      * Inspects existing Jev Teacher class counts and oversamples underrepresented domains
+        (UI/UX, DevOps, Mobile, QA/Testing), work types (TechDebt, Documentation), and Urgent
+        priorities with domain-specific disambiguation prompts.
+      * Mixes ~28% terse / no-description Kanban cards + GitHub Issue style + ~12% deliberately
+        ambiguous / cross-domain cards to exercise Cascade escalation.
+    - Observer Risk (~1,500 workspaces):
+      * Faithful 1-to-1 Python port of `ObserverSignalDetector.Analyze`, `ObserverRisk.Detect`,
+        `DeadlineRiskRules.Classify`, and `ObserverService.BuildRiskContext` (including all 5
+        signal families: OverdueTask, StalledTask, AtRiskDeadline with exact remaining-days
+        weight, per-member Overload, and per-column Bottleneck).
 
   Stage 1B (Teacher Soft-Target Distillation via TypeSafe Jev 1.13):
-    - Queries OpenRouter Decisions API (`POST /api/alpha/decisions`) for every task prompt and
-      every synthesized Observer Risk snapshot (15 numeric features).
-    - Records full probability distributions (`probabilities`, `score`, `noul`, `confidence`,
-      `latency_ms`, `usage.cost`) with per-row checkpointing (`*_distilled.jsonl`) and automatic
-      exponential-backoff retry on HTTP 429/5xx.
+    - Queries OpenRouter Decisions API (`POST /api/alpha/decisions`) with per-row checkpointing
+      (`*_distilled.jsonl`) and automatic exponential-backoff retry on HTTP 429/5xx.
 
   Stage 1C (Stratified Split):
-    - Splits distilled datasets cleanly into `train` (~70%), `val` (~15%, for Temperature Scaling),
-      and `gold_test` (~250 samples, ready for independent human review via `01b_gold_test_review_and_eda.py`).
+    - Supports `--preserve-gold-file` to lock existing Gold Test IDs (and any human-audited
+      `gold_*` labels) for strict apples-to-apples v1 vs v2 benchmarking while expanding `train`
+      and `val` (~650–700 val rows for low-variance post-hoc Temperature Scaling).
 
 Credentials are loaded automatically in memory from env vars OR `.NET User Secrets`
 (`src/TeamNexus.Api`, `DeepSeek:ApiKey` & `Jev:ApiKey`) — never printed or saved to disk.
 
 Usage:
-    # Full pipeline (reads DeepSeek:ApiKey & Jev:ApiKey from .NET User Secrets automatically)
-    python ml-pipeline/scripts/01_generate_distillation_dataset.py --triage-samples 1800 --observer-samples 1000
+    # Dry-run check (0 API calls)
+    python ml-pipeline/scripts/01_generate_distillation_dataset.py --dry-run
 
-    # Stage 1A only (synthesize raw task prompts with DeepSeek first, inspect before calling Jev)
-    python ml-pipeline/scripts/01_generate_distillation_dataset.py --stage prompts-only --triage-samples 1800
-
-    # Stage 1B+1C only (distill soft labels with Jev Teacher from existing prompts)
-    python ml-pipeline/scripts/01_generate_distillation_dataset.py --stage distill-only
+    # v2 full generation (extends Triage to 4,000; resets Observer to 1,500 production-faithful)
+    python ml-pipeline/scripts/01_generate_distillation_dataset.py \
+      --triage-samples 4000 --observer-samples 1500 \
+      --reset-observer --preserve-gold-file ml-pipeline/data/triage_gold_test.jsonl --jev-workers 4
 """
 
 from __future__ import annotations
@@ -40,12 +44,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import random
 import re
+import shutil
 import time
 import urllib.error
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -77,6 +83,50 @@ SEVERITIES = ["Low", "Medium", "High", "Critical"]
 DOMAIN_LIST = list(DOMAINS.keys())
 WORK_TYPE_LIST = list(WORK_TYPES.keys())
 
+DOMAIN_GUIDANCE = {
+    "Backend": (
+        "Tập trung vào API REST/gRPC, service nghiệp vụ, background job, webhook, SignalR/WebSocket, "
+        "xác thực JWT/OAuth, phân quyền RBAC, caching Redis hoặc xử lý hàng đợi."
+    ),
+    "Frontend": (
+        "Tập trung vào code React/TypeScript/Vue/Vite, state management (Zustand/Redux), form validation, "
+        "bảng dữ liệu, virtual scroll, tối ưu bundle/render trên trình duyệt."
+    ),
+    "DevOps": (
+        "Tập trung vào Docker, Kubernetes, CI/CD (GitHub Actions/GitLab CI), Terraform, Nginx, TLS/SSL, "
+        "monitoring Prometheus/Grafana, log pipeline, backup/rollback hạ tầng và auto-scaling."
+    ),
+    "Database": (
+        "Tập trung vào PostgreSQL/MySQL schema, index B-Tree/GIN/HNSW, EXPLAIN ANALYZE, deadlock, "
+        "migration dữ liệu, partitioning, vacuum, replication hoặc tối ưu truy vấn SQL chậm."
+    ),
+    "Mobile": (
+        "Tập trung vào ứng dụng di động iOS/Android/Flutter/React Native: màn hình cảm ứng, gesture, "
+        "push notification FCM/APNs, offline SQLite/Hive, biometric FaceID/TouchID, deep link, build APK/IPA."
+    ),
+    "UI/UX": (
+        "Tập trung THUẦN vào thiết kế trải nghiệm và giao diện: wireframe, prototype Figma, design system, "
+        "user flow, usability testing, typography, bảng màu, độ tương phản accessibility WCAG, micro-copy, "
+        "empty state (KHÔNG viết dưới góc độ sửa code React hay API)."
+    ),
+    "QA/Testing": (
+        "Tập trung vào test plan, viết test tự động E2E (Playwright/Cypress), unit/integration test, "
+        "load test k6/JMeter, regression suite, test data fixture, bug reproduction hoặc nâng test coverage."
+    ),
+}
+
+WORK_TYPE_GUIDANCE = {
+    "Feature": "Xây dựng chức năng mới, luồng nghiệp vụ mới hoặc mở rộng khả năng cho người dùng.",
+    "Bug": "Khắc phục lỗi thực tế đang xảy ra: crash, HTTP 500/404, sai dữ liệu, treo giao diện, memory leak.",
+    "Refactor": "Tái cấu trúc mã nguồn/thiết kế hiện tại cho sạch, dễ bảo trì hơn mà không đổi hành vi bên ngoài.",
+    "TechDebt": (
+        "Xử lý nợ kỹ thuật rõ rệt: nâng cấp thư viện/SDK đã deprecated, xóa code legacy/dead code, "
+        "chuẩn hóa cấu hình cũ, thay thế giải pháp tạm thời (workaround) từ các sprint trước."
+    ),
+    "Security": "Vá lỗ hổng hoặc tăng cường bảo mật: XSS, CSRF, SQLi, SSRF, mã hóa bí mật, xoay vòng khóa, audit phân quyền.",
+    "Documentation": "Viết hoặc cập nhật tài liệu: README, OpenAPI/Swagger, runbook vận hành, ADR kiến trúc, hướng dẫn onboarding.",
+}
+
 PROJECT_CONTEXTS = [
     "nền tảng quản lý dự án Kanban SaaS (.NET / React / PostgreSQL)",
     "hệ thống thương mại điện tử và giỏ hàng đa kênh",
@@ -88,6 +138,10 @@ PROJECT_CONTEXTS = [
     "nền tảng chat doanh nghiệp tích hợp AI assistant và webhook",
     "hệ thống CRM chăm sóc khách hàng và gửi email tự động",
     "ứng dụng giao đồ ăn đa nền tảng (iOS/Android + Web Admin)",
+    "hệ thống IoT giám sát nhà máy và cảnh báo cảm biến",
+    "nền tảng đặt vé máy bay, khách sạn và tích điểm thành viên",
+    "hệ thống quản lý kho ERP và hóa đơn điện tử B2B",
+    "ứng dụng gọi xe công nghệ theo dõi bản đồ GPS thời gian thực",
 ]
 
 TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
@@ -97,15 +151,17 @@ def _normalize_tokens(text: str) -> set[str]:
     return {t.lower() for t in TOKEN_RE.findall(text) if len(t) > 1}
 
 
-def _is_near_duplicate(title: str, seen_exact: set[str], seen_tokens: list[set[str]], threshold: float = 0.78) -> bool:
+def _is_near_duplicate(title: str, seen_exact: set[str], seen_tokens: list[set[str]], threshold: float = 0.74) -> bool:
     norm = re.sub(r"\s+", " ", title.strip().lower())
     if not norm or norm in seen_exact:
         return True
     tokens = _normalize_tokens(norm)
     if len(tokens) < 3:
         return False
-    # Check against the recent window + sampled history to keep O(N) fast while removing paraphrases.
-    for existing in seen_tokens[-350:]:
+    # Check recent 800 items + periodic stride across older history to avoid synthetic mode collapse.
+    recent = seen_tokens[-800:]
+    older = seen_tokens[:-800:3] if len(seen_tokens) > 800 else []
+    for existing in recent + older:
         union = len(tokens | existing)
         if union > 0 and (len(tokens & existing) / union) >= threshold:
             return True
@@ -191,7 +247,7 @@ def _post_json_with_retry(
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "TeamNexus-DistillationPipeline/15.6",
+                "User-Agent": "TeamNexus-DistillationPipeline/15.6-v2",
             },
             method="POST",
         )
@@ -234,8 +290,8 @@ def _call_deepseek_batch(
         api_key,
         {
             "model": model,
-            "temperature": 0.9,
-            "max_tokens": 3000,
+            "temperature": 0.95,
+            "max_tokens": 3200,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -248,40 +304,106 @@ def _call_deepseek_batch(
     return _extract_json_array(text)
 
 
-def build_generation_plan(target_count: int, batch_size: int, seed: int) -> list[dict[str, Any]]:
+def _compute_existing_teacher_counts(distilled_path: Path) -> tuple[Counter[str], Counter[str], Counter[str]]:
+    domain_counts: Counter[str] = Counter()
+    work_counts: Counter[str] = Counter()
+    prio_counts: Counter[str] = Counter()
+    for row in _read_jsonl(distilled_path):
+        ans = row.get("teacher_answers") or {}
+        d = (ans.get("domain") or {}).get("choice")
+        w = (ans.get("workType") or {}).get("choice")
+        p_score = (ans.get("priority") or {}).get("score")
+        if d:
+            domain_counts[str(d)] += 1
+        if w:
+            work_counts[str(w)] += 1
+        if p_score is not None:
+            idx = max(0, min(len(PRIORITIES) - 1, int(round(float(p_score)))))
+            prio_counts[PRIORITIES[idx]] += 1
+    return domain_counts, work_counts, prio_counts
+
+
+def build_generation_plan(
+    target_new_count: int,
+    batch_size: int,
+    seed: int,
+    existing_domain_counts: Counter[str] | None = None,
+    existing_work_counts: Counter[str] | None = None,
+) -> list[dict[str, Any]]:
     """
-    Constructs a balanced batch plan covering all 42 (Domain x WorkType) cells plus ~12%
-    deliberately ambiguous / cross-domain tasks (crucial for Cascade escalation testing).
+    Constructs a deficit-aware v2 batch plan:
+      - Oversamples underrepresented Teacher Domains (UI/UX, DevOps, Mobile, QA/Testing) & WorkTypes
+        (TechDebt, Documentation, Feature) based on existing distilled counts.
+      - Mixes ~28% terse / description-less Kanban cards + ~25% explicit Urgent/Low priority focus
+        + ~12% deliberately ambiguous / cross-domain cards.
     """
     rng = random.Random(seed)
-    ambiguous_target = max(batch_size, int(target_count * 0.12))
-    clear_target = max(batch_size, target_count - ambiguous_target)
+    ambiguous_target = max(batch_size, int(target_new_count * 0.12))
+    clear_target = max(batch_size, target_new_count - ambiguous_target)
 
-    cells = [(d, w) for d in DOMAIN_LIST for w in WORK_TYPE_LIST]
-    rng.shuffle(cells)
+    d_counts = existing_domain_counts or Counter()
+    w_counts = existing_work_counts or Counter()
+    total_existing = sum(d_counts.values())
 
-    plan: list[dict[str, Any]] = []
-    # Mix languages across batches: ~55% natural Vietnamese (mixed with tech terms), ~35% English, ~10% terse/short.
+    # Target roughly balanced totals across 7 domains & 6 work types after synthesis.
+    projected_total = total_existing + clear_target
+    target_per_domain = projected_total / len(DOMAIN_LIST)
+    target_per_work = projected_total / len(WORK_TYPE_LIST)
+
+    domain_weights: dict[str, float] = {}
+    for d in DOMAIN_LIST:
+        deficit = max(target_per_domain * 0.25, target_per_domain - d_counts.get(d, 0))
+        # Extra boost for UI/UX because Teacher frequently reclassifies UI code tasks as Frontend.
+        if d == "UI/UX":
+            deficit *= 1.45
+        elif d in ("DevOps", "Mobile"):
+            deficit *= 1.20
+        domain_weights[d] = deficit
+
+    work_weights: dict[str, float] = {}
+    for w in WORK_TYPE_LIST:
+        deficit = max(target_per_work * 0.25, target_per_work - w_counts.get(w, 0))
+        if w == "TechDebt":
+            deficit *= 1.35
+        work_weights[w] = deficit
+
+    cells: list[tuple[str, str]] = []
+    cell_weights: list[float] = []
+    for d in DOMAIN_LIST:
+        for w in WORK_TYPE_LIST:
+            cells.append((d, w))
+            cell_weights.append(domain_weights[d] * work_weights[w])
+
     language_styles = [
-        "Tiếng Việt tự nhiên như lập trình viên Việt Nam viết trên Jira/Kanban (có thể pha thuật ngữ kỹ thuật tiếng Anh)",
-        "Tiếng Việt tự nhiên như lập trình viên Việt Nam viết trên Jira/Kanban (có thể pha thuật ngữ kỹ thuật tiếng Anh)",
-        "Tiếng Anh kỹ thuật ngắn gọn theo chuẩn GitHub Issue / Jira ticket",
-        "Tiếng Việt ngắn gọn kiểu ghi chú nhanh (mô tả rất ngắn hoặc để null cho 1 nửa số thẻ)",
+        ("vn_natural", "Tiếng Việt tự nhiên như lập trình viên Việt Nam viết trên Jira/Kanban (pha thuật ngữ kỹ thuật tiếng Anh)"),
+        ("vn_terse", "Tiếng Việt NGẮN GỌN kiểu gõ nhanh trên Kanban (tiêu đề 4–10 từ, ĐỂ description = null cho ÍT NHẤT 75% số thẻ)"),
+        ("en_github", "Tiếng Anh kỹ thuật ngắn gọn theo chuẩn GitHub Issue / Jira ticket (một số thẻ kèm mã lỗi HTTP hoặc tên hàm ngắn)"),
+        ("vn_mixed_short", "Tiếng Việt pha tiếng Anh ngắn gọn (50% thẻ để description = null, 50% mô tả 1 câu súc tích)"),
+        ("vn_natural", "Tiếng Việt tự nhiên như lập trình viên Việt Nam viết trên Jira/Kanban (pha thuật ngữ kỹ thuật tiếng Anh)"),
     ]
 
+    priority_focuses = [
+        "Phân bố tự nhiên đủ 4 mức ưu tiên (Low, Medium, High, Urgent).",
+        "Tập trung mạnh vào các ca KHẨN CẤP (Urgent / P0 / hotfix production / lỗi chặn người dùng / mất tiền) chiếm ~60%, còn lại High/Medium.",
+        "Tập trung vào các ca ưu tiên THẤP đến TRUNG BÌNH (Low / Medium: cải tiến nhỏ, dọn dẹp, tài liệu, không gấp) chiếm ~70%.",
+        "Phân bố tự nhiên đủ 4 mức ưu tiên, trong đó khoảng 65% thẻ KHÔNG liên quan bảo mật (nghiệp vụ bình thường, giao diện, tối ưu hiệu năng) và 35% có liên quan bảo mật.",
+    ]
+
+    plan: list[dict[str, Any]] = []
     produced = 0
-    cell_idx = 0
     while produced < clear_target:
-        domain, work_type = cells[cell_idx % len(cells)]
-        cell_idx += 1
+        domain, work_type = rng.choices(cells, weights=cell_weights, k=1)[0]
         n = min(batch_size, clear_target - produced)
+        style_key, style_desc = language_styles[len(plan) % len(language_styles)]
         plan.append(
             {
                 "kind": "clear",
                 "target_domain": domain,
                 "target_work_type": work_type,
                 "count": n,
-                "language": language_styles[len(plan) % len(language_styles)],
+                "style_key": style_key,
+                "language": style_desc,
+                "priority_focus": priority_focuses[len(plan) % len(priority_focuses)],
                 "context": rng.choice(PROJECT_CONTEXTS),
             }
         )
@@ -290,13 +412,16 @@ def build_generation_plan(target_count: int, batch_size: int, seed: int) -> list
     amb_produced = 0
     while amb_produced < ambiguous_target:
         n = min(batch_size, ambiguous_target - amb_produced)
+        style_key, style_desc = language_styles[len(plan) % len(language_styles)]
         plan.append(
             {
                 "kind": "ambiguous",
                 "target_domain": "Ambiguous",
                 "target_work_type": "Ambiguous",
                 "count": n,
-                "language": language_styles[len(plan) % len(language_styles)],
+                "style_key": style_key,
+                "language": style_desc,
+                "priority_focus": "Đa dạng mức độ ưu tiên.",
                 "context": rng.choice(PROJECT_CONTEXTS),
             }
         )
@@ -309,6 +434,7 @@ def build_generation_plan(target_count: int, batch_size: int, seed: int) -> list
 def synthesize_triage_prompts_with_deepseek(
     target_count: int,
     out_path: Path,
+    distilled_path: Path,
     batch_size: int,
     deepseek_model: str,
     seed: int,
@@ -328,21 +454,32 @@ def synthesize_triage_prompts_with_deepseek(
             seen_exact.add(norm)
             seen_tokens.append(_normalize_tokens(norm))
 
+    d_counts, w_counts, p_counts = _compute_existing_teacher_counts(distilled_path)
     print(f"[Stage 1A] DeepSeek key loaded from {source} (baseUrl={base_url}, model={deepseek_model}).")
     print(f"[Stage 1A] Existing prompts in {out_path}: {len(existing)} / target {target_count}.")
+    if d_counts:
+        print(f"[Stage 1A] Existing Teacher Domain counts: {dict(d_counts)}")
+        print(f"[Stage 1A] Existing Teacher WorkType counts: {dict(w_counts)}")
+        print(f"[Stage 1A] Existing Teacher Priority counts: {dict(p_counts)}")
 
     if len(existing) >= target_count:
         print("[Stage 1A] Already reached target prompt count — skipping synthesis.")
         return existing[:target_count]
 
     remaining_needed = target_count - len(existing)
-    plan = build_generation_plan(int(remaining_needed * 1.15), batch_size=batch_size, seed=seed)
+    plan = build_generation_plan(
+        int(remaining_needed * 1.25),
+        batch_size=batch_size,
+        seed=seed,
+        existing_domain_counts=d_counts,
+        existing_work_counts=w_counts,
+    )
 
     system_prompt = (
-        "Bạn là kỹ sư phần mềm cao cấp đang xây dựng bộ dữ liệu thẻ công việc (Kanban/Jira task) "
+        "Bạn là kỹ sư phần mềm cao cấp đang xây dựng bộ dữ liệu thẻ công việc (Kanban/Jira/GitHub Issue) "
         "thực tế, đa dạng, không lặp lại. Luôn trả về đúng một JSON object có khóa \"tasks\" chứa mảng các object "
-        "{\"title\": string (<= 180 ký tự), \"description\": string hoặc null (<= 500 ký tự)}. "
-        "Không gắn tên nhãn/domain trực tiếp kiểu '[Backend][Bug]' vào đầu tiêu đề; hãy để ngữ cảnh kỹ thuật tự nhiên."
+        "{\"title\": string (<= 180 ký tự), \"description\": string hoặc null (<= 450 ký tự)}. "
+        "KHÔNG gắn tên nhãn/domain trực tiếp kiểu '[Backend][Bug]' vào đầu tiêu đề; hãy để ngữ cảnh kỹ thuật tự nhiên."
     )
 
     total_added = 0
@@ -351,20 +488,21 @@ def synthesize_triage_prompts_with_deepseek(
             break
 
         if spec["kind"] == "clear":
+            dom = spec["target_domain"]
+            wrk = spec["target_work_type"]
             user_prompt = (
                 f"Hãy tạo đúng {spec['count']} thẻ công việc phần mềm khác nhau hoàn toàn trong bối cảnh: {spec['context']}.\n"
-                f"- Miền kỹ thuật chủ đạo: {spec['target_domain']}\n"
-                f"- Loại hình công việc chủ đạo: {spec['target_work_type']}\n"
+                f"- Miền kỹ thuật chủ đạo: {dom} — {DOMAIN_GUIDANCE.get(dom, '')}\n"
+                f"- Loại hình công việc chủ đạo: {wrk} — {WORK_TYPE_GUIDANCE.get(wrk, '')}\n"
                 f"- Phong cách ngôn ngữ: {spec['language']}\n"
-                f"- Phân bố tự nhiên đủ 4 mức độ ưu tiên (Low, Medium, High, Urgent) và xen kẽ cả thẻ có/không liên quan bảo mật "
-                f"(xác thực, phân quyền, dữ liệu nhạy cảm, upload file, thanh toán).\n"
-                f"- Mỗi thẻ phải có tình huống cụ thể khác nhau, không lặp cấu trúc câu."
+                f"- Phân bố ưu tiên & bảo mật: {spec['priority_focus']}\n"
+                f"- Mỗi thẻ phải có tình huống cụ thể khác nhau, không lặp cấu trúc mở đầu câu."
             )
         else:
             user_prompt = (
                 f"Hãy tạo đúng {spec['count']} thẻ công việc phần mềm cố tình MƠ HỒ hoặc GIAO THOA LIÊN MIỀN trong bối cảnh: {spec['context']}.\n"
                 f"- Bao gồm: thẻ chỉ nêu yêu cầu họp/trao đổi chung chung không rõ miền kỹ thuật, HOẶC thẻ chạm đồng thời 2-3 miền "
-                f"(ví dụ vừa Frontend vừa Backend vừa Database/UI).\n"
+                f"(ví dụ vừa UI/UX vừa Frontend, hoặc vừa Backend vừa Database/DevOps).\n"
                 f"- Phong cách ngôn ngữ: {spec['language']}\n"
                 f"- Mục đích: kiểm thử khả năng phát hiện độ tự tin thấp để chuyển tiếp lên mô hình mạnh hơn."
             )
@@ -381,7 +519,7 @@ def synthesize_triage_prompts_with_deepseek(
             desc_raw = item.get("description")
             description = str(desc_raw).strip()[:1000] if isinstance(desc_raw, str) and desc_raw.strip() else None
 
-            if len(title) < 8:
+            if len(title) < 6:
                 continue
             if _is_near_duplicate(title, seen_exact, seen_tokens):
                 continue
@@ -398,6 +536,7 @@ def synthesize_triage_prompts_with_deepseek(
                     "synth_hint_kind": spec["kind"],
                     "synth_hint_domain": spec["target_domain"],
                     "synth_hint_work_type": spec["target_work_type"],
+                    "synth_style": spec.get("style_key", "unknown"),
                 }
             )
             if len(existing) + total_added + len(accepted) >= target_count:
@@ -418,116 +557,474 @@ def synthesize_triage_prompts_with_deepseek(
     return all_rows[:target_count]
 
 
+# ---- Authentic 1-to-1 Python port of ObserverSignalDetector.cs + ObserverRisk.cs + ObserverService.BuildRiskContext ----
+
+_SEV_RANK = {"Critical": 3, "High": 2, "Medium": 1, "Low": 0}
+
+
+def _describe_remaining(minutes_remaining: int) -> str:
+    clamped = max(0, minutes_remaining)
+    if clamped < 48 * 60:
+        hours = int(math.ceil(clamped / 60.0))
+        return f"còn {hours} giờ"
+    days = min(30, int(math.floor(clamped / (60.0 * 24.0))))
+    return f"còn {days} ngày"
+
+
+def _analyze_workspace_like_production(
+    workspace_name: str,
+    board_count: int,
+    tasks: list[dict[str, Any]],
+    *,
+    critical_overdue_days: int = 3,
+    stalled_days: int = 7,
+    overload_min_open: int = 5,
+    overload_overdue_min: int = 2,
+    bottleneck_min_tasks: int = 5,
+    bottleneck_stalled_min: int = 2,
+    max_signals: int = 20,
+    max_evidence: int = 10,
+    at_risk_ratio: float = 0.20,
+    at_risk_min_window_days: int = 2,
+    at_risk_stale_hours: int = 48,
+) -> dict[str, Any]:
+    """
+    Exact Python mirror of `ObserverSignalDetector.Analyze` + `ObserverRisk.Detect/BuildSignal`
+    + `ObserverService.BuildRiskContext` + `JevDecisionService.BuildObserverState`.
+    Times are expressed in hours relative to `now = 0.0` (past < 0, future > 0).
+    """
+    signals: list[dict[str, Any]] = []
+
+    # 1. OverdueTask (ObserverSignalDetector.AnalyzeOverdue)
+    overdue_items = []
+    for t in tasks:
+        due_h = t.get("due_h")
+        if due_h is not None and due_h < 0.0:
+            days_late = int((-due_h) // 24.0)
+            overdue_items.append((days_late, t))
+
+    if overdue_items:
+        worst_overdue = max(d for d, _ in overdue_items)
+        sev = "Critical" if worst_overdue > 2 * critical_overdue_days else "High"
+        users = {t["assignee"] for _, t in overdue_items if t.get("assignee") is not None}
+        signals.append(
+            {
+                "type": "OverdueTask",
+                "detectedSeverity": sev,
+                "weight": int(worst_overdue),
+                "summary": f"{len(overdue_items)} task(s) past due (worst {worst_overdue} day(s) late).",
+                "taskCount": min(len(overdue_items), max_evidence),
+                "userCount": min(len(users), max_evidence),
+            }
+        )
+
+    # 2. StalledTask (ObserverSignalDetector.AnalyzeStalled)
+    stalled_items = []
+    for t in tasks:
+        idle_h = -t["last_activity_h"]
+        if idle_h > stalled_days * 24.0:
+            days_stalled = int(idle_h // 24.0)
+            stalled_items.append((days_stalled, t))
+
+    if stalled_items:
+        worst_stalled = max(d for d, _ in stalled_items)
+        sev = "High" if worst_stalled >= 2 * stalled_days else "Medium"
+        users = {t["assignee"] for _, t in stalled_items if t.get("assignee") is not None}
+        signals.append(
+            {
+                "type": "StalledTask",
+                "detectedSeverity": sev,
+                "weight": int(worst_stalled),
+                "summary": f"{len(stalled_items)} task(s) untouched for at least {stalled_days} day(s) (worst {worst_stalled} day(s)).",
+                "taskCount": min(len(stalled_items), max_evidence),
+                "userCount": min(len(users), max_evidence),
+            }
+        )
+
+    # 3. AtRiskDeadline (DeadlineRiskRules.Classify + ObserverRisk.BuildSignal)
+    at_risk_candidates = []
+    for t in tasks:
+        due_h = t.get("due_h")
+        if due_h is None or due_h <= 0.0:
+            continue
+        window_h = due_h - t["created_h"]
+        if window_h < at_risk_min_window_days * 24.0:
+            continue
+        if due_h >= at_risk_ratio * window_h:
+            continue
+        idle_h = -t["last_activity_h"]
+        if idle_h <= at_risk_stale_hours:
+            continue
+
+        mins_rem = int(math.ceil(due_h * 60.0))
+        if due_h <= 24.0:
+            sev = "Critical"
+        elif due_h <= 72.0:
+            sev = "High"
+        else:
+            sev = "Medium"
+        at_risk_candidates.append((mins_rem, sev, t))
+
+    if at_risk_candidates:
+        at_risk_candidates.sort(key=lambda x: x[0])
+        most_urgent_mins = at_risk_candidates[0][0]
+        worst_sev = max((sev for _, sev, _ in at_risk_candidates), key=lambda s: _SEV_RANK[s])
+        # Exact production weight: whole remaining days clamped to [0, 30] (smaller = more urgent!).
+        rem_days_weight = max(0, min(30, int(math.floor(most_urgent_mins / (60.0 * 24.0)))))
+        users = {t["assignee"] for _, _, t in at_risk_candidates if t.get("assignee") is not None}
+        signals.append(
+            {
+                "type": "AtRiskDeadline",
+                "detectedSeverity": worst_sev,
+                "weight": int(rem_days_weight),
+                "summary": f"{len(at_risk_candidates)} task(s) sắp hết hạn nhưng không có cập nhật trong 48h (gấp nhất {_describe_remaining(most_urgent_mins)}).",
+                "taskCount": min(len(at_risk_candidates), max_evidence),
+                "userCount": min(len(users), max_evidence),
+            }
+        )
+
+    # 4. Overload (ObserverSignalDetector.AnalyzeOverload — one signal per overloaded member)
+    by_assignee: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for t in tasks:
+        if t.get("assignee"):
+            by_assignee[t["assignee"]].append(t)
+
+    for member, m_tasks in by_assignee.items():
+        open_cnt = len(m_tasks)
+        overdue_cnt = sum(1 for t in m_tasks if t.get("due_h") is not None and t["due_h"] < 0.0)
+        if overdue_cnt < overload_overdue_min and open_cnt < overload_min_open:
+            continue
+        sev = "Critical" if open_cnt >= 2 * overload_min_open else "High"
+        signals.append(
+            {
+                "type": "Overload",
+                "detectedSeverity": sev,
+                "weight": int(max(open_cnt, overdue_cnt)),
+                "summary": f"{member} has {open_cnt} open task(s) and {overdue_cnt} past due.",
+                "taskCount": min(open_cnt, max_evidence),
+                "userCount": 1,
+            }
+        )
+
+    # 5. Bottleneck (ObserverSignalDetector.AnalyzeBottleneck — one signal per bottleneck column)
+    by_column: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for t in tasks:
+        by_column[t["column"]].append(t)
+
+    for col_name, c_tasks in by_column.items():
+        open_cnt = len(c_tasks)
+        stalled_in_col = [t for t in c_tasks if (-t["last_activity_h"]) > stalled_days * 24.0]
+        if open_cnt < bottleneck_min_tasks or len(stalled_in_col) < bottleneck_stalled_min:
+            continue
+        users = {t["assignee"] for t in stalled_in_col if t.get("assignee") is not None}
+        signals.append(
+            {
+                "type": "Bottleneck",
+                "detectedSeverity": "Medium",
+                "weight": int(open_cnt),
+                "summary": f"Column '{col_name}' holds {open_cnt} open task(s), {len(stalled_in_col)} of them stalled.",
+                "taskCount": min(len(stalled_in_col), max_evidence),
+                "userCount": min(len(users), max_evidence),
+            }
+        )
+
+    # Stable sort: Severity desc, then Weight desc (exact ObserverSignalDetector.Analyze ordering)
+    signals.sort(key=lambda s: (_SEV_RANK.get(s["detectedSeverity"], 0), s["weight"]), reverse=True)
+    signals = signals[:max_signals]
+
+    # Exact ObserverService.BuildRiskContext counts
+    overdue_count = len(overdue_items)
+    stalled_count = sum(s["taskCount"] for s in signals if s["type"] == "StalledTask")
+    at_risk_count = sum(s["taskCount"] for s in signals if s["type"] == "AtRiskDeadline")
+    overloaded_members = sum(1 for s in signals if s["type"] == "Overload")
+
+    return {
+        "workspace": workspace_name,
+        "boardCount": board_count,
+        "openTasks": len(tasks),
+        "overdueTasks": overdue_count,
+        "stalledTasks": stalled_count,
+        "atRiskTasks": at_risk_count,
+        "overloadedMembers": overloaded_members,
+        "signals": signals,
+    }
+
+
 def synthesize_observer_snapshots(count: int, seed: int) -> list[dict[str, Any]]:
-    """Generates balanced ObserverRiskContext payloads spanning Low, Medium, High, Critical, and borderline regimes."""
+    """
+    Generates production-faithful ObserverRiskContext payloads across 6 calibrated regimes
+    (Low, Medium, Borderline Medium/High, High, Critical, and Large-Scale Mixed Stress) by
+    simulating realistic workspaces and executing the exact `ObserverSignalDetector` + `ObserverRisk` rules.
+    """
     rng = random.Random(seed)
+    col_names = ["Backlog", "To Do", "In Progress", "In Review", "QA Testing", "Blocked"]
     snapshots: list[dict[str, Any]] = []
 
-    for i in range(count):
-        regime = i % 5  # 0=low, 1=medium, 2=borderline, 3=high, 4=critical
-        board_count = rng.randint(1, 6)
-        open_tasks = rng.randint(4, 80)
-
-        if regime == 0:
-            overdue = rng.randint(0, 1)
-            stalled = rng.randint(0, 1)
-            at_risk = rng.randint(0, 1)
-            overloaded = 0
-        elif regime == 1:
-            overdue = rng.randint(1, 2)
-            stalled = rng.randint(1, 3)
-            at_risk = rng.randint(1, 2)
-            overloaded = rng.randint(0, 1)
-        elif regime == 2:
-            # Borderline regime between Medium and High to calibrate Observer escalation boundary.
-            overdue = rng.randint(2, min(4, open_tasks))
-            stalled = rng.randint(2, min(5, open_tasks))
-            at_risk = rng.randint(2, min(4, open_tasks))
-            overloaded = rng.randint(0, 2)
-        elif regime == 3:
-            overdue = rng.randint(3, min(10, open_tasks))
-            stalled = rng.randint(2, min(9, open_tasks))
-            at_risk = rng.randint(2, min(8, open_tasks))
-            overloaded = rng.randint(1, 3)
+    i = 0
+    attempts = 0
+    while len(snapshots) < count and attempts < count * 8:
+        attempts += 1
+        # Balanced regime sampling: 15% Healthy/Low, 15% Mild-Low, 18% Medium, 16% Borderline, 16% High, 12% Critical, 8% Large-Scale
+        bucket = len(snapshots) % 100
+        if bucket < 15:
+            # Healthy / Low-severity workspaces (0 overdue/at-risk/overload; either empty signals or Low-severity notice)
+            board_count = rng.randint(1, 5)
+            open_tasks = rng.randint(5, 80)
+            use_low_signal = rng.random() < 0.70
+            signals = (
+                [
+                    {
+                        "type": "StalledTask",
+                        "detectedSeverity": "Low",
+                        "weight": rng.randint(1, 5),
+                        "summary": f"{rng.randint(1, 2)} task(s) ít cập nhật nhẹ.",
+                        "taskCount": rng.randint(1, 2),
+                        "userCount": 1,
+                    }
+                ]
+                if use_low_signal
+                else []
+            )
+            state = {
+                "workspace": f"Workspace #{len(snapshots) + 1}",
+                "boardCount": board_count,
+                "openTasks": open_tasks,
+                "overdueTasks": 0,
+                "stalledTasks": 0,
+                "atRiskTasks": 0,
+                "overloadedMembers": 0,
+                "signals": signals,
+            }
+            i += 1
+            snapshots.append({"id": f"observer-v2-{i:05d}", "state": state})
+            continue
+        elif bucket < 30:
+            regime = "low"
+        elif bucket < 48:
+            regime = "medium"
+        elif bucket < 64:
+            regime = "borderline"
+        elif bucket < 80:
+            regime = "high"
+        elif bucket < 92:
+            regime = "critical"
         else:
-            overdue = rng.randint(max(4, open_tasks // 3), open_tasks)
-            stalled = rng.randint(3, open_tasks)
-            at_risk = rng.randint(3, open_tasks)
-            overloaded = rng.randint(2, 6)
+            regime = "large"
 
-        signals: list[dict[str, Any]] = []
-        if overdue > 0:
-            sev = "Critical" if overdue >= 4 else ("High" if overdue >= 2 else "Medium")
-            signals.append(
+        if regime == "low":
+            board_count = rng.randint(1, 3)
+            open_tasks = rng.randint(4, 22)
+            member_count = max(4, (open_tasks // 3) + 2)
+            active_cols = col_names[: rng.randint(3, 5)]
+            max_per_member = 4  # Prevents accidental Overload (>=5) in Low regime
+            n_overdue = 0
+            n_at_risk = rng.choice([0, 0, 0, 1])
+            at_risk_hours_range = (80, 160)  # Medium (>72h)
+            n_stalled = rng.randint(1, min(3, open_tasks))
+            stalled_range = (8, 12)  # Medium (<14 days)
+            overdue_range = (1, 2)
+            n_overload_high, n_overload_crit = 0, 0
+            force_bottleneck = rng.random() < 0.25
+        elif regime == "medium":
+            board_count = rng.randint(1, 4)
+            open_tasks = rng.randint(10, 35)
+            member_count = max(5, (open_tasks // 3) + 2)
+            active_cols = col_names[: rng.randint(3, 5)]
+            max_per_member = 4
+            n_overdue = rng.choice([0, 0, 1])
+            overdue_range = (1, 2)  # Mild overdue
+            n_at_risk = rng.randint(0, 2)
+            at_risk_hours_range = (74, 150)  # Medium (>72h)
+            n_stalled = rng.randint(2, min(6, open_tasks))
+            stalled_range = (8, 13)  # Medium (<14 days)
+            n_overload_high, n_overload_crit = 0, 0
+            force_bottleneck = rng.random() < 0.65
+        elif regime == "borderline":
+            board_count = rng.randint(1, 5)
+            open_tasks = rng.randint(12, 45)
+            member_count = max(5, (open_tasks // 4) + 2)
+            active_cols = col_names[: rng.randint(3, 5)]
+            max_per_member = 4
+            n_overdue = rng.randint(1, min(3, open_tasks))
+            overdue_range = (1, 5)  # High (<= 6 days)
+            n_at_risk = rng.randint(0, 2)
+            at_risk_hours_range = (30, 110)  # Mix Medium/High
+            n_stalled = rng.randint(1, min(6, open_tasks))
+            stalled_range = (8, 17)
+            n_overload_high = rng.choice([0, 1])
+            n_overload_crit = 0
+            force_bottleneck = rng.random() < 0.55
+        elif regime == "high":
+            board_count = rng.randint(2, 6)
+            open_tasks = rng.randint(16, 60)
+            member_count = max(6, (open_tasks // 4) + 2)
+            active_cols = col_names[: rng.randint(4, 6)]
+            max_per_member = 4
+            n_overdue = rng.randint(2, min(6, open_tasks))
+            overdue_range = (2, 6)  # Strictly High (<= 2*3 days)
+            n_at_risk = rng.randint(1, min(4, open_tasks))
+            at_risk_hours_range = (26, 72)  # High (25..72h)
+            n_stalled = rng.randint(2, min(8, open_tasks))
+            stalled_range = (10, 22)
+            n_overload_high = rng.randint(1, 2)
+            n_overload_crit = 0
+            force_bottleneck = rng.random() < 0.65
+        elif regime == "critical":
+            board_count = rng.randint(2, 6)
+            open_tasks = rng.randint(18, 70)
+            member_count = max(4, rng.randint(4, 10))
+            active_cols = col_names[: rng.randint(4, 6)]
+            max_per_member = 6
+            n_overdue = rng.randint(3, min(14, open_tasks))
+            overdue_range = (7, 28)  # Critical (> 6 days)
+            n_at_risk = rng.randint(1, min(6, open_tasks))
+            at_risk_hours_range = (1, 24)  # Critical (<= 24h -> weight = 0!)
+            n_stalled = rng.randint(3, min(12, open_tasks))
+            stalled_range = (14, 35)
+            n_overload_high = rng.randint(0, 2)
+            n_overload_crit = rng.randint(1, 3)
+            force_bottleneck = rng.random() < 0.70
+        else:
+            # Large-scale workspace (60..200 open tasks) spanning Medium, High, and Critical cleanly
+            sub = rng.choice(["med", "high", "crit"])
+            board_count = rng.randint(4, 8)
+            open_tasks = rng.randint(60, 200)
+            active_cols = col_names[: rng.randint(4, 6)]
+            if sub == "med":
+                member_count = max(16, (open_tasks // 3) + 4)
+                max_per_member = 4
+                n_overdue = rng.choice([0, 1])
+                overdue_range = (1, 3)
+                n_at_risk = rng.randint(1, 3)
+                at_risk_hours_range = (74, 150)
+                n_stalled = rng.randint(4, 12)
+                stalled_range = (8, 13)
+                n_overload_high, n_overload_crit = 0, 0
+                force_bottleneck = True
+            elif sub == "high":
+                member_count = max(14, (open_tasks // 4) + 3)
+                max_per_member = 4
+                n_overdue = rng.randint(3, 10)
+                overdue_range = (2, 6)
+                n_at_risk = rng.randint(2, 6)
+                at_risk_hours_range = (26, 72)
+                n_stalled = rng.randint(5, 16)
+                stalled_range = (12, 22)
+                n_overload_high, n_overload_crit = rng.randint(1, 3), 0
+                force_bottleneck = True
+            else:
+                member_count = max(10, rng.randint(10, 20))
+                max_per_member = 8
+                n_overdue = rng.randint(8, 30)
+                overdue_range = (7, 30)
+                n_at_risk = rng.randint(3, 10)
+                at_risk_hours_range = (1, 24)
+                n_stalled = rng.randint(8, 25)
+                stalled_range = (15, 40)
+                n_overload_high, n_overload_crit = rng.randint(1, 2), rng.randint(1, 4)
+                force_bottleneck = True
+
+        members = [f"Member-{m + 1}" for m in range(member_count)]
+
+        # Controlled task assignment so Overload signals match the intended regime instead of pigeonholing.
+        assignments: list[str | None] = []
+        member_idx = 0
+        for _ in range(n_overload_crit):
+            if member_idx < len(members):
+                cnt = rng.randint(10, 14)
+                assignments.extend([members[member_idx]] * cnt)
+                member_idx += 1
+        for _ in range(n_overload_high):
+            if member_idx < len(members):
+                cnt = rng.randint(5, 8)
+                assignments.extend([members[member_idx]] * cnt)
+                member_idx += 1
+
+        remaining_members = members[member_idx:] or members
+        member_load = Counter()
+        while len(assignments) < open_tasks:
+            if rng.random() < 0.10:
+                assignments.append(None)
+                continue
+            eligible = [m for m in remaining_members if member_load[m] < max_per_member]
+            if eligible:
+                chosen = rng.choice(eligible)
+                member_load[chosen] += 1
+                assignments.append(chosen)
+            else:
+                assignments.append(None)
+        assignments = assignments[:open_tasks]
+        rng.shuffle(assignments)
+
+        # Build column assignments with optional bottleneck column (>=5 tasks, >=2 stalled).
+        bottleneck_col = rng.choice(active_cols) if force_bottleneck else None
+        columns = [rng.choice(active_cols) for _ in range(open_tasks)]
+        if bottleneck_col and open_tasks >= 5:
+            for k in range(min(open_tasks, rng.randint(5, min(10, open_tasks)))):
+                columns[k] = bottleneck_col
+
+        tasks: list[dict[str, Any]] = []
+        for idx_t in range(open_tasks):
+            created_h = -float(rng.randint(12, 45) * 24)
+            due_h = float(rng.randint(5, 28) * 24) if rng.random() < 0.65 else None
+            last_activity_h = -float(rng.randint(0, 5) * 24 + rng.randint(0, 20))
+            tasks.append(
                 {
-                    "type": "OverdueTask",
-                    "detectedSeverity": sev,
-                    "weight": 40 if sev == "Critical" else (25 if sev == "High" else 15),
-                    "summary": f"{overdue} thẻ quá hạn",
-                    "taskCount": overdue,
-                    "userCount": max(1, overloaded),
-                }
-            )
-        if at_risk > 0:
-            sev = "High" if at_risk >= 3 else "Medium"
-            signals.append(
-                {
-                    "type": "AtRiskDeadline",
-                    "detectedSeverity": sev,
-                    "weight": 20 if sev == "High" else 12,
-                    "summary": f"{at_risk} thẻ sắp trễ hạn",
-                    "taskCount": at_risk,
-                    "userCount": max(1, min(3, at_risk)),
-                }
-            )
-        if stalled > 0:
-            sev = "High" if stalled >= 5 else "Medium"
-            signals.append(
-                {
-                    "type": "StalledTask",
-                    "detectedSeverity": sev,
-                    "weight": 15 if sev == "High" else 10,
-                    "summary": f"{stalled} thẻ đình trệ",
-                    "taskCount": stalled,
-                    "userCount": 1,
-                }
-            )
-        if overloaded > 0:
-            sev = "Critical" if overloaded >= 3 else "High"
-            signals.append(
-                {
-                    "type": "Overload",
-                    "detectedSeverity": sev,
-                    "weight": 30 if sev == "Critical" else 20,
-                    "summary": f"{overloaded} thành viên quá tải",
-                    "taskCount": overdue + stalled,
-                    "userCount": overloaded,
+                    "assignee": assignments[idx_t],
+                    "column": columns[idx_t],
+                    "created_h": created_h,
+                    "due_h": due_h,
+                    "last_activity_h": max(created_h, last_activity_h),
                 }
             )
 
-        if not signals:
-            signals.append(
-                {
-                    "type": "StalledTask",
-                    "detectedSeverity": "Low",
-                    "weight": 5,
-                    "summary": "1 thẻ ít cập nhật",
-                    "taskCount": 1,
-                    "userCount": 1,
-                }
+        # Apply exact overdue, at-risk, and stalled states on disjoint/controlled task subsets.
+        indices = list(range(open_tasks))
+        rng.shuffle(indices)
+        cursor = 0
+
+        for idx_t in indices[cursor : cursor + n_overdue]:
+            days_late = rng.randint(*overdue_range)
+            due_h = -float(days_late * 24 + rng.randint(1, 22))
+            tasks[idx_t]["due_h"] = due_h
+            tasks[idx_t]["created_h"] = min(tasks[idx_t]["created_h"], due_h - float(rng.randint(4, 20) * 24))
+        cursor += n_overdue
+
+        for idx_t in indices[cursor : cursor + n_at_risk]:
+            rem_h = float(rng.randint(*at_risk_hours_range))
+            min_window_h = max(48.0, rem_h / 0.18 + 12.0)
+            window_h = min_window_h + float(rng.randint(12, 144))
+            tasks[idx_t]["due_h"] = rem_h
+            tasks[idx_t]["created_h"] = rem_h - window_h
+            tasks[idx_t]["last_activity_h"] = -float(rng.randint(50, 140))
+        cursor += n_at_risk
+
+        # Pick stalled tasks (preferring bottleneck column first if force_bottleneck is enabled).
+        stalled_pool = [k for k in range(open_tasks) if bottleneck_col and columns[k] == bottleneck_col]
+        stalled_pool.extend([k for k in indices if k not in stalled_pool])
+        for idx_t in stalled_pool[:n_stalled]:
+            idle_days = rng.randint(*stalled_range)
+            idle_h = -float(idle_days * 24 + rng.randint(1, 22))
+            tasks[idx_t]["last_activity_h"] = idle_h
+            tasks[idx_t]["created_h"] = min(tasks[idx_t]["created_h"], idle_h - 48.0)
+
+        state = _analyze_workspace_like_production(
+            workspace_name=f"Workspace #{len(snapshots) + 1}",
+            board_count=board_count,
+            tasks=tasks,
+        )
+        if not state["signals"]:
+            tasks[0]["last_activity_h"] = -float(rng.randint(8, 10) * 24)
+            tasks[0]["created_h"] = min(tasks[0]["created_h"], tasks[0]["last_activity_h"] - 48.0)
+            state = _analyze_workspace_like_production(
+                workspace_name=f"Workspace #{len(snapshots) + 1}",
+                board_count=board_count,
+                tasks=tasks,
             )
 
-        state = {
-            "workspace": f"Workspace #{i + 1}",
-            "boardCount": board_count,
-            "openTasks": open_tasks,
-            "overdueTasks": overdue,
-            "stalledTasks": stalled,
-            "atRiskTasks": at_risk,
-            "overloadedMembers": overloaded,
-            "signals": signals,
-        }
-        snapshots.append({"id": f"observer-{i + 1:05d}", "state": state})
+        if state["signals"]:
+            i += 1
+            snapshots.append({"id": f"observer-v2-{i:05d}", "state": state})
 
     rng.shuffle(snapshots)
     return snapshots
@@ -574,12 +1071,18 @@ def build_observer_questions() -> dict[str, Any]:
         "immediateAlert": {
             "type": "noul",
             "instructions": "Tình hình này có cần phát cảnh báo khẩn ngay cho quản lý không?",
-            "criteria": {"true": "Cần báo ngay.", "false": "Chưa cần báo khẩn."},
+            "criteria": {
+                "true": "Cần báo ngay: đang chặn tiến độ hoặc sắp đổ vỡ cam kết.",
+                "false": "Chưa cần báo khẩn: có thể xử lý trong nhịp làm việc bình thường.",
+            },
         },
         "dominoRisk": {
             "type": "noul",
-            "instructions": "Tình hình này có nguy cơ kéo theo đổ vỡ dây chuyền của cả sprint không?",
-            "criteria": {"true": "Có nguy cơ lan rộng.", "false": "Ảnh hưởng khu trú."},
+            "instructions": "Nếu để nguyên, tình hình này có nguy cơ kéo theo đổ vỡ dây chuyền của cả sprint không?",
+            "criteria": {
+                "true": "Có nguy cơ lan sang các thẻ hoặc mốc cam kết khác.",
+                "false": "Ảnh hưởng khu trú ở một thẻ hoặc một người.",
+            },
         },
     }
 
@@ -670,31 +1173,63 @@ def stratified_split_and_save(
     rows: list[dict[str, Any]],
     out_dir: Path,
     gold_count: int,
+    val_ratio: float,
     seed: int,
     key_extractor: Any,
+    preserve_gold_path: Path | None = None,
 ) -> None:
     rng = random.Random(seed)
+    preserved_by_id: dict[str, dict[str, Any]] = {}
+    if preserve_gold_path and preserve_gold_path.exists():
+        for g_row in _read_jsonl(preserve_gold_path):
+            if "id" in g_row:
+                preserved_by_id[str(g_row["id"])] = g_row
+
+    gold: list[dict[str, Any]] = []
+    remaining_rows: list[dict[str, Any]] = []
+    if preserved_by_id:
+        seen_gold_ids: set[str] = set()
+        for row in rows:
+            rid = str(row.get("id", ""))
+            if rid in preserved_by_id and rid not in seen_gold_ids:
+                # Preserve any human-audited `gold_*` fields and `reviewer_note` from the locked gold file.
+                merged = dict(row)
+                for k in ("gold_domain", "gold_workType", "gold_priority", "gold_needsSecurityReview", "reviewer_note"):
+                    if k in preserved_by_id[rid]:
+                        merged[k] = preserved_by_id[rid][k]
+                gold.append(merged)
+                seen_gold_ids.add(rid)
+            else:
+                remaining_rows.append(row)
+        print(f"[Stage 1C:{prefix}] Locked {len(gold)} preserved gold_test rows from {preserve_gold_path.name}.")
+    else:
+        remaining_rows = list(rows)
+
     buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in rows:
+    for row in remaining_rows:
         buckets[str(key_extractor(row))].append(row)
 
     train: list[dict[str, Any]] = []
     val: list[dict[str, Any]] = []
-    gold: list[dict[str, Any]] = []
 
-    total = max(1, len(rows))
-    gold_ratio = min(0.25, gold_count / total)
-
-    for bucket_rows in buckets.values():
-        rng.shuffle(bucket_rows)
-        n = len(bucket_rows)
-        n_gold = max(1, int(round(n * gold_ratio))) if n >= 5 else 0
-        rem = bucket_rows[n_gold:]
-        n_val = max(1, int(round(len(rem) * 0.17))) if len(rem) >= 4 else 0
-
-        gold.extend(bucket_rows[:n_gold])
-        val.extend(rem[:n_val])
-        train.extend(rem[n_val:])
+    if not preserved_by_id:
+        total = max(1, len(remaining_rows))
+        gold_ratio = min(0.25, gold_count / total)
+        for bucket_rows in buckets.values():
+            rng.shuffle(bucket_rows)
+            n = len(bucket_rows)
+            n_gold = max(1, int(round(n * gold_ratio))) if n >= 5 else 0
+            rem = bucket_rows[n_gold:]
+            n_val = max(1, int(round(len(rem) * val_ratio))) if len(rem) >= 4 else 0
+            gold.extend(bucket_rows[:n_gold])
+            val.extend(rem[:n_val])
+            train.extend(rem[n_val:])
+    else:
+        for bucket_rows in buckets.values():
+            rng.shuffle(bucket_rows)
+            n_val = max(1, int(round(len(bucket_rows) * val_ratio))) if len(bucket_rows) >= 4 else 0
+            val.extend(bucket_rows[:n_val])
+            train.extend(bucket_rows[n_val:])
 
     rng.shuffle(train)
     rng.shuffle(val)
@@ -706,9 +1241,31 @@ def stratified_split_and_save(
     print(f"[Stage 1C:{prefix}] Stratified split saved → train={len(train)}, val={len(val)}, gold_test={len(gold)}")
 
 
+def _archive_v1_observer_files(out_dir: Path) -> None:
+    archive_dir = out_dir / "v1_archive"
+    moved = 0
+    for name in (
+        "observer_raw_snapshots.jsonl",
+        "observer_distilled.jsonl",
+        "observer_train.jsonl",
+        "observer_val.jsonl",
+        "observer_gold_test.jsonl",
+    ):
+        src = out_dir / name
+        if src.exists():
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            dst = archive_dir / name
+            if dst.exists():
+                dst.unlink()
+            shutil.move(str(src), str(dst))
+            moved += 1
+    if moved > 0:
+        print(f"[Reset Observer] Archived {moved} v1 observer files to {archive_dir}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Resumable Synthetic Distillation Dataset Generator (DeepSeek prompts + Jev 1.13 Teacher)."
+        description="Resumable Synthetic Distillation Dataset Generator v2 (DeepSeek prompts + Jev 1.13 Teacher)."
     )
     parser.add_argument(
         "--stage",
@@ -716,14 +1273,26 @@ def main() -> None:
         default="all",
         help="Run full pipeline, only DeepSeek prompt synthesis, or only Jev Teacher distillation.",
     )
-    parser.add_argument("--triage-samples", type=int, default=1800)
-    parser.add_argument("--observer-samples", type=int, default=1000)
+    parser.add_argument("--triage-samples", type=int, default=4000)
+    parser.add_argument("--observer-samples", type=int, default=1500)
     parser.add_argument("--gold-test-size", type=int, default=250)
+    parser.add_argument("--val-ratio", type=float, default=0.19, help="Validation share of non-gold samples (~700 for 4k).")
     parser.add_argument("--prompt-batch-size", type=int, default=25)
     parser.add_argument("--deepseek-model", default="deepseek-chat")
     parser.add_argument("--jev-workers", type=int, default=4, help="Concurrent Jev Teacher HTTP requests.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out-dir", type=Path, default=Path("ml-pipeline/data"))
+    parser.add_argument(
+        "--reset-observer",
+        action="store_true",
+        help="Archive v1 observer files to v1_archive/ and regenerate fresh production-faithful observer snapshots.",
+    )
+    parser.add_argument(
+        "--preserve-gold-file",
+        type=Path,
+        default=None,
+        help="Optional existing triage_gold_test.jsonl whose row IDs (and gold_* labels) remain locked in gold_test.",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Test observer generation & secret resolution with 0 API calls.")
     args = parser.parse_args()
 
@@ -738,23 +1307,33 @@ def main() -> None:
         jev_key, jev_url, jev_path, jev_model, jev_src = resolve_jev_config()
         print(f"[Dry-Run] DeepSeek key present={bool(ds_key)} (source={ds_src}, baseUrl={ds_url})")
         print(f"[Dry-Run] Jev key present={bool(jev_key)} (source={jev_src}, url={jev_url}{jev_path}, model={jev_model})")
-        obs = synthesize_observer_snapshots(min(50, args.observer_samples), args.seed)
-        print(f"[Dry-Run] Synthesized {len(obs)} observer snapshots cleanly (0 API calls).")
+        obs = synthesize_observer_snapshots(min(300, args.observer_samples), args.seed)
+        sig_types = Counter(s["type"] for r in obs for s in r["state"]["signals"])
+        at_risk_weights = [s["weight"] for r in obs for s in r["state"]["signals"] if s["type"] == "AtRiskDeadline"]
+        print(f"[Dry-Run] Synthesized {len(obs)} production-faithful observer snapshots (0 API calls).")
+        print(f"[Dry-Run] Signal distribution: {dict(sig_types)}")
+        if at_risk_weights:
+            print(f"[Dry-Run] AtRiskDeadline weight range (remaining days): min={min(at_risk_weights)}, max={max(at_risk_weights)}")
         return
 
-    # ---- Stage 1A: Synthesize unique bilingual task prompts via DeepSeek ----
+    if args.reset_observer:
+        _archive_v1_observer_files(args.out_dir)
+
+    # ---- Stage 1A: Synthesize unique bilingual task prompts via DeepSeek + production-faithful Observer ----
     if args.stage in ("all", "prompts-only"):
         triage_prompts = synthesize_triage_prompts_with_deepseek(
             target_count=args.triage_samples,
             out_path=raw_prompts_path,
+            distilled_path=triage_distilled_path,
             batch_size=args.prompt_batch_size,
             deepseek_model=args.deepseek_model,
             seed=args.seed,
         )
         if not observer_raw_path.exists():
-            observer_snapshots = synthesize_observer_snapshots(args.observer_samples, args.seed + 1)
+            observer_snapshots = synthesize_observer_snapshots(args.observer_samples, args.seed + 101)
             _write_jsonl(observer_raw_path, observer_snapshots)
-            print(f"[Stage 1A] Saved {len(observer_snapshots)} Observer snapshots to {observer_raw_path}.")
+            sig_types = Counter(s["type"] for r in observer_snapshots for s in r["state"]["signals"])
+            print(f"[Stage 1A] Saved {len(observer_snapshots)} Observer snapshots to {observer_raw_path} (signals={dict(sig_types)}).")
     else:
         triage_prompts = _read_jsonl(raw_prompts_path)
         if not triage_prompts:
@@ -776,7 +1355,7 @@ def main() -> None:
 
     observer_snapshots = _read_jsonl(observer_raw_path)
     if not observer_snapshots:
-        observer_snapshots = synthesize_observer_snapshots(args.observer_samples, args.seed + 1)
+        observer_snapshots = synthesize_observer_snapshots(args.observer_samples, args.seed + 101)
         _write_jsonl(observer_raw_path, observer_snapshots)
 
     triage_rows, triage_cost = distill_with_jev_checkpointed(
@@ -809,16 +1388,20 @@ def main() -> None:
         triage_rows,
         args.out_dir,
         gold_count=args.gold_test_size,
+        val_ratio=args.val_ratio,
         seed=args.seed,
         key_extractor=lambda r: ((r.get("teacher_answers") or {}).get("domain") or {}).get("choice", "Unknown"),
+        preserve_gold_path=args.preserve_gold_file,
     )
     stratified_split_and_save(
         "observer",
         observer_rows,
         args.out_dir,
         gold_count=min(args.gold_test_size, len(observer_rows) // 5),
+        val_ratio=0.20,
         seed=args.seed + 7,
         key_extractor=lambda r: int(round(float(((r.get("teacher_answers") or {}).get("severity") or {}).get("score", 1.0)))),
+        preserve_gold_path=None,
     )
 
     print(

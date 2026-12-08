@@ -1,3 +1,4 @@
+using Microsoft.ML.Tokenizers;
 using TeamNexus.Modules.Ai.Services.Jev.Local;
 
 namespace TeamNexus.Api.Tests.Pure;
@@ -128,5 +129,91 @@ public sealed class LocalCalibrationAndFeatureTests
     public void ProviderModeNormalize_HandlesCaseAndInvalidValuesSafely(string? raw, string expected)
     {
         Assert.Equal(expected, JevProviderModes.Normalize(raw));
+    }
+
+    [Fact]
+    public void FormatTriageInput_RespectsV1DefaultsAndV2PrefixNewlineContract()
+    {
+        var v1 = new LocalModelCalibrationConfig();
+        Assert.Equal("Fix SQL deadlock — Query timeout", v1.FormatTriageInput("  Fix SQL deadlock ", " Query timeout "));
+        Assert.Equal("Fix SQL deadlock", v1.FormatTriageInput("Fix SQL deadlock", null));
+
+        var v2 = new LocalModelCalibrationConfig
+        {
+            InputPrefix = "query: ",
+            InputSeparator = "\n",
+            AddBosEosTokens = true,
+        };
+        Assert.Equal("query: Fix SQL deadlock\nQuery timeout", v2.FormatTriageInput("Fix SQL deadlock", "Query timeout"));
+        Assert.Equal("query: Fix SQL deadlock", v2.FormatTriageInput("Fix SQL deadlock", "   "));
+    }
+
+    [Fact]
+    public void BuildTokenSequence_WrapsBosEosCleanlyWithoutDuplicationAndRespectsMaxLength()
+    {
+        // Raw tokens without BOS/EOS → wrapped as [0, ..., 2]
+        var wrapped = OnnxLocalStudentInferenceEngine.BuildTokenSequence([41, 52, 63], maxLength: 10, addBosEos: true);
+        Assert.Equal([0L, 41L, 52L, 63L, 2L], wrapped);
+
+        // Already wrapped tokens → no duplicate BOS/EOS
+        var dedup = OnnxLocalStudentInferenceEngine.BuildTokenSequence([0, 41, 52, 2], maxLength: 10, addBosEos: true);
+        Assert.Equal([0L, 41L, 52L, 2L], dedup);
+
+        // Truncated to maxLength while preserving trailing EOS
+        var truncated = OnnxLocalStudentInferenceEngine.BuildTokenSequence([11, 22, 33, 44, 55], maxLength: 5, addBosEos: true);
+        Assert.Equal([0L, 11L, 22L, 33L, 2L], truncated);
+
+        // Legacy v1 mode (addBosEos = false) leaves raw ids untouched
+        var legacy = OnnxLocalStudentInferenceEngine.BuildTokenSequence([41, 52, 63], maxLength: 2, addBosEos: false);
+        Assert.Equal([41L, 52L], legacy);
+    }
+
+    [Fact]
+    public void SentencePieceTokenizer_WithBosEosWrapper_ProducesValidXlmRSequence_WhenArtifactExists()
+    {
+        var cursor = new DirectoryInfo(AppContext.BaseDirectory);
+        string? tokenizerPath = null;
+        while (cursor is not null)
+        {
+            var candidate = Path.Combine(cursor.FullName, "ml-models", "triage", "tokenizer.json");
+            if (File.Exists(candidate))
+            {
+                tokenizerPath = candidate;
+                break;
+            }
+
+            cursor = cursor.Parent;
+        }
+
+        if (tokenizerPath is null)
+        {
+            return;
+        }
+
+        using var stream = File.OpenRead(tokenizerPath);
+        var tokenizer = SentencePieceTokenizer.CreateFromTokenizerJson(stream);
+
+        var v2 = new LocalModelCalibrationConfig
+        {
+            InputPrefix = "query: ",
+            InputSeparator = "\n",
+            AddBosEosTokens = true,
+            MaxSequenceLength = 128,
+        };
+
+        var formatted = v2.FormatTriageInput("Fix lỗi SQL deadlock", "Truy vấn PostgreSQL timeout trên production");
+        var encoded = tokenizer.EncodeToIds(formatted, v2.EffectiveMaxSequenceLength, out _, out _);
+        var sequence = OnnxLocalStudentInferenceEngine.BuildTokenSequence(
+            encoded,
+            v2.EffectiveMaxSequenceLength,
+            v2.AddBosEosTokens,
+            v2.BosTokenId,
+            v2.EosTokenId);
+
+        Assert.True(sequence.Length >= 5);
+        Assert.Equal(0L, sequence[0]);   // <s>
+        Assert.Equal(2L, sequence[^1]);  // </s>
+        Assert.NotEqual(0L, sequence[1]);
+        Assert.NotEqual(2L, sequence[^2]);
     }
 }

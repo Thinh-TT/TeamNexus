@@ -171,21 +171,25 @@ public sealed class OnnxLocalStudentInferenceEngine : ILocalStudentInferenceEngi
 
         try
         {
-            var combined = string.IsNullOrWhiteSpace(description)
-                ? title.Trim()
-                : $"{title.Trim()} — {description.Trim()}";
+            var combined = _triageCalibration.FormatTriageInput(title, description);
 
             var maxLen = _triageCalibration.EffectiveMaxSequenceLength;
             var encodedIds = _triageTokenizer.EncodeToIds(combined, maxLen, out _, out _);
+            var tokenSequence = BuildTokenSequence(
+                encodedIds,
+                maxLen,
+                _triageCalibration.AddBosEosTokens,
+                _triageCalibration.BosTokenId,
+                _triageCalibration.EosTokenId);
 
-            var seqLen = Math.Max(1, Math.Min(encodedIds.Count, maxLen));
+            var seqLen = tokenSequence.Length;
             var inputIds = new DenseTensor<long>([1, seqLen]);
             var attentionMask = new DenseTensor<long>([1, seqLen]);
 
             for (var i = 0; i < seqLen; i++)
             {
-                inputIds[0, i] = i < encodedIds.Count ? encodedIds[i] : 0;
-                attentionMask[0, i] = i < encodedIds.Count ? 1L : 0L;
+                inputIds[0, i] = tokenSequence[i];
+                attentionMask[0, i] = 1L;
             }
 
             var inputs = new List<NamedOnnxValue>(2)
@@ -554,6 +558,60 @@ public sealed class OnnxLocalStudentInferenceEngine : ILocalStudentInferenceEngi
         }
 
         return BertTokenizer.Create(stream);
+    }
+
+    public static long[] BuildTokenSequence(
+        IReadOnlyList<int> encodedIds,
+        int maxLength,
+        bool addBosEos,
+        int bosTokenId = 0,
+        int eosTokenId = 2)
+    {
+        var cap = Math.Max(1, maxLength);
+
+        if (!addBosEos)
+        {
+            if (encodedIds.Count == 0)
+            {
+                return [0L];
+            }
+
+            var len = Math.Min(encodedIds.Count, cap);
+            var raw = new long[len];
+            for (var i = 0; i < len; i++)
+            {
+                raw[i] = encodedIds[i];
+            }
+
+            return raw;
+        }
+
+        if (cap == 1)
+        {
+            return [bosTokenId];
+        }
+
+        if (cap == 2)
+        {
+            return [bosTokenId, eosTokenId];
+        }
+
+        var startIdx = encodedIds.Count > 0 && encodedIds[0] == bosTokenId ? 1 : 0;
+        var endIdx = encodedIds.Count > startIdx && encodedIds[^1] == eosTokenId
+            ? encodedIds.Count - 1
+            : encodedIds.Count;
+
+        var interiorAvailable = Math.Max(0, endIdx - startIdx);
+        var interiorTake = Math.Min(interiorAvailable, cap - 2);
+        var result = new long[interiorTake + 2];
+        result[0] = bosTokenId;
+        for (var i = 0; i < interiorTake; i++)
+        {
+            result[i + 1] = encodedIds[startIdx + i];
+        }
+
+        result[^1] = eosTokenId;
+        return result;
     }
 
     private static SessionOptions CreateLowMemorySessionOptions()

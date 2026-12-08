@@ -209,6 +209,63 @@ public sealed class CascadingJevDecisionProviderTests
     }
 
     [Fact]
+    public async Task Cascade_MultiHeadGate_EscalatesWhenDomainIsConfidentButWorkTypeIsUncertain()
+    {
+        var cloud = new CountingCloudProvider();
+        var stubEngine = new FixedConfidenceTriageStubEngine(domainConf: 0.92, workTypeConf: 0.60);
+        var cascade = BuildCascade(
+            stubEngine,
+            cloud,
+            new JevOptions
+            {
+                ProviderMode = JevProviderModes.Cascade,
+                CascadeConfidenceThreshold = 0.85,
+                CascadeUseMultiHeadGate = true,
+            });
+
+        var service = BuildDecisionService(cascade);
+
+        var result = await service.TriageTaskAsync(new TaskTriageContext(
+            "Tối ưu endpoint thanh toán",
+            "Xem lại luồng xử lý webhook.",
+            DefaultDomains,
+            DefaultWorkTypes));
+
+        // Domain is 0.92 >= 0.85, but WorkType is 0.60 < 0.85 ⇒ Multi-Head Gate must escalate to Cloud.
+        Assert.Equal(1, cloud.CallCount);
+        Assert.Equal(JevDecisionSources.CascadeCloud, result.DecisionSource);
+    }
+
+    [Fact]
+    public async Task Cascade_SingleHeadGate_ShortCircuitsWhenMultiHeadDisabled()
+    {
+        var cloud = new CountingCloudProvider();
+        var stubEngine = new FixedConfidenceTriageStubEngine(domainConf: 0.92, workTypeConf: 0.60);
+        var cascade = BuildCascade(
+            stubEngine,
+            cloud,
+            new JevOptions
+            {
+                ProviderMode = JevProviderModes.Cascade,
+                CascadeConfidenceThreshold = 0.85,
+                CascadeUseMultiHeadGate = false,
+            });
+
+        var service = BuildDecisionService(cascade);
+
+        var result = await service.TriageTaskAsync(new TaskTriageContext(
+            "Tối ưu endpoint thanh toán",
+            "Xem lại luồng xử lý webhook.",
+            DefaultDomains,
+            DefaultWorkTypes));
+
+        // Legacy single-head gate only inspects Domain (0.92 >= 0.85) ⇒ short-circuits locally.
+        Assert.Equal(0, cloud.CallCount);
+        Assert.Equal(JevDecisionSources.CascadeLocal, result.DecisionSource);
+        Assert.Equal("Backend", result.SuggestedDomain);
+    }
+
+    [Fact]
     public void OnnxEngine_WhenModelFilesMissing_FailsSoftWithoutThrowing()
     {
         var missingDir = Path.Combine(Path.GetTempPath(), "teamnexus-nonexistent-models-" + Guid.NewGuid().ToString("N"));
@@ -268,6 +325,52 @@ public sealed class CascadingJevDecisionProviderTests
             }
 
             return _fake.DecideAsync(request, ct);
+        }
+    }
+
+    private sealed class FixedConfidenceTriageStubEngine : ILocalStudentInferenceEngine
+    {
+        private readonly double _domainConf;
+        private readonly double _workTypeConf;
+
+        public FixedConfidenceTriageStubEngine(double domainConf, double workTypeConf)
+        {
+            _domainConf = domainConf;
+            _workTypeConf = workTypeConf;
+        }
+
+        public bool IsTriageAvailable => true;
+        public bool IsObserverAvailable => false;
+        public IReadOnlySet<string> SupportedDomainKeys { get; } =
+            new HashSet<string>(TaxonomyDefaults.Domains.Select(d => d.Key), StringComparer.OrdinalIgnoreCase);
+        public IReadOnlySet<string> SupportedWorkTypeKeys { get; } =
+            new HashSet<string>(TaxonomyDefaults.WorkTypes.Select(w => w.Key), StringComparer.OrdinalIgnoreCase);
+        public string TriageModelName => "stub-triage-v2";
+        public string ObserverModelName => "unavailable";
+
+        public LocalTriagePrediction? PredictTriage(string title, string? description)
+        {
+            var domains = TaxonomyDefaults.Domains.Select(d => d.Key).ToList();
+            var workTypes = TaxonomyDefaults.WorkTypes.Select(w => w.Key).ToList();
+
+            var domainProbs = BuildDist(domains, "Backend", _domainConf);
+            var workTypeProbs = BuildDist(workTypes, "Refactor", _workTypeConf);
+
+            return new LocalTriagePrediction(
+                domainProbs,
+                workTypeProbs,
+                [0.05, 0.70, 0.20, 0.05],
+                0.20,
+                TriageModelName,
+                "LocalOnnx");
+        }
+
+        public LocalObserverPrediction? PredictObserver(ReadOnlySpan<float> features) => null;
+
+        private static Dictionary<string, double> BuildDist(List<string> keys, string winner, double winnerProb)
+        {
+            var rest = (1d - winnerProb) / Math.Max(1, keys.Count - 1);
+            return keys.ToDictionary(k => k, k => string.Equals(k, winner, StringComparison.Ordinal) ? winnerProb : rest);
         }
     }
 }

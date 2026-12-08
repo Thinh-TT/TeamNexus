@@ -66,14 +66,16 @@ public sealed class CascadingJevDecisionProvider : IJevDecisionProvider
             return WithProviderTag(escalated, JevDecisionSources.CascadeCloudProviderTag);
         }
 
-        var localConfidence = ExtractPrimaryConfidence(request, localResponse);
-        var threshold = _options.Effective.CascadeConfidenceThreshold;
+        var effective = _options.Effective;
+        var localConfidence = ExtractRoutingConfidence(request, localResponse, effective.CascadeUseMultiHeadGate);
+        var threshold = effective.CascadeConfidenceThreshold;
 
         if (localConfidence >= threshold)
         {
             _logger.LogInformation(
-                "Jev Cascade: chốt tại Local Student (model={Model}, confidence={Confidence:0.00} >= {Threshold:0.00}) — tiết kiệm 1 lượt gọi Cloud ($0).",
+                "Jev Cascade: chốt tại Local Student (model={Model}, gate={Gate}, confidence={Confidence:0.00} >= {Threshold:0.00}) — tiết kiệm 1 lượt gọi Cloud ($0).",
                 localResponse.Model,
+                effective.CascadeUseMultiHeadGate ? "multi-head" : "single-head",
                 localConfidence,
                 threshold);
 
@@ -81,8 +83,9 @@ public sealed class CascadingJevDecisionProvider : IJevDecisionProvider
         }
 
         _logger.LogInformation(
-            "Jev Cascade: độ tự tin Local ({Confidence:0.00}) < ngưỡng ({Threshold:0.00}) → escalate lên Jev Cloud.",
+            "Jev Cascade: độ tự tin Local ({Confidence:0.00}, gate={Gate}) < ngưỡng ({Threshold:0.00}) → escalate lên Jev Cloud.",
             localConfidence,
+            effective.CascadeUseMultiHeadGate ? "multi-head" : "single-head",
             threshold);
 
         try
@@ -101,7 +104,10 @@ public sealed class CascadingJevDecisionProvider : IJevDecisionProvider
         }
     }
 
-    private static double ExtractPrimaryConfidence(JevDecisionRequest request, JevDecisionResponse response)
+    private static double ExtractRoutingConfidence(
+        JevDecisionRequest request,
+        JevDecisionResponse response,
+        bool useMultiHeadGate)
     {
         var primaryQuestionId = LocalStudentDecisionProvider.PrimaryRoutingQuestionId(request);
         if (primaryQuestionId is null)
@@ -110,7 +116,29 @@ public sealed class CascadingJevDecisionProvider : IJevDecisionProvider
         }
 
         var answers = JevDecisionValidator.NormalizeAnswers(response);
-        if (!answers.TryGetValue(primaryQuestionId, out var answer) || answer.Confidence is not { } confidence)
+        var primaryConfidence = ReadConfidence(answers, primaryQuestionId);
+
+        if (!useMultiHeadGate
+            || !string.Equals(primaryQuestionId, JevDecisionService.DomainQuestion, StringComparison.OrdinalIgnoreCase))
+        {
+            return primaryConfidence;
+        }
+
+        var hasWorkTypeQuestion = request.Questions.Any(q =>
+            string.Equals(q.Id, JevDecisionService.WorkTypeQuestion, StringComparison.OrdinalIgnoreCase));
+
+        if (!hasWorkTypeQuestion)
+        {
+            return primaryConfidence;
+        }
+
+        var workTypeConfidence = ReadConfidence(answers, JevDecisionService.WorkTypeQuestion);
+        return Math.Min(primaryConfidence, workTypeConfidence);
+    }
+
+    private static double ReadConfidence(IReadOnlyDictionary<string, JevAnswer> answers, string questionId)
+    {
+        if (!answers.TryGetValue(questionId, out var answer) || answer.Confidence is not { } confidence)
         {
             return 0d;
         }

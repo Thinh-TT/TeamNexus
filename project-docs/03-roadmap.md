@@ -28,7 +28,7 @@
 | **14.6** | Hoàn thiện UX Đính kèm Thẻ & Chống rò rỉ Định danh | ✅ Hoàn thành | 11 | 665 | 657 |
 | **14.7** | Kiến trúc Hybrid AI với Jev, Personas, ReAct & RAG (`pgvector`) | ✅ Hoàn thành | 14 | 1.167 | 738 |
 | **15** | Tích hợp Hệ sinh thái Bên ngoài (Slack, Discord, GitHub) | ✅ Hoàn thành | 16 | 1.346 | 799 |
-| **15.6** | Tối ưu Chi phí AI: Model Cascading & Knowledge Distillation (ONNX) | ✅ Hoàn thành | 16 | 1.366 *(686 Pure)* | 803 |
+| **15.6** | Tối ưu Chi phí AI: Model Cascading & Knowledge Distillation (ONNX v2) | ✅ Hoàn thành | 16 | 1.381 *(701 Pure)* | 803 |
 | **16** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
 
 ---
@@ -311,9 +311,9 @@ Giải quyết bài toán chi phí API bên thứ 3 và phụ thuộc nhà cung 
 - [x] Tích hợp `Microsoft.ML.OnnxRuntime` & `Microsoft.ML.Tokenizers` vào `TeamNexus.Modules.Ai`, xây dựng `LocalModelCalibration`, `ObserverFeatureExtractor`, `OnnxLocalStudentInferenceEngine`, `HeuristicPrototypeStudentEngine` (bật tường minh qua config), `LocalStudentDecisionProvider` và `CascadingJevDecisionProvider` hỗ trợ 3 chế độ `Cloud | LocalOnly | Cascade`.
 - [x] Mở rộng DTO theo nguyên tắc Append-Only (`decisionSource`) và hiển thị badge nguồn suy luận (`Local AI · $0`, `Jev Cloud`, `Local Fallback`) trên `JevTriagePanel`.
 - [x] Xây dựng bộ khung Python ML Pipeline (`ml-pipeline/`) và Google Colab Notebook (`TeamNexus_Phase15_6_Colab.ipynb`) hoàn chỉnh.
-- [x] Hoàn thành chạy huấn luyện mô hình thực tế trên bộ dữ liệu Distillation (`1.800` Triage + `1.120` Observer từ Jev 1.13, tổng phí `$0.0875`), kiểm chứng chạy trực tiếp cả 2 file `.onnx` trong `.NET 10` (`OnnxRealModelSmokeTests` PASS), và ghi nhận bảng Benchmark + biểu đồ Reliability/Pareto vào `08-model-cascading-and-knowledge-distillation.md`.
+- [x] Hoàn thành huấn luyện vòng lặp **v2** trên bộ dữ liệu Distillation mở rộng (`4.000` Triage cân bằng lớp + `1.750` Observer chuẩn 1-1 `ObserverSignalDetector.cs`, tổng phí tích lũy `$0.185`), chuyển Observer sang **LightGBM 3-Head Merged ONNX**, bổ sung Multi-Head Gate (`min(domain, workType)`), kiểm chứng nạp chạy thật cả 2 file `.onnx` v2 trong `.NET 10` (`OnnxRealModelSmokeTests` PASS), và cập nhật đầy đủ bảng Benchmark v1 → v2 + biểu đồ vào `08-model-cascading-and-knowledge-distillation.md`.
 
-> **Kết quả nghiệm thu:** **16 migrations** (0 thay đổi schema) · Backend **686 Pure unit tests PASS** (+20 tests mới, gồm `OnnxRealModelSmokeTests` nạp thật 2 model ONNX) · Frontend **803 tests PASS** (`oxlint` 0/0, `tsc -b` 0) · Observer ONNX **`0.9965` Macro-F1 (`15.6 KB`, `$0`)** · Triage Calibration ECE **`0.2462 → 0.0484`** · Cascade (`τ = 0.75–0.85`) nâng Domain Macro-F1 từ `0.410` lên **`0.958–0.994`** (`−22.8%` chi phí API ở `τ = 0.75`).
+> **Kết quả nghiệm thu (v2):** **16 migrations** (0 thay đổi schema) · Backend **701 Pure unit tests PASS** (gồm `OnnxRealModelSmokeTests` nạp thật 2 model ONNX v2, Multi-Head Gate & BOS/EOS Tokenizer Parity) · Frontend **803 tests PASS** (`oxlint` 0/0, `tsc -b` 0) · **Auto-Triage INT8 v2 (`113.1 MB`)**: `LocalOnly Domain Macro-F1` tăng gấp đôi **`0.410 → 0.817`**, Post-INT8 Val ECE **`0.0287`** (`Gold Test ECE = 0.0429`), **Cascade Single-Head (`τ = 0.75–0.85`)** đạt **`0.949–0.980` Domain Macro-F1** với P50 chỉ **`45.5–98.2ms`** và cắt giảm **`53.6–67.6%`** chi phí API, **Cascade Multi-Head (`τ = 0.75–0.85`)** đạt **`0.951–0.982` Domain / `0.969–0.976` WorkType** (`−36.4% đến −50.0%` chi phí) · **Observer LightGBM ONNX v2 (`2.0 MB`, `$0`)**: **`0.9953` Severity Macro-F1** (`ECE = 0.0026`), **`0.9741` ImmediateAlert F1**, **`0.9947` DominoRisk F1**.
 > **Hồ sơ chi tiết:** Thiết kế & Benchmark [`08-model-cascading-and-knowledge-distillation.md`](08-model-cascading-and-knowledge-distillation.md) · Pipeline & Colab Notebook [`../ml-pipeline/README.md`](../ml-pipeline/README.md).
 
 ---
