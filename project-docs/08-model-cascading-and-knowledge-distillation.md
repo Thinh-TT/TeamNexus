@@ -35,7 +35,7 @@ Jev 1.13 hiện đảm nhiệm 5 điểm quyết định trong [`IJevDecisionSer
 | Nhóm | Điểm quyết định trong TeamNexus | Tần suất gọi | Bản chất ML | Chiến lược xử lý trong Phase 15.6 |
 |---|---|---|---|---|
 | **Nhóm 1: Tập nhãn đóng & Đặc trưng bảng** | **1. Task Auto-Triage** (`domain`, `workType`, `priority`, `needsSecurityReview`) | **Rất cao** (tạo thẻ Web + GitHub Issue webhook) | Phân loại đa đầu ra trên văn bản ngắn (`Closed-set Multi-Head Classification`) với từ điển mặc định `7 Domains × 6 WorkTypes × 4 Priorities × Binary Security` | **Đảm nhiệm bởi Student Model #1** (`triage-student-int8.onnx` — Multilingual Transformer INT8) |
-| **Nhóm 1: Tập nhãn đóng & Đặc trưng bảng** | **2. Observer Risk Severity** (`severity`, `immediateAlert`, `dominoRisk`) | **Cao** (chạy nền định kỳ trên mọi workspace) | Phân loại dữ liệu bảng (`Tabular Classification`) trên **15 đặc trưng số học** định lượng từ tín hiệu Observer | **Đảm nhiệm bởi Student Model #2** (`observer-risk-student.onnx` — LightGBM Tabular `< 200 KB`) |
+| **Nhóm 1: Tập nhãn đóng & Đặc trưng bảng** | **2. Observer Risk Severity** (`severity`, `immediateAlert`, `dominoRisk`) | **Cao** (chạy nền định kỳ trên mọi workspace) | Phân loại dữ liệu bảng (`Tabular Classification`) trên **15 đặc trưng số học** định lượng từ tín hiệu Observer | **Đảm nhiệm bởi Student Model #2** (`observer-risk-student.onnx` — LightGBM 3-Head Merged ONNX `~2.0 MB`) |
 | **Nhóm 2: Tập ứng viên động / Suy luận ngữ nghĩa tự do** | **3. Smart Assignee Dispatching** (`cand-1..N`)<br>**4. Recovery Plan Routing**<br>**5. Validate Acceptance Criteria**<br>**6. Auto-Triage với Custom Taxonomy** | Trung bình / Thấp | Không gian nhãn thay đổi theo từng workspace hoặc yêu cầu suy luận văn bản dài (`Open-set / Dynamic Ranking & NLI`) | **Pass-through trực tiếp lên Jev 1.13 Cloud** thông qua cổng kiểm tra **Eligibility Gate** |
 
 > **Giá trị học thuật của sự phân tách này:** Thay vì ép một mô hình nhỏ giải bài toán ngoài năng lực (dẫn đến lỗi nhãn khi workspace tự thêm taxonomy mới hoặc thay đổi nhân sự), hệ thống xác định rõ biên giới năng lực (*capability boundary*) bằng quy tắc tất định ngay trước khi suy luận.
@@ -115,6 +115,7 @@ Trước khi gọi suy luận cục bộ, `LocalStudentDecisionProvider.CanHandl
   - `ProviderMode`: `"Cloud"` | `"LocalOnly"` | `"Cascade"` (mặc định `"Cloud"`).
   - `LocalModelsDir`: Đường dẫn thư mục chứa artifacts ONNX (mặc định `"ml-models"`).
   - `CascadeConfidenceThreshold`: Ngưỡng chốt tại Local trong `[0.50, 0.99]` (mặc định `0.85`).
+  - `CascadeUseMultiHeadGate`: Khi `true` *(mặc định v2)*, Cascade đánh giá độ tự tin Triage theo cổng đa đầu ra bảo thủ `min(conf_domain, conf_workType)` để chuyển tiếp khi `workType` mơ hồ; đặt `false` để dùng cổng đơn `domain` (tối đa hóa tiết kiệm chi phí).
   - `FallbackToLocalOnCloudError`: Giữ kết quả Local khi Cloud lỗi ở chế độ `Cascade` (mặc định `true`).
   - `EnableLocalTriage` / `EnableLocalObserver`: Công tắc độc lập cho từng Student Model (mặc định `true`).
   - `AllowPrototypeHeuristicModel`: Công tắc tường minh cho phép dùng `HeuristicPrototypeStudentEngine` khi chưa có file `.onnx` thật trên đĩa (mặc định **`false`** để tránh nhầm lẫn trên môi trường thực tế).
@@ -178,21 +179,26 @@ ml-models/
   - `immediate_alert_logit`: `[1, 1]` (xác suất `noul`)
   - `domino_risk_logit`: `[1, 1]` (xác suất `noul`)
 
-### 5.4. Lược đồ `calibration.json`
+### 5.4. Lược đồ `calibration.json` (v2 — Tương thích ngược v1)
 ```json
 {
-  "modelVersion": "local-onnx-triage-v1",
-  "tokenizerType": "wordpiece",
-  "tokenizerFile": "vocab.txt",
+  "modelVersion": "local-onnx-triage-v2",
+  "tokenizerType": "sentencepiece-json",
+  "tokenizerFile": "tokenizer.json",
   "maxSequenceLength": 128,
+  "inputPrefix": "query: ",
+  "inputSeparator": "\n",
+  "addBosEosTokens": true,
+  "bosTokenId": 0,
+  "eosTokenId": 2,
   "domainLabels": ["Backend", "Frontend", "DevOps", "Database", "Mobile", "UI/UX", "QA/Testing"],
   "workTypeLabels": ["Feature", "Bug", "Refactor", "TechDebt", "Security", "Documentation"],
   "priorityLabels": ["Low", "Medium", "High", "Urgent"],
   "temperatures": {
-    "domain": 1.15,
-    "workType": 1.08,
-    "priority": 1.22,
-    "needsSecurityReview": 1.05
+    "domain": 1.2703,
+    "workType": 1.1926,
+    "priority": 0.9842,
+    "needsSecurityReview": 1.1141
   }
 }
 ```
@@ -213,29 +219,49 @@ Toàn bộ kịch bản huấn luyện và đánh giá được tổ chức đ�
 3. **Bước 3 — Chạy Benchmark Đối chứng (`04_benchmark_cascade.py`):**
    - Đánh giá trên cùng `Gold Test Set` giữa 3 chiến lược: `LocalOnly`, `Cloud (Jev 1.13)`, và `Cascade` tại các ngưỡng $\tau \in \{0.75, 0.80, 0.85, 0.90\}$.
 
-### Kết quả Thực nghiệm Đo được trên Google Colab T4 GPU & Xác minh in-process trong `.NET 10`
+### Kết quả Thực nghiệm Đo được trên Google Colab T4 GPU & Xác minh in-process trong `.NET 10` (Vòng lặp v2)
 
-Bộ dữ liệu Distillation thực tế đã thu thập từ **TypeSafe Jev 1.13** (`0` lỗi trên `2.920` lượt gọi, tổng chi phí chỉ **`$0.0875`**: `1.800` thẻ song ngữ Việt/Anh `75%/25%` tốn `$0.0548` + `1.120` kịch bản Observer cân bằng 4 mức `Low=144 / Medium=220 / High=299 / Critical=457` tốn `$0.0327`), huấn luyện trên T4 GPU và kiểm chứng nạp chạy trực tiếp trong `.NET 10` (`OnnxRealModelSmokeTests` **PASS**):
+Sau vòng cơ sở v1 (`1.800` Triage + `1.120` Observer, `LocalOnly Domain Macro-F1 = 0.410`), vòng lặp cải tiến **v2** đã khắc phục triệt để 5 nút thắt cốt lõi: (1) khử Train–Serve Skew bằng định dạng chuẩn `"query: {title}\n{description}"` + kiểm chứng BOS/EOS parity trên `SentencePieceTokenizer`; (2) mở rộng & cân bằng dữ liệu Distillation lên **`4.000` thẻ Triage** (`3.038 train / 712 val / 250 gold_test` khóa nguyên ID v1; tổng phí `$0.1215`, `0` lỗi) và **`1.750` kịch bản Observer** (`1.200 train / 300 val / 250 gold_test`; tổng phí `$0.0636`, `0` lỗi) mô phỏng chính xác 1-1 `ObserverSignalDetector.cs` + `ObserverRisk.cs` (đủ cả 5 loại tín hiệu gồm `Bottleneck`, đúng chiều `weight` ngày còn lại của `AtRiskDeadline`, và đủ 4 mức `Low/Medium/High/Critical`); (3) nâng cấp Triage Student với L2-norm mean pooling, 2-layer MLP heads, Differential LR (`2.5e-5` / `5e-4`), 16 epochs, Class-Weighted KD và **fit Temperature Scaling trực tiếp trên ONNX INT8** (giữ 4 head ở FP32); (4) chuyển Observer Student sang **3 LightGBM GBDT** học nhãn mềm hợp nhất thành 1 file ONNX duy nhất; và (5) bổ sung cổng **Multi-Head Gate (`min(conf_domain, conf_workType)`)** cho `CascadingJevDecisionProvider`.
 
-- **Student #1 — Auto-Triage ONNX INT8 (`triage-student.onnx`):** Dung lượng **`112.6 MB`** (nén lượng tử hóa Dynamic INT8 từ FP32), chạy CPU ở **`25.0 ms` P50 / `41.7 ms` P95** (nhanh gấp **~25 lần** so với Jev 1.13 Cloud `621.6 ms` P50).
-- **Hiệu quả Temperature Scaling (Calibration):** Fit tham số $T$ trên `264` mẫu Validation (`domain: 0.4844`, `workType: 0.4590`, `priority: 0.4328`, `needsSecurityReview: 0.4062`) giúp giảm **Validation ECE gấp 5 lần: từ `0.2462` → `0.0484`**.
-- **Student #2 — Observer Risk ONNX (`observer-risk-student.onnx`):** Dung lượng chỉ **`15.6 KB`** (`3.1 KB` graph + `12.5 KB` weights), đạt **Gold Macro-F1 = `0.9965` (99.65%)** trên `220` mẫu kiểm thử Observer — chứng minh luồng quét nền định kỳ AI Observer hoàn toàn có thể tự host cục bộ với chi phí **`$0`**.
+Cả 2 tệp ONNX v2 đã được xác minh nạp & suy luận trực tiếp trong `.NET 10` (`OnnxRealModelSmokeTests` + **701/701 Pure unit tests PASS**, `0` lỗi biên dịch):
 
-#### Bảng Đối chứng Thực nghiệm trên Gold Test Set (`250` mẫu Triage)
+- **Student #1 — Auto-Triage ONNX INT8 v2 (`triage-student.onnx`, `113.1 MB`):**
+  - **`LocalOnly Domain Macro-F1` tăng gấp đôi: từ `0.410` (v1) → `0.817` (v2, +40.7 điểm)**; `WorkType Macro-F1`: `0.689` → **`0.818`**; `Priority Acc`: `0.652` → **`0.708`**; `Security F1`: `0.804` → **`0.903`**.
+  - **Hiệu chỉnh Post-INT8 Temperature Scaling** trên `712` mẫu Validation (`domain: 1.2703`, `workType: 1.1926`, `priority: 0.9842`, `needsSecurityReview: 1.1141`) giảm **Validation ECE từ `0.0551` → `0.0287`** và đạt **Gold Test ECE = `0.0429`** (thấp hơn gần 3 lần so với Jev Cloud `0.1185`).
+- **Student #2 — Observer Risk LightGBM 3-Head Merged ONNX v2 (`observer-risk-student.onnx`, `2.0 MB`):**
+  - Đánh giá đủ cả 3 đầu ra trên `250` mẫu Gold Test chuẩn `ObserverSignalDetector.cs` (có `Bottleneck` & workspace đa quy mô 4–200 thẻ):
+    - **`Severity`:** **Macro-F1 = `0.9953` (99.53%)** | **ECE = `0.0026`** (`T = 0.3498`)
+    - **`ImmediateAlert`:** **F1 = `0.9741`** | **Brier = `0.0741`** (`T = 1.0023`)
+    - **`DominoRisk`:** **F1 = `0.9947`** | **Brier = `0.1000`** (`T = 1.0008`)
+  - Chứng minh luồng quét nền định kỳ AI Observer hoàn toàn vận hành đáng tin cậy ở chế độ `LocalOnly` với chi phí **`$0`**.
+
+#### Bảng 1 — Đối chứng Thực nghiệm trên cùng Gold Test Set (`250` mẫu Triage, khóa nguyên ID v1 → v2)
 
 | Cấu hình | Domain Macro-F1 | WorkType Macro-F1 | Priority Acc | Security F1 | ECE | Latency P50 / P95 | Escalation Rate | Chi phí ước tính / 100k calls |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `Cloud (Jev 1.13 Only)` | `1.000` | `1.000` | `1.000` | `1.000` | `0.1185` | `621.6ms / 783.2ms` | `100.0%` | `$3.05` |
-| `LocalOnly (Student INT8)` | `0.410` | `0.689` | `0.652` | `0.804` | **`0.0707`** | **`25.0ms / 41.7ms`** | **`0.0%`** | **`$0.00`** |
-| `Cascade (τ = 0.75)` | `0.958` | `0.900` | `0.944` | `0.947` | `0.0919` | `634.2ms / 789.4ms` | `77.2%` | `$2.35` *(−22.8%)* |
-| `Cascade (τ = 0.80)` | `0.978` | `0.922` | `0.952` | `0.972` | `0.1038` | `639.0ms / 789.4ms` | `84.8%` | `$2.59` *(−15.2%)* |
-| `Cascade (τ = 0.85)` | `0.994` | `0.956` | `0.972` | `0.979` | `0.1147` | `641.7ms / 789.4ms` | `91.6%` | `$2.79` *(−8.4%)* |
-| `Cascade (τ = 0.90)` | `1.000` | `0.975` | `0.984` | `0.986` | `0.1174` | `643.6ms / 789.4ms` | `97.2%` | `$2.96` *(−2.8%)* |
+| `LocalOnly (Student v1 INT8 — baseline)` | `0.410` | `0.689` | `0.652` | `0.804` | `0.0707` | `25.0ms / 41.7ms` | `0.0%` | `$0.00` |
+| `LocalOnly (Student v2 INT8)` | **`0.817`** | **`0.818`** | **`0.708`** | **`0.903`** | **`0.0429`** | **`31.6ms / 98.6ms`** | **`0.0%`** | **`$0.00`** |
+| `Cascade Single-Head v2 (τ = 0.75)` | `0.949` | `0.903` | `0.820` | `0.940` | `0.0659` | **`45.5ms / 723.2ms`** | **`32.4%`** | **`$0.99`** *(−67.6%)* |
+| `Cascade Single-Head v2 (τ = 0.80)` | `0.960` | `0.911` | `0.820` | `0.940` | `0.0714` | **`56.5ms / 736.5ms`** | **`38.0%`** | **`$1.16`** *(−62.0%)* |
+| `Cascade Single-Head v2 (τ = 0.85)` | **`0.980`** | `0.919` | `0.848` | `0.955` | `0.0883` | **`98.2ms / 749.3ms`** | **`46.4%`** | **`$1.42`** *(−53.6%)* |
+| `Cascade Single-Head v2 (τ = 0.90)` | `0.991` | `0.924` | `0.868` | `0.965` | `0.0969` | `607.5ms / 753.7ms` | `55.6%` | `$1.70` *(−44.4%)* |
+| `Cascade Multi-Head v2 (τ = 0.75)` | `0.951` | **`0.969`** | `0.860` | `0.965` | `0.0796` | `360.9ms / 751.7ms` | `50.0%` | `$1.52` *(−50.0%)* |
+| `Cascade Multi-Head v2 (τ = 0.80)` | `0.967` | **`0.969`** | `0.864` | `0.965` | `0.0793` | `606.8ms / 754.7ms` | `56.0%` | `$1.71` *(−44.0%)* |
+| `Cascade Multi-Head v2 (τ = 0.85)` | **`0.982`** | **`0.976`** | **`0.896`** | **`0.972`** | `0.0943` | `621.2ms / 754.7ms` | `63.6%` | `$1.94` *(−36.4%)* |
+| `Cascade Multi-Head v2 (τ = 0.90)` | `0.993` | `0.987` | `0.932` | `0.986` | `0.1036` | `636.1ms / 768.6ms` | `74.8%` | `$2.28` *(−25.2%)* |
+
+#### Bảng 2 — LocalOnly v2 Per-Class F1 trên 7 Miền Kỹ thuật (`triage-student.onnx`)
+
+| Miền kỹ thuật | `QA/Testing` | `Database` | `DevOps` | `Frontend` | `Backend` | `UI/UX` | `Mobile` | **Macro-F1** |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **LocalOnly v2 F1** | `0.962` | `0.901` | `0.850` | `0.813` | `0.803` | `0.759` | `0.632` | **`0.817`** |
 
 > **Phân tích Thực nghiệm & Minh bạch Học thuật:**
-> 1. **Minh chứng sống cho giá trị của Model Cascading:** Nếu chỉ thay thế bằng mô hình tự host (`LocalOnly`), đầu ra `Domain` (7 lớp đa nghĩa song ngữ) chỉ đạt `0.410` Macro-F1 khi huấn luyện trên `1.286` mẫu trong 8 epochs. Tuy nhiên, nhờ hiệu chỉnh **Temperature Scaling** (kéo ECE xuống `0.0484` trên Val và `0.0707` trên Test — thậm chí thấp hơn cả Jev Cloud `0.1185`), cơ chế **Model Cascading** nhận diện cực chuẩn các ca mô hình nhỏ không chắc chắn để tự động chuyển tiếp lên Jev 1.13: ngay tại ngưỡng **`τ = 0.75`**, Domain Macro-F1 nhảy vọt từ `0.410` → **`0.958`** (+54.8 điểm) và cắt giảm ngay **`22.8%`** chi phí API; tại **`τ = 0.85`**, Domain Macro-F1 đạt **`0.994`**.
-> 2. **Đột phá chi phí ở luồng chạy nền AI Observer:** Khác với văn bản tự do nhiều lớp, bài toán **Observer Risk (15 đặc trưng định lượng)** đạt **`0.9965` Macro-F1** ngay trên mô hình tự host `15.6 KB` — cho phép vận hành `LocalOnly` (`$0` chi phí) cho chu kỳ quét nền định kỳ.
-> 3. **Ghi chú quy ước đánh giá & Hướng cải thiện v2:** Gold Test Set hiện tại đánh giá độ trung thực theo Teacher (*Teacher-Fidelity Benchmark*, do đó `Cloud (Jev 1.13 Only)` đạt chuẩn đối chiếu `1.000`). Trong vòng lặp v2, việc bổ sung tiền tố `"query: "` chuẩn của `intfloat/multilingual-e5-small`, tăng lên `15 epochs` với `3.000–5.000` mẫu train sẽ nâng trực tiếp `LocalOnly Domain Macro-F1` lên `> 0.75`, từ đó đẩy mức tiết kiệm chi phí ở `Cascade (τ = 0.80–0.85)` lên `55–75%`.
+> 1. **Bước nhảy vượt trội từ v1 → v2 trên cùng tập test:** Khử Train–Serve Skew (`"query: "` + `\n` + BOS/EOS), cân bằng lại các lớp thiểu số (`UI/UX` từ `5.9% → 12.5%`, `DevOps` `8.1% → 11.3%`) và tối ưu huấn luyện đã nhân đôi `LocalOnly Domain Macro-F1` (`0.410 → 0.817`). Nhờ đó, tại điểm vận hành `Cascade Single-Head (τ = 0.85)`, tỷ lệ gọi Cloud giảm một nửa từ `91.6%` xuống **`46.4%` (−53.6% chi phí)** trong khi độ trễ P50 tụt từ `641.7ms` xuống chỉ **`98.2ms`** (nhanh gấp **6.3 lần** Cloud) và vẫn giữ **`0.980` Domain Macro-F1**.
+> 2. **Đánh đổi minh bạch giữa Single-Head vs Multi-Head Gate:** Khi bật `CascadeUseMultiHeadGate = true` (`min(conf_domain, conf_workType)`), ngay tại `τ = 0.75`, `WorkType Macro-F1` vọt từ `0.903 → 0.969` (+6.6 điểm) trong khi vẫn cắt giảm **`50.0%`** chi phí API; tại `τ = 0.85` đạt đồng thời **`0.982` Domain / `0.976` WorkType / `0.972` Security** và tiết kiệm **`36.4%`** chi phí. Quản trị viên có thể chuyển đổi linh hoạt giữa tối ưu chi phí (`CascadeUseMultiHeadGate = false`, tiết kiệm `53.6–67.6%`) và tối ưu độ chắc chắn đa đầu ra (`true`) chỉ bằng một biến môi trường.
+> 3. **Observer LightGBM v2 sẵn sàng sản xuất (`$0`):** Khác với v1 dùng MLP trên trọng số tổng hợp cố định, Observer v2 huấn luyện **LightGBM** trực tiếp trên phân phối chuẩn `ObserverSignalDetector.cs` (đủ `Bottleneck`, đúng chiều `AtRiskDeadline`) và đạt `0.9953` Severity Macro-F1 (`ECE = 0.0026`), `0.9741` ImmediateAlert F1, `0.9947` DominoRisk F1 — hoàn toàn loại bỏ hiện tượng bão hòa xác suất (`T = 1.0023 / 1.0008` so với `0.097 / 0.086` ở v1).
+> 4. **Ghi chú minh bạch về quy ước đánh giá:** Bảng trên đo trên cùng `250` mẫu `Gold Test Set` theo chuẩn *Teacher-Fidelity Benchmark* (`Cloud = 1.000`). Công cụ `01b_gold_test_review_and_eda.py` (`export-csv` / `import-csv`) đã sẵn sàng để rà soát độc lập bằng con người nhằm đo thêm độ lệch thực tế giữa Jev Cloud, Student v2 và chuyên gia.
 
 ![Reliability Diagram trước và sau Temperature Scaling](report/assets/phase-15-6/reliability_diagram.png)
 

@@ -57,8 +57,8 @@ public sealed class OnnxRealModelSmokeTests
 
         Assert.True(engine.IsTriageAvailable, "Expected real triage-student.onnx + tokenizer to load cleanly.");
         Assert.True(engine.IsObserverAvailable, "Expected real observer-risk-student.onnx to load cleanly.");
-        Assert.Equal("local-onnx-triage-v1", engine.TriageModelName);
-        Assert.Equal("local-onnx-observer-v1", engine.ObserverModelName);
+        Assert.StartsWith("local-onnx-triage-", engine.TriageModelName, StringComparison.Ordinal);
+        Assert.StartsWith("local-onnx-observer-", engine.ObserverModelName, StringComparison.Ordinal);
 
         var localProvider = new LocalStudentDecisionProvider(
             engine,
@@ -85,9 +85,11 @@ public sealed class OnnxRealModelSmokeTests
         var triageResponse = await localProvider.DecideAsync(triageRequest);
         sw.Stop();
 
-        Assert.Equal("local-onnx-triage-v1", triageResponse.Model);
+        Assert.StartsWith("local-onnx-triage-", triageResponse.Model, StringComparison.Ordinal);
         Assert.Equal(0d, triageResponse.Usage.CostUsd);
         Assert.True(sw.ElapsedMilliseconds < 2_000, $"Expected CPU ONNX triage < 2000ms, got {sw.ElapsedMilliseconds}ms.");
+        Assert.Equal("Database", triageResponse.Answers["domain"].Choice);
+        Assert.Equal("Bug", triageResponse.Answers["workType"].Choice);
 
         foreach (var q in triageRequest.Questions)
         {
@@ -112,7 +114,7 @@ public sealed class OnnxRealModelSmokeTests
         var criticalResp = await localProvider.DecideAsync(criticalObserverReq);
         var healthyResp = await localProvider.DecideAsync(healthyObserverReq);
 
-        Assert.Equal("local-onnx-observer-v1", criticalResp.Model);
+        Assert.StartsWith("local-onnx-observer-", criticalResp.Model, StringComparison.Ordinal);
         Assert.Equal(0d, criticalResp.Usage.CostUsd);
         foreach (var q in criticalObserverReq.Questions)
         {
@@ -148,7 +150,7 @@ public sealed class OnnxRealModelSmokeTests
 
         Assert.True(engine.IsTriageAvailable, "Expected default relative 'ml-models' to resolve triage-student.onnx from repo root.");
         Assert.True(engine.IsObserverAvailable, "Expected default relative 'ml-models' to resolve observer-risk-student.onnx from repo root.");
-        Assert.Equal("local-onnx-triage-v1", engine.TriageModelName);
-        Assert.Equal("local-onnx-observer-v1", engine.ObserverModelName);
+        Assert.StartsWith("local-onnx-triage-", engine.TriageModelName, StringComparison.Ordinal);
+        Assert.StartsWith("local-onnx-observer-", engine.ObserverModelName, StringComparison.Ordinal);
     }
 }

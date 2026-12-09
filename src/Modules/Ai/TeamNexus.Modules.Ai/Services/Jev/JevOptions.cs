@@ -135,6 +135,13 @@ public sealed class JevOptions
     public bool EnableLocalObserver { get; set; } = true;
 
     /// <summary>
+    /// When <c>true</c> (default), <c>Cascade</c> evaluates Auto-Triage confidence using the conservative
+    /// multi-head gate <c>min(conf_domain, conf_workType)</c> so an uncertain <c>workType</c> escalates to
+    /// Jev Cloud even when <c>domain</c> is confident. Set <c>false</c> to revert to v1 single-head routing.
+    /// </summary>
+    public bool CascadeUseMultiHeadGate { get; set; } = true;
+
+    /// <summary>
     /// Explicit opt-in prototype heuristic engine used only when trained ONNX weights are not yet present
     /// on disk. Defaults to <c>false</c> so production never mistakes a heuristic prototype for a trained model.
     /// </summary>
@@ -211,7 +218,8 @@ public sealed class JevOptions
                 RagMaxContextChars: Math.Clamp(RagMaxContextChars, 200, 20_000),
                 RagEmbeddingDimension: Math.Clamp(RagEmbeddingDimension, 64, 8_192),
                 CascadeConfidenceThreshold: cascadeThreshold,
-                ProviderMode: EffectiveProviderMode);
+                ProviderMode: EffectiveProviderMode,
+                CascadeUseMultiHeadGate: CascadeUseMultiHeadGate);
         }
     }
 }
@@ -229,4 +237,5 @@ public sealed record JevEffectiveOptions(
     int RagMaxContextChars,
     int RagEmbeddingDimension,
     double CascadeConfidenceThreshold = 0.85,
-    string ProviderMode = JevProviderModes.Cloud);
+    string ProviderMode = JevProviderModes.Cloud,
+    bool CascadeUseMultiHeadGate = true);

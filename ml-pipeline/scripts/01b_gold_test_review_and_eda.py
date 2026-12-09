@@ -122,13 +122,60 @@ def cmd_eda(data_dir: Path) -> None:
         p95 = ordered[int(round(0.95 * (len(ordered) - 1)))]
         print(f"\n[Teacher Latency & Cost] P50={p50:.1f}ms, P95={p95:.1f}ms, TotalCost=${sum(costs):.6f}")
 
-    print(f"[Gold Test Audit Status] {gold_audited}/{len(splits['gold_test'])} rows carry human-verified gold_* labels.")
+    print(f"[Gold Test Audit Status] {gold_audited}/{len(splits['gold_test'])} rows carry gold_* fields.")
+    gold_diffs = 0
+    for row in splits["gold_test"]:
+        if "gold_domain" in row:
+            t_dom, t_wrk, t_pri, t_sec, _ = _extract_teacher_summary(row)
+            if (
+                row.get("gold_domain") != t_dom
+                or row.get("gold_workType") != t_wrk
+                or row.get("gold_priority") != t_pri
+                or bool(row.get("gold_needsSecurityReview")) != t_sec
+            ):
+                gold_diffs += 1
+    if gold_audited > 0 and gold_diffs == 0:
+        print("  [!] WARNING: 0/N gold_* labels differ from Jev Teacher (currently Teacher-Fidelity only; run Excel review for independent Human Ground Truth).")
+    elif gold_audited > 0:
+        print(f"  -> Independent human corrections vs Jev Teacher: {gold_diffs}/{len(splits['gold_test'])} ({gold_diffs * 100.0 / max(1, len(splits['gold_test'])):.1f}%).")
+
+    no_desc = sum(1 for r in all_rows if not (r.get("description") or "").strip())
+    print(f"[Triage Description Coverage] no_description={no_desc}/{len(all_rows)} ({no_desc * 100.0 / max(1, len(all_rows)):.1f}%)")
 
     obs_train = read_jsonl(data_dir / "observer_train.jsonl")
     obs_val = read_jsonl(data_dir / "observer_val.jsonl")
     obs_gold = read_jsonl(data_dir / "observer_gold_test.jsonl")
-    if obs_train or obs_val or obs_gold:
-        print(f"\n[Observer Dataset] train={len(obs_train)}, val={len(obs_val)}, gold_test={len(obs_gold)}")
+    obs_all = obs_train + obs_val + obs_gold
+    if obs_all:
+        print(f"\n[Observer Dataset] train={len(obs_train)}, val={len(obs_val)}, gold_test={len(obs_gold)}, total={len(obs_all)}")
+        sev_labels = ["Low", "Medium", "High", "Critical"]
+        sev_cnt: Counter[str] = Counter()
+        alert_cnt: Counter[str] = Counter()
+        domino_cnt: Counter[str] = Counter()
+        sig_cnt: Counter[str] = Counter()
+        alert_mid = 0
+        domino_mid = 0
+        obs_cost = 0.0
+        for r in obs_all:
+            ans = r.get("teacher_answers") or {}
+            s_idx = max(0, min(3, int(round(float((ans.get("severity") or {}).get("score", 1.0))))))
+            sev_cnt[sev_labels[s_idx]] += 1
+            al = float((ans.get("immediateAlert") or {}).get("noul", 0.5))
+            dm = float((ans.get("dominoRisk") or {}).get("noul", 0.5))
+            alert_cnt["true" if al >= 0.5 else "false"] += 1
+            domino_cnt["true" if dm >= 0.5 else "false"] += 1
+            if 0.2 < al < 0.8:
+                alert_mid += 1
+            if 0.2 < dm < 0.8:
+                domino_mid += 1
+            for sig in (r.get("state") or {}).get("signals") or []:
+                sig_cnt[str(sig.get("type", "Unknown"))] += 1
+            obs_cost += float((r.get("teacher_usage") or {}).get("cost") or 0.0)
+        print("  - Severity:", dict(sev_cnt))
+        print(f"  - ImmediateAlert: {dict(alert_cnt)} (mid 0.2..0.8: {alert_mid})")
+        print(f"  - DominoRisk:     {dict(domino_cnt)} (mid 0.2..0.8: {domino_mid})")
+        print("  - Signal types:  ", dict(sig_cnt))
+        print(f"  - Observer Teacher TotalCost: ${obs_cost:.6f}")
 
 
 def cmd_export_csv(data_dir: Path, csv_path: Path | None) -> None:
