@@ -250,8 +250,12 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: '#ffffff',
-        borderLeft: '1px solid rgba(0,0,0,0.09)',
-        boxShadow: '-2px 0 6px rgba(15, 23, 42, 0.03)',
+        borderLeft: isOver ? '2px dashed #0075de' : '1px solid rgba(0,0,0,0.09)',
+        boxShadow: isOver
+          ? '-4px 0 14px rgba(0, 117, 222, 0.12)'
+          : '-2px 0 6px rgba(15, 23, 42, 0.03)',
+        userSelect: 'none',
+        transition: 'border-left 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
       }}
     >
       {/* Header */}

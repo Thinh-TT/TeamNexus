@@ -834,46 +834,59 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          {columns.map((column) => (
-            <KanbanColumn
-              key={column.id}
-              column={column}
-              tasks={filteredTasksByColumn[column.id] || []}
-              workspaceMembers={workspaceMembers}
-              onTaskClick={(task) => setActiveTask(task)}
-              onEditColumn={(col) => {
-                setEditingColumn(col)
-                setColumnModalOpen(true)
-              }}
-              onDeleteColumn={deleteColumn}
-              onCreateTask={createTask}
-              onSendToAiChat={sendTaskToAgentChat}
-            />
-          ))}
-
-          {/* "+ Thêm cột" Ghost Button at the end of columns */}
           <div
             ref={canvasRef}
             style={{
-              minWidth: 248,
-              width: 248,
-              borderRadius: 10,
-              border: '1px dashed rgba(0, 0, 0, 0.14)',
-              padding: '10px 12px',
-              textAlign: 'center',
-              backgroundColor: 'transparent',
-              cursor: 'pointer',
-              transition: 'border-color 0.16s ease, background-color 0.16s ease',
-            }}
-            onClick={() => {
-              setEditingColumn(null)
-              setColumnModalOpen(true)
+              flex: 1,
+              minWidth: 0,
+              padding: '20px 24px',
+              overflowX: 'auto',
+              overflowY: 'hidden',
+              display: 'flex',
+              gap: 16,
+              alignItems: 'flex-start',
             }}
           >
-            <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
-              <PlusOutlined style={{ fontSize: 12 }} />
-              <span>Thêm cột mới</span>
-            </Flex>
+            {columns.map((column) => (
+              <KanbanColumn
+                key={column.id}
+                column={column}
+                tasks={filteredTasksByColumn[column.id] || []}
+                workspaceMembers={workspaceMembers}
+                onTaskClick={(task) => setActiveTask(task)}
+                onEditColumn={(col) => {
+                  setEditingColumn(col)
+                  setColumnModalOpen(true)
+                }}
+                onDeleteColumn={deleteColumn}
+                onCreateTask={createTask}
+                onSendToAiChat={sendTaskToAgentChat}
+              />
+            ))}
+
+            {/* "+ Thêm cột" Ghost Button at the end of columns */}
+            <div
+              style={{
+                minWidth: 248,
+                width: 248,
+                borderRadius: 10,
+                border: '1px dashed rgba(0, 0, 0, 0.14)',
+                padding: '10px 12px',
+                textAlign: 'center',
+                backgroundColor: 'transparent',
+                cursor: 'pointer',
+                transition: 'border-color 0.16s ease, background-color 0.16s ease',
+              }}
+              onClick={() => {
+                setEditingColumn(null)
+                setColumnModalOpen(true)
+              }}
+            >
+              <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
+                <PlusOutlined style={{ fontSize: 12 }} />
+                <span>Thêm cột mới</span>
+              </Flex>
+            </div>
           </div>
 
           {/* Docked AI Agent Chat (Phase 14.5 §B). Mounted only while open: that is what makes the panel load

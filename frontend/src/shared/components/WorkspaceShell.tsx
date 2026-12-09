@@ -140,6 +140,7 @@ export const WorkspaceShell: React.FC = () => {
         display: 'flex',
         height: '100vh',
         width: '100%',
+        overflow: 'hidden',
         backgroundColor: 'var(--tn-bg-canvas, #ffffff)',
       }}
       data-testid="workspace-shell"
