@@ -117,7 +117,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
       dataIndex: 'assigneeName',
       key: 'assigneeName',
       render: (name: string, record) => (
-        <span style={{ fontWeight: record.assigneeId ? 500 : 400, color: record.assigneeId ? '#1e293b' : '#64748b' }}>
+        <span style={{ fontWeight: record.assigneeId ? 500 : 400, color: record.assigneeId ? '#1e293b' : '#615d59' }}>
           {name}
         </span>
       ),
@@ -210,8 +210,8 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
         styles={{ body: { padding: '12px 18px' } }}
         style={{
           borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+          border: '1px solid rgba(0,0,0,0.09)',
+          background: 'linear-gradient(180deg, #ffffff 0%, #f6f5f4 100%)',
         }}
       >
         <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
@@ -221,8 +221,8 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
               label: 'Tổng số Thẻ',
               tooltip: metricDefinitions?.total || 'Tổng số thẻ hiện có trong phạm vi',
               value: progress.total,
-              color: '#4f46e5',
-              icon: <ProfileOutlined style={{ color: '#4f46e5' }} />,
+              color: '#0075de',
+              icon: <ProfileOutlined style={{ color: '#0075de' }} />,
             },
             {
               key: 'done',
@@ -245,10 +245,10 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
               label: 'Quá Hạn',
               tooltip: metricDefinitions?.overdue || 'Số thẻ quá hạn',
               value: progress.overdue,
-              color: progress.overdue > 0 ? '#dc2626' : '#64748b',
+              color: progress.overdue > 0 ? '#dc2626' : '#615d59',
               icon: (
                 <ExclamationCircleOutlined
-                  style={{ color: progress.overdue > 0 ? '#dc2626' : '#64748b' }}
+                  style={{ color: progress.overdue > 0 ? '#dc2626' : '#615d59' }}
                 />
               ),
             },
@@ -257,8 +257,8 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
               label: 'Tốc Độ Tuần (Velocity)',
               tooltip: 'Số thẻ hoàn thành trung bình mỗi tuần trong kỳ báo cáo',
               value: `${performance.throughputPerWeek ?? 0} thẻ/tuần`,
-              color: '#7c3aed',
-              icon: <ThunderboltOutlined style={{ color: '#7c3aed' }} />,
+              color: '#0075de',
+              icon: <ThunderboltOutlined style={{ color: '#0075de' }} />,
             },
           ].map((stat) => (
             <Flex
@@ -306,7 +306,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
       {/* Completion Rate & Performance Row */}
       <Card
         styles={{ body: { padding: 20 } }}
-        style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+        style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
       >
         <Flex vertical gap="middle">
           <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
@@ -322,7 +322,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
             percent={progress.donePercent}
             status={progress.donePercent === 100 ? 'success' : 'active'}
             strokeColor={{
-              '0%': '#6366f1',
+              '0%': '#0075de',
               '100%': '#22c55e',
             }}
           />
@@ -371,7 +371,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
       {progress.total === 0 ? (
         <Card
           styles={{ body: { padding: 40, textAlign: 'center' } }}
-          style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+          style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
         >
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -381,7 +381,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
       ) : (
         <Card
           styles={{ body: { padding: 16 } }}
-          style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+          style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
         >
           <Tabs
             defaultActiveKey="byBoard"
@@ -427,7 +427,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
               </Flex>
             }
             styles={{ body: { padding: '16px 20px' } }}
-            style={{ borderRadius: 12, border: '1px solid #e2e8f0', height: '100%' }}
+            style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)', height: '100%' }}
           >
             <Flex vertical gap="middle">
               <Row gutter={[16, 16]}>
@@ -483,7 +483,7 @@ export const ReportSummaryPanel: React.FC<ReportSummaryPanelProps> = ({ report }
                 </Flex>
               }
               styles={{ body: { padding: '16px 20px' } }}
-              style={{ borderRadius: 12, border: '1px solid #e2e8f0', height: '100%' }}
+              style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)', height: '100%' }}
             >
               <Flex vertical gap="middle">
                 <Flex justify="space-between" align="center">

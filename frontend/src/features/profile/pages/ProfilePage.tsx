@@ -193,10 +193,10 @@ export const ProfilePage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader />
 
-      <Content style={{ padding: '28px 24px', maxWidth: 980, margin: '0 auto', width: '100%' }}>
+      <Content className="tn-page-container" style={{ maxWidth: 940 }}>
         <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 20 }}>
           <Flex align="center" gap={12}>
             <Button
@@ -208,35 +208,22 @@ export const ProfilePage: React.FC = () => {
                     : '/dashboard'
                 )
               }
-              style={{ borderRadius: 8, fontWeight: 500 }}
+              style={{ borderRadius: 6, fontWeight: 500 }}
             >
               Quay lại Workspace
             </Button>
             <div>
-              <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
+              <Typography.Title level={3} style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}>
                 Hồ sơ người dùng
               </Typography.Title>
-              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                Quản lý thông tin định danh, danh sách Workspace tham gia và tuỳ chọn AI Digest hằng ngày
+              <Typography.Text style={{ fontSize: 13.5, color: '#615d59' }}>
+                Quản lý thông tin cá nhân, workspace tham gia và email tóm tắt hằng ngày
               </Typography.Text>
             </div>
           </Flex>
-          <Tag
-            style={{
-              margin: 0,
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#4f46e5',
-              backgroundColor: '#eef2ff',
-              borderColor: '#c7d2fe',
-            }}
-          >
-            OAuth 2.0 Verified
-          </Tag>
         </Flex>
 
-        <Card style={{ borderRadius: 14, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
+        <Card style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}>
           <Tabs
             activeKey={activeTab}
             onChange={setActiveTab}

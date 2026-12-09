@@ -248,7 +248,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: '#ffffff',
-        borderLeft: '1px solid #e2e8f0',
+        borderLeft: '1px solid rgba(0,0,0,0.09)',
         boxShadow: '-2px 0 6px rgba(15, 23, 42, 0.03)',
       }}
     >
@@ -258,8 +258,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         align="center"
         style={{
           padding: '12px 14px',
-          borderBottom: '1px solid #e2e8f0',
-          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
+          borderBottom: '1px solid rgba(0,0,0,0.09)',
+          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
         }}
       >
         <Space size={10}>
@@ -268,7 +268,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               width: 30,
               height: 30,
               borderRadius: 8,
-              backgroundColor: '#7c3aed',
+              backgroundColor: '#0075de',
               color: '#ffffff',
               display: 'inline-flex',
               alignItems: 'center',
@@ -280,7 +280,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           </div>
           <div>
             <Flex align="center" gap={6}>
-              <Text strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+              <Text strong style={{ fontSize: 13.5, color: '#191919' }}>
                 AI Agent Chat
               </Text>
               <Tag
@@ -353,8 +353,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         data-testid="agent-chat-attach-list"
         style={{
           padding: '10px 14px',
-          borderBottom: '1px dashed #c7d2fe',
-          backgroundColor: isOver ? '#eef2ff' : '#f8fafc',
+          borderBottom: '1px dashed #cde4fc',
+          backgroundColor: isOver ? '#f2f9ff' : '#f6f5f4',
           transition: 'background-color 0.15s ease-in-out',
         }}
       >
@@ -364,7 +364,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           </Text>
           <Space size={6}>
             {attachments.length > 0 && (
-              <Badge count={attachments.length} style={{ backgroundColor: '#4f46e5' }} />
+              <Badge count={attachments.length} style={{ backgroundColor: '#0075de' }} />
             )}
             <Popover
               trigger="click"
@@ -430,7 +430,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 600, color: '#0f172a', fontSize: 12.5 }}>
+                  <div style={{ fontWeight: 600, color: '#191919', fontSize: 12.5 }}>
                     Hỏi AI về cả bảng này
                   </div>
                   <Text type="secondary" style={{ fontSize: 11.5 }}>
@@ -454,19 +454,19 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 <Avatar
                   size={22}
                   icon={isUser ? <UserOutlined /> : <RobotOutlined />}
-                  style={{ backgroundColor: isUser ? '#4f46e5' : '#7c3aed', flexShrink: 0, fontSize: 11 }}
+                  style={{ backgroundColor: isUser ? '#0075de' : '#0075de', flexShrink: 0, fontSize: 11 }}
                 />
                 <div
                   style={{
                     maxWidth: '90%',
-                    backgroundColor: isUser ? '#4f46e5' : '#ffffff',
-                    border: `1px solid ${isUser ? '#4338ca' : '#e2e8f0'}`,
+                    backgroundColor: isUser ? '#0075de' : '#ffffff',
+                    border: `1px solid ${isUser ? '#4338ca' : 'rgba(0,0,0,0.09)'}`,
                     borderRadius: isUser ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
                     padding: '8px 11px',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
                     fontSize: 12.5,
-                    color: isUser ? '#ffffff' : '#0f172a',
+                    color: isUser ? '#ffffff' : '#191919',
                     lineHeight: 1.5,
                     boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
                   }}
@@ -491,7 +491,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
 
           {streamingAnswer && (
             <Flex gap={6} align="flex-start">
-              <Avatar size={22} icon={<RobotOutlined />} style={{ backgroundColor: '#7c3aed', flexShrink: 0, fontSize: 11 }} />
+              <Avatar size={22} icon={<RobotOutlined />} style={{ backgroundColor: '#0075de', flexShrink: 0, fontSize: 11 }} />
               <div
                 aria-live="polite"
                 style={{
@@ -503,7 +503,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
                   fontSize: 12.5,
-                  color: '#0f172a',
+                  color: '#191919',
                   lineHeight: 1.5,
                   boxShadow: '0 2px 8px rgba(124, 58, 237, 0.06)',
                 }}
@@ -521,7 +521,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   </div>
                 )}
                 {streamingAnswer}
-                {isStreaming && <LoadingOutlined style={{ marginLeft: 6, color: '#7c3aed' }} spin />}
+                {isStreaming && <LoadingOutlined style={{ marginLeft: 6, color: '#0075de' }} spin />}
               </div>
             </Flex>
           )}
@@ -544,7 +544,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 zIndex: 10,
                 backgroundColor: '#ffffff',
                 borderColor: '#cbd5e1',
-                color: '#475569',
+                color: '#615d59',
               }}
             />
           </Tooltip>
@@ -571,7 +571,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             </Space>
           }
         >
-          <Text style={{ fontSize: 12, color: '#0f172a' }}>{proposal.summary}</Text>
+          <Text style={{ fontSize: 12, color: '#191919' }}>{proposal.summary}</Text>
 
           {proposal.kind === 'MoveTaskToColumn' && proposal.payload.columnId && (
             <div style={{ marginTop: 6 }}>
@@ -681,8 +681,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               data-testid="agent-chat-send"
               style={
                 !input.trim() || isBusy
-                  ? { backgroundColor: '#e2e8f0', borderColor: '#cbd5e1', color: '#64748b' }
-                  : { backgroundColor: '#4f46e5', borderColor: '#4f46e5' }
+                  ? { backgroundColor: 'rgba(0,0,0,0.09)', borderColor: '#cbd5e1', color: '#615d59' }
+                  : { backgroundColor: '#0075de', borderColor: '#0075de' }
               }
             >
               Gửi

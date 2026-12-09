@@ -39,31 +39,31 @@ export function getExternalLinkStateMeta(state: string): ExternalLinkStateMeta {
     case 'open':
       return {
         label: 'Open',
-        color: '#059669',
-        bg: '#ecfdf5',
-        border: '#a7f3d0',
+        color: '#1aae39',
+        bg: '#eefaf1',
+        border: '#bfe8c9',
       }
     case 'merged':
       return {
         label: 'Merged',
-        color: '#7c3aed',
-        bg: '#f5f3ff',
-        border: '#ddd6fe',
+        color: '#615d59',
+        bg: '#f6f5f4',
+        border: 'rgba(0, 0, 0, 0.09)',
       }
     case 'closed':
       return {
         label: 'Closed',
-        color: '#dc2626',
-        bg: '#fef2f2',
-        border: '#fecaca',
+        color: '#c9372c',
+        bg: '#fdf2f2',
+        border: '#f5c6c2',
       }
     case 'draft':
     default:
       return {
         label: state.toLowerCase() === 'draft' ? 'Draft' : state,
-        color: '#475569',
-        bg: '#f1f5f9',
-        border: '#cbd5e1',
+        color: '#615d59',
+        bg: '#f6f5f4',
+        border: 'rgba(0, 0, 0, 0.09)',
       }
   }
 }

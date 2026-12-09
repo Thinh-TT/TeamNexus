@@ -107,11 +107,11 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
   const renderKindIcon = () => {
     switch (kind) {
       case 'ReassignTask':
-        return <UserOutlined style={{ fontSize: 16, color: '#4f46e5' }} />
+        return <UserOutlined style={{ fontSize: 16, color: '#0075de' }} />
       case 'ExtendDeadline':
         return <CalendarOutlined style={{ fontSize: 16, color: '#10b981' }} />
       case 'SplitSubtasks':
-        return <BranchesOutlined style={{ fontSize: 16, color: '#7c3aed' }} />
+        return <BranchesOutlined style={{ fontSize: 16, color: '#0075de' }} />
       case 'EscalateManager':
       default:
         return <ExclamationCircleOutlined style={{ fontSize: 16, color: '#f59e0b' }} />
@@ -139,7 +139,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
       size="small"
       style={{
         borderRadius: 10,
-        borderColor: '#ddd6fe',
+        borderColor: '#cde4fc',
         background: 'linear-gradient(180deg, #faf5ff 0%, #ffffff 100%)',
         boxShadow: '0 2px 8px rgba(124, 58, 237, 0.06)',
         marginBottom: 8,
@@ -159,9 +159,9 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
               style={{
                 padding: '5px 7px',
                 borderRadius: 8,
-                backgroundColor: '#f5f3ff',
-                border: '1px solid #ddd6fe',
-                color: '#7c3aed',
+                backgroundColor: '#f2f9ff',
+                border: '1px solid #cde4fc',
+                color: '#0075de',
                 display: 'flex',
                 alignItems: 'center',
               }}
@@ -169,7 +169,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
               <ToolOutlined style={{ fontSize: 15 }} />
             </div>
             <Flex vertical gap={2}>
-              <Typography.Text strong style={{ fontSize: 13, color: '#0f172a' }}>
+              <Typography.Text strong style={{ fontSize: 13, color: '#191919' }}>
                 AI Observer: {getKindTitle()}
               </Typography.Text>
               <Space size={4}>
@@ -215,7 +215,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
               size="small"
               bordered
               dataSource={snapshot.subtasks}
-              style={{ borderRadius: 8, backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }}
+              style={{ borderRadius: 8, backgroundColor: '#f6f5f4', borderColor: 'rgba(0,0,0,0.09)' }}
               renderItem={(st) => (
                 <List.Item style={{ padding: '6px 10px', fontSize: 12.5 }}>
                   <Typography.Text>• {st}</Typography.Text>
@@ -307,7 +307,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
                 size="small"
                 onClick={handleUndo}
                 loading={isActing}
-                icon={<UndoOutlined style={{ color: '#4f46e5' }} />}
+                icon={<UndoOutlined style={{ color: '#0075de' }} />}
                 style={{ borderRadius: 6 }}
               >
                 Hoàn tác (Undo)

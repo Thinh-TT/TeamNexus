@@ -28,7 +28,7 @@ export const VelocityPanel: React.FC<VelocityPanelProps> = ({ series }) => {
   return (
     <Card
       title="Năng suất & Tốc độ"
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+      style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
       data-testid="velocity-panel"
     >
       <Row gutter={[16, 16]}>
@@ -38,7 +38,7 @@ export const VelocityPanel: React.FC<VelocityPanelProps> = ({ series }) => {
               title="Năng suất trung bình / tuần"
               value={stats.avgCompletionsPerWeek}
               precision={1}
-              prefix={<FieldTimeOutlined style={{ color: '#6366f1' }} />}
+              prefix={<FieldTimeOutlined style={{ color: '#0075de' }} />}
               data-testid="velocity-avg"
             />
           </Tooltip>

@@ -49,7 +49,7 @@ const DEFAULT_WORK_TYPES = [
   { key: 'Refactor', label: 'Refactor', colorHex: '#8b5cf6' },
   { key: 'TechDebt', label: 'TechDebt', colorHex: '#f97316' },
   { key: 'Security', label: 'Security', colorHex: '#dc2626' },
-  { key: 'Documentation', label: 'Documentation', colorHex: '#64748b' },
+  { key: 'Documentation', label: 'Documentation', colorHex: '#615d59' },
 ]
 
 export const TaxonomySettings: React.FC<TaxonomySettingsProps> = ({
@@ -237,7 +237,7 @@ export const TaxonomySettings: React.FC<TaxonomySettingsProps> = ({
               icon={<SaveOutlined />}
               loading={saving}
               onClick={handleSave}
-              style={{ backgroundColor: '#6366f1' }}
+              style={{ backgroundColor: '#0075de' }}
             >
               Lưu thay đổi
             </Button>
@@ -247,7 +247,7 @@ export const TaxonomySettings: React.FC<TaxonomySettingsProps> = ({
 
       {/* Add New Item Input */}
       {isManagerOrAdmin && (
-        <Card size="small" style={{ backgroundColor: '#f8fafc', borderRadius: 8 }}>
+        <Card size="small" style={{ backgroundColor: '#f6f5f4', borderRadius: 8 }}>
           <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
             Thêm phân loại mới:
           </Typography.Text>

@@ -38,6 +38,13 @@ interface TaskCardProps {
   onSendToAiChat?: (task: TaskResponse) => void
 }
 
+const PRIORITY_INK_MAP: Record<string, string> = {
+  error: '#c9372c',
+  warning: '#dd5b00',
+  processing: '#0075de',
+  default: '#615d59',
+}
+
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
   isDoneColumn = false,
@@ -72,40 +79,34 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition: transition
-      ? `${transition}, box-shadow 0.18s ease, border-color 0.18s ease`
-      : 'box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease',
+      ? `${transition}, box-shadow 0.16s ease, border-color 0.16s ease`
+      : 'box-shadow 0.16s ease, border-color 0.16s ease, transform 0.16s ease',
     opacity: isDragging ? 0.35 : 1,
     cursor: 'grab',
     userSelect: 'none',
     boxShadow: isDragOverlay
-      ? '0 16px 32px -4px rgba(15, 23, 42, 0.18), 0 8px 16px -4px rgba(15, 23, 42, 0.1)'
-      : hasActiveAgent
-        ? '0 0 0 1px rgba(124, 58, 237, 0.12), 0 6px 14px -2px rgba(124, 58, 237, 0.08)'
-        : isHovered && !isDragging
-          ? '0 6px 14px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -1px rgba(15, 23, 42, 0.04)'
-          : '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+      ? 'var(--tn-shadow-deep)'
+      : isHovered && !isDragging
+        ? 'var(--tn-shadow-card)'
+        : '0 1px 2px rgba(0, 0, 0, 0.03)',
     border: isDragOverlay
-      ? '1.5px solid #4f46e5'
-      : hasActiveAgent
-        ? '1px solid #c4b5fd'
-        : isHovered && !isDragging
-          ? '1px solid #cbd5e1'
-          : '1px solid #e2e8f0',
+      ? '1.5px solid #0075de'
+      : isHovered && !isDragging
+        ? '1px solid rgba(0, 0, 0, 0.16)'
+        : '1px solid rgba(0, 0, 0, 0.08)',
     borderLeft: taskIsOverdue
       ? '3px solid #ef4444'
       : hasActiveAgent
-        ? '3px solid #7c3aed'
+        ? '2.5px solid #0075de'
         : isDragOverlay
-          ? '1.5px solid #4f46e5'
+          ? '1.5px solid #0075de'
           : isHovered && !isDragging
-            ? '1px solid #cbd5e1'
-            : '1px solid #e2e8f0',
-    borderRadius: 10,
-    background: hasActiveAgent
-      ? 'linear-gradient(180deg, #faf5ff 0%, #ffffff 42%)'
-      : '#ffffff',
+            ? '1px solid rgba(0, 0, 0, 0.16)'
+            : '1px solid rgba(0, 0, 0, 0.08)',
+    borderRadius: 8,
+    background: '#ffffff',
     transformOrigin: '50% 50%',
-    rotate: isDragOverlay ? '2deg' : '0deg',
+    rotate: isDragOverlay ? '1.5deg' : '0deg',
   }
 
   const [clarificationQuestion, setClarificationQuestion] = React.useState<string | null>(null)
@@ -151,7 +152,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const cardMenuItems: MenuProps['items'] = [
     {
       key: 'send-to-ai-chat',
-      icon: <RobotOutlined style={{ color: '#7c3aed' }} />,
+      icon: <RobotOutlined style={{ color: '#0075de' }} />,
       label: 'Gửi vào AI Chat',
       onClick: (info) => {
         info.domEvent.stopPropagation()
@@ -192,13 +193,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     alignItems: 'center',
                     fontFamily: "var(--tn-font-mono, 'JetBrains Mono', monospace)",
                     fontSize: 11,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     lineHeight: '18px',
-                    padding: '0 6px',
-                    borderRadius: 5,
-                    backgroundColor: '#f1f5f9',
-                    border: '1px solid #e2e8f0',
-                    color: '#475569',
+                    color: '#9b9a97',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
                   }}
@@ -212,8 +209,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                   style={{
                     margin: 0,
                     fontSize: 10.5,
-                    lineHeight: '18px',
-                    borderRadius: 5,
+                    lineHeight: '17px',
+                    borderRadius: 4,
                     fontWeight: 600,
                   }}
                   data-testid="task-card-overdue-badge"
@@ -228,13 +225,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     alignItems: 'center',
                     gap: 4,
                     fontSize: 11,
-                    fontWeight: 600,
-                    color: priorityConfig.color,
+                    fontWeight: 500,
+                    color: PRIORITY_INK_MAP[priorityConfig.color] ?? '#615d59',
                     backgroundColor: priorityConfig.bg,
                     border: `1px solid ${priorityConfig.border}`,
-                    borderRadius: 5,
-                    padding: '0 6px',
-                    lineHeight: '18px',
+                    borderRadius: 4,
+                    padding: '0 5px',
+                    lineHeight: '17px',
                   }}
                 >
                   <span
@@ -242,7 +239,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                       width: 5,
                       height: 5,
                       borderRadius: '50%',
-                      backgroundColor: priorityConfig.color,
+                      backgroundColor: PRIORITY_INK_MAP[priorityConfig.color] ?? '#615d59',
                       display: 'inline-block',
                     }}
                   />
@@ -317,14 +314,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           {/* Title */}
           <Flex align="flex-start" gap={6}>
             {isCompleted && (
-              <CheckCircleFilled style={{ color: '#10b981', fontSize: 14, marginTop: 3, flexShrink: 0 }} />
+              <CheckCircleFilled style={{ color: '#1aae39', fontSize: 13.5, marginTop: 3, flexShrink: 0 }} />
             )}
             <Typography.Text
               strong
               style={{
                 fontSize: 13.5,
                 lineHeight: 1.45,
-                color: isCompleted ? '#94a3b8' : '#0f172a',
+                color: isCompleted ? '#94a3b8' : '#191919',
                 opacity: isCompleted ? 0.85 : 1,
                 textDecoration: 'none',
                 flex: 1,
@@ -482,8 +479,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             align="center"
             style={{
               marginTop: 2,
-              paddingTop: 6,
-              borderTop: '1px solid #f8fafc',
             }}
           >
             <Space size={10}>
@@ -497,7 +492,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     size={4}
                     style={{
                       fontSize: 11.5,
-                      color: taskIsOverdue ? '#ef4444' : isCompleted ? '#94a3b8' : '#64748b',
+                      color: taskIsOverdue ? '#c9372c' : isCompleted ? '#9b9a97' : '#615d59',
                       fontWeight: taskIsOverdue ? 600 : 500,
                       fontFamily: 'var(--tn-font-mono, monospace)',
                     }}
@@ -510,7 +505,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
               {task.commentCount > 0 && (
                 <Tooltip title={`${task.commentCount} bình luận`}>
-                  <Space size={3} style={{ fontSize: 11.5, color: '#64748b', fontWeight: 500 }}>
+                  <Space size={3} style={{ fontSize: 11.5, color: '#615d59', fontWeight: 500 }}>
                     <MessageOutlined />
                     <span>{task.commentCount}</span>
                   </Space>
@@ -521,13 +516,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             {task.assigneeIsAiAgent ? (
               <Tooltip title={`Người phụ trách: ${aiAgentLabel}`}>
                 <Avatar
-                  size={22}
+                  size={20}
                   icon={<RobotOutlined />}
                   style={{
-                    backgroundColor: '#7c3aed',
+                    backgroundColor: '#0075de',
                     color: '#ffffff',
-                    fontSize: 11,
-                    boxShadow: '0 0 0 2px #ede9fe',
+                    fontSize: 10.5,
                   }}
                   aria-label={`Người phụ trách: ${aiAgentLabel}`}
                   data-testid="agent-assignee-avatar"
@@ -536,10 +530,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             ) : task.assigneeName ? (
               <Tooltip title={`Người phụ trách: ${task.assigneeName}`}>
                 <Avatar
-                  size={22}
+                  size={20}
                   style={{
-                    backgroundColor: '#4f46e5',
-                    fontSize: 10.5,
+                    backgroundColor: '#191919',
+                    fontSize: 10,
                     fontWeight: 600,
                   }}
                 >
@@ -549,9 +543,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             ) : (
               <Tooltip title="Chưa phân công">
                 <Avatar
-                  size={22}
+                  size={20}
                   icon={<UserOutlined />}
-                  style={{ backgroundColor: '#f1f5f9', color: '#94a3b8', fontSize: 10 }}
+                  style={{ backgroundColor: '#f6f5f4', color: '#9b9a97', fontSize: 10 }}
                 />
               </Tooltip>
             )}

@@ -208,7 +208,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
               ) : (
                 <SlackOutlined style={{ color: '#E01E5A', fontSize: 16, flexShrink: 0 }} />
               )}
-              <Typography.Text strong style={{ color: '#0f172a' }}>
+              <Typography.Text strong style={{ color: '#191919' }}>
                 {record.name}
               </Typography.Text>
               <Tag
@@ -250,7 +250,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
                 fontSize: 11,
                 borderRadius: 5,
                 backgroundColor: '#f1f5f9',
-                borderColor: '#e2e8f0',
+                borderColor: 'rgba(0,0,0,0.09)',
                 color: '#334155',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
@@ -402,11 +402,11 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
   return (
     <Card
       data-testid="outbound-webhooks-section"
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+      style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
       title={
         <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           <Flex align="center" gap={8}>
-            <ApiOutlined style={{ color: '#4f46e5', fontSize: 18 }} />
+            <ApiOutlined style={{ color: '#0075de', fontSize: 18 }} />
             <div>
               <Typography.Text strong style={{ fontSize: 15, display: 'block' }}>
                 Webhook thông báo ra ngoài (Slack / Discord)
@@ -421,7 +421,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
             icon={<PlusOutlined />}
             onClick={openCreateModal}
             data-testid="add-webhook-btn"
-            style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8 }}
+            style={{ backgroundColor: '#0075de', borderColor: '#0075de', borderRadius: 8 }}
           >
             Thêm Webhook
           </Button>
@@ -436,7 +436,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
               size="small"
               style={{
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
+                border: '1px solid rgba(0,0,0,0.09)',
                 borderTop: '3px solid #10b981',
               }}
             >
@@ -452,7 +452,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
               size="small"
               style={{
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
+                border: '1px solid rgba(0,0,0,0.09)',
                 borderTop: '3px solid #ef4444',
               }}
             >
@@ -468,7 +468,7 @@ export const OutboundWebhooksSection: React.FC<OutboundWebhooksSectionProps> = (
               size="small"
               style={{
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
+                border: '1px solid rgba(0,0,0,0.09)',
                 borderTop: '3px solid #f59e0b',
               }}
             >

@@ -162,7 +162,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                       Pending (Chờ duyệt)
                     </Tag>
                   </Paragraph>
-                  <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                  <div style={{ fontSize: 12.5, color: '#615d59' }}>
                     Mã hành động: <code>{actionLog?.id}</code>
                     {actionLog?.createdAt && (
                       <span> • Thời điểm tạo: {formatDateTime(actionLog.createdAt)}</span>
@@ -214,7 +214,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                   <Paragraph type="secondary">
                     Các sub-tasks đã được tạo và hiển thị trực tiếp trên bảng Kanban.
                   </Paragraph>
-                  <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                  <div style={{ fontSize: 12.5, color: '#615d59' }}>
                     Mã hành động: <code>{actionLog?.id}</code>
                   </div>
                 </div>
@@ -241,7 +241,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                   type="primary"
                   key="close"
                   onClick={handleClose}
-                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#6366f1' }}
+                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#0075de' }}
                 >
                   Đóng
                 </Button>,
@@ -281,7 +281,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
           {currentStatus === 'Undone' && (
             <Result
               status="info"
-              icon={<RollbackOutlined style={{ color: '#6366f1' }} />}
+              icon={<RollbackOutlined style={{ color: '#0075de' }} />}
               title="Đã hoàn tác hành động thành công"
               subTitle={
                 <div style={{ maxWidth: 540, margin: '0 auto', textAlign: 'center' }}>
@@ -295,7 +295,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                   type="primary"
                   key="close"
                   onClick={handleClose}
-                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#6366f1' }}
+                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#0075de' }}
                 >
                   Đóng
                 </Button>,
@@ -345,7 +345,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
               title="Tóm tắt đề xuất từ AI:"
               description={summary}
               type="info"
-              icon={<RobotOutlined style={{ color: '#6366f1', fontSize: 16 }} />}
+              icon={<RobotOutlined style={{ color: '#0075de', fontSize: 16 }} />}
               showIcon
               style={{
                 borderRadius: 8,
@@ -383,7 +383,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
             <Flex align="center" gap={8}>
               {columns.length > 0 && (
                 <Space size={6}>
-                  <Text style={{ fontSize: 12.5, color: '#475569' }}>Cột đích:</Text>
+                  <Text style={{ fontSize: 12.5, color: '#615d59' }}>Cột đích:</Text>
                   <Select
                     size="small"
                     value={activeColumnId}
@@ -491,7 +491,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
         <div
           style={{
             padding: '12px 16px',
-            background: 'linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%)',
+            background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
             borderRadius: 8,
             border: '1px solid #e0e7ff',
           }}
@@ -502,7 +502,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                 width: 36,
                 height: 36,
                 borderRadius: '50%',
-                backgroundColor: '#6366f1',
+                backgroundColor: '#0075de',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -614,7 +614,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
             onClick={handleGenerate}
             disabled={!description.trim() || status === 'generating'}
             style={{
-              backgroundColor: '#6366f1',
+              backgroundColor: '#0075de',
               borderRadius: 8,
               fontWeight: 600,
               minWidth: 160,
@@ -631,7 +631,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
     <Modal
       title={
         <Space size={8}>
-          <RobotOutlined style={{ color: '#6366f1', fontSize: 18 }} />
+          <RobotOutlined style={{ color: '#0075de', fontSize: 18 }} />
           <span>AI Smart Setup</span>
         </Space>
       }

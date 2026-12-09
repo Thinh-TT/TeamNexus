@@ -117,7 +117,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
       destroyOnHidden
       title={
         <Space size={8}>
-          <RobotOutlined style={{ color: '#7c3aed', fontSize: 18 }} />
+          <RobotOutlined style={{ color: '#0075de', fontSize: 18 }} />
           <span>Tạo Bảng Công Việc Bằng AI (AI Board Template)</span>
         </Space>
       }
@@ -139,7 +139,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                 type="primary"
                 onClick={handleConfirm}
                 loading={isConfirming}
-                style={{ backgroundColor: '#6366f1' }}
+                style={{ backgroundColor: '#0075de' }}
               >
                 Xác nhận tạo
               </Button>
@@ -155,7 +155,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
               onClick={handleGenerate}
               loading={isGenerating}
               disabled={descriptionInput.trim().length < 20}
-              style={{ backgroundColor: '#6366f1' }}
+              style={{ backgroundColor: '#0075de' }}
             >
               Tạo mẫu đề xuất
             </Button>
@@ -196,7 +196,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
             />
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}>
+          <div style={{ backgroundColor: '#f6f5f4', padding: 12, borderRadius: 8, border: '1px solid rgba(0,0,0,0.09)' }}>
             <Text type="secondary" style={{ fontSize: 12 }}>
               💡 Mẹo: Mô tả càng chi tiết về công nghệ và đối tượng người dùng, AI càng tạo ra các cột và nhiệm vụ sát với thực tế dự án hơn.
             </Text>
@@ -218,7 +218,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
           )}
 
           {/* Board metadata */}
-          <Card size="small" style={{ borderRadius: 8, backgroundColor: '#f8fafc' }}>
+          <Card size="small" style={{ borderRadius: 8, backgroundColor: '#f6f5f4' }}>
             <Flex vertical gap={10}>
               <div>
                 <Text strong style={{ fontSize: 12.5, display: 'block', marginBottom: 4 }}>
@@ -270,7 +270,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                       size="small"
                       style={{
                         borderRadius: 6,
-                        borderColor: col.isDone ? '#10b981' : '#e2e8f0',
+                        borderColor: col.isDone ? '#10b981' : 'rgba(0,0,0,0.09)',
                         backgroundColor: col.isDone ? '#f0fdf4' : '#ffffff',
                       }}
                     >
@@ -307,7 +307,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                 <Card
                   key={idx}
                   size="small"
-                  style={{ borderRadius: 8, border: '1px solid #e2e8f0' }}
+                  style={{ borderRadius: 8, border: '1px solid rgba(0,0,0,0.09)' }}
                 >
                   <Flex justify="space-between" align="flex-start" gap={8}>
                     <div style={{ flex: 1 }}>
@@ -326,7 +326,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                       </Flex>
 
                       {task.description && (
-                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                        <div style={{ fontSize: 12, color: '#615d59', marginTop: 4 }}>
                           {task.description}
                         </div>
                       )}

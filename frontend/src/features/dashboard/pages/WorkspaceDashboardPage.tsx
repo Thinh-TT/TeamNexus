@@ -1,17 +1,10 @@
 import React from 'react'
 import {
-  ArrowLeftOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
   ProjectOutlined,
   ReloadOutlined,
-  ThunderboltFilled,
-  UserOutlined,
 } from '@ant-design/icons'
 import {
   Button,
-  Card,
   Col,
   Flex,
   Layout,
@@ -19,8 +12,6 @@ import {
   Row,
   Space,
   Spin,
-  Statistic,
-  Tag,
   Tooltip,
   Typography,
 } from 'antd'
@@ -43,7 +34,7 @@ export const WorkspaceDashboardPage: React.FC = () => {
 
   if (!workspaceId) {
     return (
-      <Layout style={{ minHeight: '100vh', background: '#f8fafc' }}>
+      <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
         <AppHeader />
         <Content style={{ padding: '48px 24px', maxWidth: 800, margin: '0 auto', width: '100%' }}>
           <Result
@@ -62,10 +53,10 @@ export const WorkspaceDashboardPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      <Content style={{ padding: '28px 24px', maxWidth: 1360, margin: '0 auto', width: '100%' }}>
+      <Content className="tn-page-container">
         {status === 'loading' ? (
           <Flex align="center" justify="center" style={{ height: 350 }}>
             <Spin size="large" description="Đang tải dữ liệu tổng quan..." />
@@ -93,197 +84,150 @@ export const WorkspaceDashboardPage: React.FC = () => {
             }
           />
         ) : dashboard ? (
-          <Flex vertical gap="large">
-            {/* Header controls — Luminous Executive Command Banner */}
-            <div
-              style={{
-                padding: '18px 20px',
-                borderRadius: 12,
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.03)',
-              }}
-            >
-              <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
-                <Flex align="center" gap={10}>
+          <Flex vertical gap={24}>
+            {/* Flat Calm Page Header */}
+            <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+              <div>
+                <Typography.Title
+                  level={3}
+                  style={{
+                    margin: 0,
+                    color: '#191919',
+                    fontWeight: 700,
+                    fontSize: 22,
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  Tổng Quan Workspace: {dashboard.workspaceName}
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Theo dõi tiến độ, cảnh báo rủi ro và công việc được giao cho bạn
+                </Typography.Text>
+              </div>
+
+              <Space size={8}>
+                <Tooltip title="Làm mới">
                   <Button
-                    type="text"
-                    icon={<ArrowLeftOutlined />}
-                    onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
-                    style={{ borderRadius: 8 }}
-                  />
-                  <div>
-                    <Flex align="center" gap={8} wrap="wrap">
-                      <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                        Tổng Quan Workspace: {dashboard.workspaceName}
-                      </Typography.Title>
-                      <Tag
-                        color="success"
-                        style={{ margin: 0, borderRadius: 9999, fontWeight: 600, fontSize: 11, padding: '0 8px' }}
-                      >
-                        SignalR Live
-                      </Tag>
-                      <Tag
-                        color="purple"
-                        style={{ margin: 0, borderRadius: 9999, fontWeight: 600, fontSize: 11, padding: '0 8px' }}
-                      >
-                        <ThunderboltFilled style={{ fontSize: 10, marginRight: 4 }} />
-                        ONNX Local · Jev · DeepSeek
-                      </Tag>
-                    </Flex>
-                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                      Cập nhật theo thời gian thực trên toàn bộ workspace
+                    icon={<ReloadOutlined />}
+                    onClick={reload}
+                    data-testid="dashboard-reload-btn"
+                    style={{ borderRadius: 6 }}
+                  >
+                    Làm mới
+                  </Button>
+                </Tooltip>
+                <Button
+                  type="primary"
+                  icon={<ProjectOutlined />}
+                  style={{
+                    backgroundColor: '#0075de',
+                    borderColor: '#0075de',
+                    borderRadius: 6,
+                    fontWeight: 600,
+                  }}
+                  onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
+                >
+                  Xem Bảng Kanban
+                </Button>
+              </Space>
+            </Flex>
+
+            {/* Balanced KPI Strip + Project Health Gauge */}
+            <Row gutter={[16, 16]} align="stretch">
+              <Col xs={24} xl={17}>
+                <div
+                  style={{
+                    height: '100%',
+                    borderRadius: 10,
+                    border: '1px solid rgba(0, 0, 0, 0.09)',
+                    backgroundColor: '#f6f5f4',
+                    padding: 12,
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                    gap: 10,
+                    alignContent: 'stretch',
+                  }}
+                >
+                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                    <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
+                      Tổng số thẻ
+                    </Typography.Text>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#191919', lineHeight: 1.2, margin: '6px 0 4px' }}>
+                      {dashboard.summary.totalTasks}
+                    </div>
+                    <Typography.Text style={{ fontSize: 11.5, color: '#9b9a97' }}>
+                      Trên {dashboard.boards.length} bảng công việc
                     </Typography.Text>
                   </div>
-                </Flex>
 
-                <Space>
-                  <Tooltip title="Làm mới">
-                    <Button
-                      icon={<ReloadOutlined />}
-                      onClick={reload}
-                      data-testid="dashboard-reload-btn"
-                      style={{ borderRadius: 8 }}
-                    >
-                      Làm mới
-                    </Button>
-                  </Tooltip>
-                  <Button
-                    type="primary"
-                    icon={<ProjectOutlined />}
+                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                    <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
+                      Thẻ đã hoàn thành
+                    </Typography.Text>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#1aae39', lineHeight: 1.2, margin: '6px 0 4px' }}>
+                      {dashboard.summary.doneTasks}
+                    </div>
+                    <Typography.Text style={{ fontSize: 11.5, color: '#9b9a97' }}>
+                      {dashboard.summary.totalTasks > 0
+                        ? `${Math.round((dashboard.summary.doneTasks / dashboard.summary.totalTasks) * 100)}% tổng số thẻ`
+                        : 'Chưa có thẻ hoàn thành'}
+                    </Typography.Text>
+                  </div>
+
+                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                    <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
+                      Thẻ đang mở
+                    </Typography.Text>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#191919', lineHeight: 1.2, margin: '6px 0 4px' }}>
+                      {dashboard.summary.openTasks}
+                    </div>
+                    <Typography.Text style={{ fontSize: 11.5, color: '#9b9a97' }}>
+                      Đang triển khai & chờ xử lý
+                    </Typography.Text>
+                  </div>
+
+                  <div
+                    className="tn-metric-cell"
                     style={{
-                      backgroundColor: '#4f46e5',
-                      borderColor: '#4f46e5',
-                      borderRadius: 8,
-                      fontWeight: 600,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      padding: '12px 14px',
+                      backgroundColor: dashboard.summary.overdueTasks > 0 ? '#fdf2f2' : '#ffffff',
+                      borderColor: dashboard.summary.overdueTasks > 0 ? '#f5c6c2' : 'rgba(0, 0, 0, 0.09)',
                     }}
-                    onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
                   >
-                    Xem Bảng Kanban
-                  </Button>
-                </Space>
-              </Flex>
-            </div>
+                    <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
+                      Thẻ quá hạn
+                    </Typography.Text>
+                    <div
+                      style={{
+                        fontSize: 24,
+                        fontWeight: 700,
+                        color: dashboard.summary.overdueTasks > 0 ? '#c9372c' : '#191919',
+                        lineHeight: 1.2,
+                        margin: '6px 0 4px',
+                      }}
+                    >
+                      {dashboard.summary.overdueTasks}
+                    </div>
+                    <Typography.Text style={{ fontSize: 11.5, color: dashboard.summary.overdueTasks > 0 ? '#c9372c' : '#9b9a97' }}>
+                      {dashboard.summary.overdueTasks > 0 ? 'Cần ưu tiên xử lý ngay' : 'Không có thẻ trễ hạn'}
+                    </Typography.Text>
+                  </div>
 
-            {/* Quick Summary KPI Cards & Project Health (Bento Row) */}
-            <Row gutter={[16, 16]} align="top">
-              <Col xs={24} xl={17}>
-                <Row gutter={[12, 12]}>
-                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
-                    <Card
-                      size="small"
-                      style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #4f46e5',
-                      }}
-                      styles={{ body: { padding: '14px 16px' } }}
-                    >
-                      <Statistic
-                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Tổng số thẻ</span>}
-                        value={dashboard.summary.totalTasks}
-                        prefix={<ProjectOutlined style={{ color: '#4f46e5' }} />}
-                        styles={{ content: { color: '#0f172a', fontWeight: 700, fontSize: 22 } }}
-                      />
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                        Trên {dashboard.boards.length} bảng công việc
-                      </Typography.Text>
-                    </Card>
-                  </Col>
-                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
-                    <Card
-                      size="small"
-                      style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #10b981',
-                      }}
-                      styles={{ body: { padding: '14px 16px' } }}
-                    >
-                      <Statistic
-                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đã hoàn thành</span>}
-                        value={dashboard.summary.doneTasks}
-                        prefix={<CheckCircleOutlined style={{ color: '#10b981' }} />}
-                        styles={{ content: { color: '#10b981', fontWeight: 700, fontSize: 22 } }}
-                      />
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                        {dashboard.summary.totalTasks > 0
-                          ? `${Math.round((dashboard.summary.doneTasks / dashboard.summary.totalTasks) * 100)}% tổng số thẻ`
-                          : 'Chưa có thẻ hoàn thành'}
-                      </Typography.Text>
-                    </Card>
-                  </Col>
-                  <Col xs={12} sm={8} md={8} lg={8} xl={8}>
-                    <Card
-                      size="small"
-                      style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #3b82f6',
-                      }}
-                      styles={{ body: { padding: '14px 16px' } }}
-                    >
-                      <Statistic
-                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ đang mở</span>}
-                        value={dashboard.summary.openTasks}
-                        prefix={<ClockCircleOutlined style={{ color: '#3b82f6' }} />}
-                        styles={{ content: { color: '#3b82f6', fontWeight: 700, fontSize: 22 } }}
-                      />
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                        Đang triển khai & chờ xử lý
-                      </Typography.Text>
-                    </Card>
-                  </Col>
-                  <Col xs={12} sm={12} md={12} lg={12} xl={12}>
-                    <Card
-                      size="small"
-                      style={{
-                        borderRadius: 12,
-                        border: dashboard.summary.overdueTasks > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0',
-                        borderTop: '3px solid #ef4444',
-                        backgroundColor: dashboard.summary.overdueTasks > 0 ? '#fffafa' : '#ffffff',
-                      }}
-                      styles={{ body: { padding: '14px 16px' } }}
-                    >
-                      <Statistic
-                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ quá hạn</span>}
-                        value={dashboard.summary.overdueTasks}
-                        prefix={<ExclamationCircleOutlined style={{ color: '#ef4444' }} />}
-                        styles={{
-                          content: {
-                            color: dashboard.summary.overdueTasks > 0 ? '#ef4444' : '#0f172a',
-                            fontWeight: 700,
-                            fontSize: 22,
-                          },
-                        }}
-                      />
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                        {dashboard.summary.overdueTasks > 0 ? 'Cần ưu tiên xử lý ngay' : 'Không có thẻ trễ hạn'}
-                      </Typography.Text>
-                    </Card>
-                  </Col>
-                  <Col xs={24} sm={12} md={12} lg={12} xl={12}>
-                    <Card
-                      size="small"
-                      style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #7c3aed',
-                      }}
-                      styles={{ body: { padding: '14px 16px' } }}
-                    >
-                      <Statistic
-                        title={<span style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Thẻ mở của tôi</span>}
-                        value={dashboard.summary.myOpenTasks}
-                        prefix={<UserOutlined style={{ color: '#7c3aed' }} />}
-                        styles={{ content: { color: '#7c3aed', fontWeight: 700, fontSize: 22 } }}
-                      />
-                      <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
-                        Đang được giao cho bạn
-                      </Typography.Text>
-                    </Card>
-                  </Col>
-                </Row>
+                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                    <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
+                      Thẻ mở của tôi
+                    </Typography.Text>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#0075de', lineHeight: 1.2, margin: '6px 0 4px' }}>
+                      {dashboard.summary.myOpenTasks}
+                    </div>
+                    <Typography.Text style={{ fontSize: 11.5, color: '#9b9a97' }}>
+                      Đang được giao cho bạn
+                    </Typography.Text>
+                  </div>
+                </div>
               </Col>
               <Col xs={24} xl={7}>
                 <ProjectHealthGauge health={dashboard.health} />

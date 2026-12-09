@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from '../DashboardPage'
 import { workspaceApi } from '../../../workspace/services/workspaceApi'
+import { notificationApi } from '../../../ai/services/notificationApi'
 import { useAuth } from '../../hooks/useAuth'
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -17,6 +18,14 @@ vi.mock('../../../workspace/services/workspaceApi', () => ({
   },
 }))
 
+vi.mock('../../../ai/services/notificationApi', () => ({
+  notificationApi: {
+    listNotifications: vi.fn(),
+    markNotificationRead: vi.fn(),
+    markAllNotificationsRead: vi.fn(),
+  },
+}))
+
 vi.mock('../../../../shared/components/AppHeader', () => ({
   AppHeader: () => <header data-testid="app-header" />,
 }))
@@ -24,6 +33,10 @@ vi.mock('../../../../shared/components/AppHeader', () => ({
 describe('DashboardPage (Root entry /)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(notificationApi.listNotifications).mockResolvedValue({
+      unreadCount: 0,
+      items: [],
+    })
     vi.mocked(useAuth).mockReturnValue({
       user: {
         id: 'u-1',
@@ -141,5 +154,49 @@ describe('DashboardPage (Root entry /)', () => {
     })
     // Modal must stay open for correction (the title remains on screen).
     expect(screen.getByText('Tạo không gian làm việc mới')).toBeInTheDocument()
+  })
+
+  it('renders quick actions, recent unread notifications, and getting started guide', async () => {
+    vi.mocked(workspaceApi.list).mockResolvedValueOnce([
+      {
+        id: 'ws-101',
+        name: 'Dự Án Alpha',
+        description: 'Mô tả dự án alpha',
+        role: 'Admin',
+        ownerId: 'u-1',
+        isOwner: true,
+        createdAt: '2026-09-01T00:00:00Z',
+      },
+    ])
+    vi.mocked(notificationApi.listNotifications).mockResolvedValueOnce({
+      unreadCount: 2,
+      items: [
+        {
+          id: 'n-1',
+          workspaceId: 'ws-101',
+          type: 'OverdueTask',
+          title: 'Thẻ TN-5 sắp quá hạn',
+          message: 'Cần rà soát',
+          payload: null,
+          isRead: false,
+          createdAt: '2026-09-15T10:00:00Z',
+          readAt: null,
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByTestId('home-quick-actions')).toBeInTheDocument()
+    expect(screen.getByText('Tìm thẻ nhanh')).toBeInTheDocument()
+    expect(screen.getByTestId('home-recent-notifications')).toBeInTheDocument()
+    expect(await screen.findByText('Thẻ TN-5 sắp quá hạn')).toBeInTheDocument()
+    expect(screen.getByText('2 chưa đọc')).toBeInTheDocument()
+    expect(screen.getByTestId('home-getting-started')).toBeInTheDocument()
+    expect(screen.getByText('Tạo bảng tự động bằng AI')).toBeInTheDocument()
   })
 })

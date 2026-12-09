@@ -290,76 +290,60 @@ export const WorkspaceMembersPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      {/* Subheader Toolbar */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 24px',
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Flex align="center" gap={12}>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
-          />
-          <Typography.Title level={4} style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>
-            <TeamOutlined style={{ marginRight: 8, color: '#4f46e5' }} />
-            Quản lý thành viên
-          </Typography.Title>
-          <Tag
-            style={{
-              margin: 0,
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#7c3aed',
-              backgroundColor: '#f5f3ff',
-              borderColor: '#ddd6fe',
-            }}
-          >
-            Human + AI Workforce
-          </Tag>
-        </Flex>
-
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading} style={{ borderRadius: 8 }}>
-            Làm mới
-          </Button>
-
-          {isManagerOrAdmin && (
-            <>
+      <Content className="tn-page-container">
+        <Flex vertical gap={20}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <Flex align="center" gap={10}>
               <Button
-                icon={<MailOutlined />}
-                onClick={() => setQuickEmailModalOpen(true)}
-                data-testid="quick-email-btn"
-                style={{ borderRadius: 8 }}
-              >
-                Gửi email nhanh
-              </Button>
-              <Button
-                type="primary"
-                icon={<UserAddOutlined />}
-                onClick={() => setInviteModalOpen(true)}
-                data-testid="invite-member-btn"
-                style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8, fontWeight: 600 }}
-              >
-                Mời thành viên
-              </Button>
-            </>
-          )}
-        </Space>
-      </div>
+                type="text"
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
+                onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
+              />
+              <div>
+                <Typography.Title
+                  level={3}
+                  style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}
+                >
+                  <TeamOutlined style={{ marginRight: 8, color: '#615d59' }} />
+                  Quản lý thành viên
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Thành viên, lời mời tham gia và đội ngũ AI Agent trong workspace
+                </Typography.Text>
+              </div>
+            </Flex>
 
-      <Content style={{ padding: '24px 32px', maxWidth: 1180, margin: '0 auto', width: '100%' }}>
+            <Space wrap>
+              <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading} style={{ borderRadius: 6 }}>
+                Làm mới
+              </Button>
+
+              {isManagerOrAdmin && (
+                <>
+                  <Button
+                    icon={<MailOutlined />}
+                    onClick={() => setQuickEmailModalOpen(true)}
+                    data-testid="quick-email-btn"
+                    style={{ borderRadius: 6 }}
+                  >
+                    Gửi email nhanh
+                  </Button>
+                  <Button
+                    type="primary"
+                    icon={<UserAddOutlined />}
+                    onClick={() => setInviteModalOpen(true)}
+                    data-testid="invite-member-btn"
+                    style={{ backgroundColor: '#0075de', borderColor: '#0075de', borderRadius: 6, fontWeight: 600 }}
+                  >
+                    Mời thành viên
+                  </Button>
+                </>
+              )}
+            </Space>
+          </Flex>
         {error && (
           <Alert
             type="error"
@@ -375,41 +359,40 @@ export const WorkspaceMembersPage: React.FC = () => {
         <Card
           size="small"
           style={{
-            marginBottom: 16,
-            borderRadius: 12,
-            border: '1px solid #ddd6fe',
-            background: 'linear-gradient(135deg, #faf5ff 0%, #f5f3ff 55%, #ffffff 100%)',
+            borderRadius: 10,
+            border: '1px solid rgba(0, 0, 0, 0.09)',
+            background: '#f6f5f4',
           }}
-          styles={{ body: { padding: '14px 18px' } }}
+          styles={{ body: { padding: '14px 16px' } }}
         >
           <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 12 }}>
             <Flex align="center" gap={8}>
               <div
                 style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 7,
-                  background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                  width: 24,
+                  height: 24,
+                  borderRadius: 6,
+                  background: '#191919',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#ffffff',
                 }}
               >
-                <RobotOutlined style={{ fontSize: 13 }} />
+                <RobotOutlined style={{ fontSize: 12 }} />
               </div>
-              <Typography.Text strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+              <Typography.Text strong style={{ fontSize: 13.5, color: '#191919' }}>
                 Autonomous AI Agent Personas
               </Typography.Text>
               <Tag
                 style={{
                   margin: 0,
-                  borderRadius: 999,
+                  borderRadius: 9999,
                   fontSize: 10.5,
-                  fontWeight: 600,
-                  color: '#6d28d9',
-                  backgroundColor: '#ede9fe',
-                  borderColor: '#ddd6fe',
+                  fontWeight: 500,
+                  color: '#615d59',
+                  backgroundColor: '#ffffff',
+                  borderColor: 'rgba(0, 0, 0, 0.09)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -513,9 +496,10 @@ export const WorkspaceMembersPage: React.FC = () => {
           </Row>
         </Card>
 
-        <Card style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}>
+        <Card style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}>
           <Tabs defaultActiveKey="members" items={tabItems} />
         </Card>
+        </Flex>
       </Content>
 
       <InviteMemberModal

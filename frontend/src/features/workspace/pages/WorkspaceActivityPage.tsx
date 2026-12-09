@@ -92,76 +92,58 @@ export const WorkspaceActivityPage: React.FC = () => {
   const boardNameMap = new Map(boards.map((b) => [b.id, b.name]))
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 24px',
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Flex align="center" gap={12}>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            aria-label="Quay lại"
-            data-testid="back-to-boards-btn"
-            onClick={() => {
-              if (workspaceId) {
-                navigate(`/workspaces/${workspaceId}/boards`)
-              } else {
-                navigate(-1)
-              }
-            }}
-          />
-          <Typography.Title level={4} style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>
-            <HistoryOutlined style={{ marginRight: 8, color: '#4f46e5' }} />
-            Lịch sử hoạt động workspace
-          </Typography.Title>
-          <span
+      <Content className="tn-page-container" style={{ maxWidth: 920 }}>
+        <Flex vertical gap={20}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <Flex align="center" gap={10}>
+              <Button
+                type="text"
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
+                aria-label="Quay lại"
+                data-testid="back-to-boards-btn"
+                onClick={() => {
+                  if (workspaceId) {
+                    navigate(`/workspaces/${workspaceId}/boards`)
+                  } else {
+                    navigate(-1)
+                  }
+                }}
+              />
+              <div>
+                <Typography.Title level={3} style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}>
+                  <HistoryOutlined style={{ marginRight: 8, color: '#615d59' }} />
+                  Lịch sử hoạt động workspace
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Theo dõi các thay đổi theo thời gian trên toàn không gian làm việc
+                </Typography.Text>
+              </div>
+            </Flex>
+
+            <Space>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={reload}
+                loading={activityLoading && items.length === 0}
+                style={{ borderRadius: 6 }}
+              >
+                Làm mới
+              </Button>
+            </Space>
+          </Flex>
+
+          {/* Filters Card */}
+          <Card
+            size="small"
             style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#059669',
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              borderRadius: 999,
-              padding: '2px 9px',
+              borderRadius: 10,
+              border: '1px solid rgba(0, 0, 0, 0.09)',
+              backgroundColor: '#f6f5f4',
             }}
           >
-            Audit Trail
-          </span>
-        </Flex>
-
-        <Space>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={reload}
-            loading={activityLoading && items.length === 0}
-            style={{ borderRadius: 8 }}
-          >
-            Làm mới
-          </Button>
-        </Space>
-      </div>
-
-      <Content style={{ padding: '24px 32px', maxWidth: 900, margin: '0 auto', width: '100%' }}>
-        {/* Filters Card */}
-        <Card
-          size="small"
-          style={{
-            borderRadius: 12,
-            border: '1px solid #e2e8f0',
-            marginBottom: 20,
-            backgroundColor: '#ffffff',
-          }}
-        >
           <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
             <Space size={12} wrap>
               <Typography.Text type="secondary">
@@ -211,8 +193,8 @@ export const WorkspaceActivityPage: React.FC = () => {
         ) : (
           <Card
             style={{
-              borderRadius: 12,
-              border: '1px solid #e2e8f0',
+              borderRadius: 10,
+              border: '1px solid rgba(0, 0, 0, 0.09)',
               backgroundColor: '#ffffff',
             }}
             styles={{ body: { padding: '20px 24px' } }}
@@ -231,7 +213,7 @@ export const WorkspaceActivityPage: React.FC = () => {
                 <Button
                   onClick={loadMore}
                   loading={loadingMore}
-                  style={{ borderRadius: 8 }}
+                  style={{ borderRadius: 6 }}
                   data-testid="load-more-activity-btn"
                 >
                   Tải thêm hoạt động
@@ -240,6 +222,7 @@ export const WorkspaceActivityPage: React.FC = () => {
             )}
           </Card>
         )}
+        </Flex>
       </Content>
     </Layout>
   )

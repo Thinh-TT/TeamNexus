@@ -94,12 +94,12 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
             style={{
               padding: '24px 16px',
               textAlign: 'center',
-              backgroundColor: '#f8fafc',
+              backgroundColor: '#f6f5f4',
               borderRadius: 8,
               border: '1px dashed #cbd5e1',
             }}
           >
-            <RobotOutlined style={{ fontSize: 28, color: '#6366f1', marginBottom: 8 }} />
+            <RobotOutlined style={{ fontSize: 28, color: '#0075de', marginBottom: 8 }} />
             <div style={{ fontWeight: 600, color: '#334155', marginBottom: 4 }}>
               Hỏi AI về nhiệm vụ này
             </div>
@@ -140,15 +140,15 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
                 size={28}
                 icon={isUser ? <UserOutlined /> : <RobotOutlined />}
                 style={{
-                  backgroundColor: isUser ? '#3b82f6' : '#7c3aed',
+                  backgroundColor: isUser ? '#3b82f6' : '#0075de',
                   flexShrink: 0,
                 }}
               />
               <div
                 style={{
                   maxWidth: '85%',
-                  backgroundColor: isUser ? '#eff6ff' : '#f8fafc',
-                  border: `1px solid ${isUser ? '#bfdbfe' : '#e2e8f0'}`,
+                  backgroundColor: isUser ? '#eff6ff' : '#f6f5f4',
+                  border: `1px solid ${isUser ? '#bfdbfe' : 'rgba(0,0,0,0.09)'}`,
                   borderRadius: 8,
                   padding: '8px 12px',
                 }}
@@ -200,14 +200,14 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
             <Avatar
               size={28}
               icon={<RobotOutlined />}
-              style={{ backgroundColor: '#7c3aed', flexShrink: 0 }}
+              style={{ backgroundColor: '#0075de', flexShrink: 0 }}
             />
             <div
               aria-live="polite"
               style={{
                 maxWidth: '85%',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #c7d2fe',
+                backgroundColor: '#f6f5f4',
+                border: '1px solid #cde4fc',
                 borderRadius: 8,
                 padding: '8px 12px',
               }}
@@ -223,7 +223,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
               >
                 {streamingAnswer}
                 {isStreaming && (
-                  <LoadingOutlined style={{ marginLeft: 6, color: '#6366f1' }} spin />
+                  <LoadingOutlined style={{ marginLeft: 6, color: '#0075de' }} spin />
                 )}
               </div>
 
@@ -301,7 +301,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
               onClick={handleSend}
               loading={isStreaming}
               disabled={!inputContent.trim()}
-              style={{ backgroundColor: '#6366f1', borderRadius: 6 }}
+              style={{ backgroundColor: '#0075de', borderRadius: 6 }}
             >
               Gửi
             </Button>

@@ -1,7 +1,9 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LandingPage } from '../LandingPage'
+import { PromoVideoModal } from '../../components/PromoVideoModal'
+import { HERO_PROMO_VIDEO } from '../../data/promoVideos'
 import { useAuth } from '../../../auth/hooks/useAuth'
 
 const mockNavigate = vi.fn()
@@ -17,7 +19,7 @@ vi.mock('../../../auth/hooks/useAuth', () => ({
   useAuth: vi.fn(),
 }))
 
-describe('LandingPage (Luminous Enterprise v4.2)', () => {
+describe('LandingPage (Notion Editorial + Video)', () => {
   const mockLoginWithProvider = vi.fn()
 
   beforeEach(() => {
@@ -32,29 +34,16 @@ describe('LandingPage (Luminous Enterprise v4.2)', () => {
     })
   })
 
-  it('renders branding, title, v4.2 badge, and live proof metrics', () => {
+  it('renders brand header, editorial headline, and hero promo video card', () => {
     render(<LandingPage />)
 
-    // Brand and logo
     expect(screen.getAllByText('TeamNexus').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/v4\.2 • Hybrid AI/i)).toBeInTheDocument()
-
-    // Main headline
-    expect(
-      screen.getAllByText(/Điều phối Không gian Làm việc Thông minh với/i).length
-    ).toBeGreaterThanOrEqual(1)
-    expect(
-      screen.getAllByText(/Hybrid AI & Lớp Giải trình Minh bạch/i).length
-    ).toBeGreaterThanOrEqual(1)
-
-    // Proof strip metrics
-    expect(screen.getAllByText(/< 300ms/i).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/912 BE \| 738 FE/i).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/14 Migrations/i).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/ASP\.NET Core SignalR/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/Quản lý công việc rõ ràng\./i)).toBeInTheDocument()
+    expect(screen.getByText(/AI đồng hành, bạn làm chủ\./i)).toBeInTheDocument()
+    expect(screen.getByTestId('promo-video-card-overview-tour')).toBeInTheDocument()
   })
 
-  it('triggers loginWithProvider when clicking GitHub and Google OAuth CTA buttons', () => {
+  it('triggers loginWithProvider when clicking GitHub and Google CTA buttons', () => {
     render(<LandingPage />)
 
     const githubBtns = screen.getAllByRole('button', { name: /GitHub/i })
@@ -76,127 +65,100 @@ describe('LandingPage (Luminous Enterprise v4.2)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/login')
   })
 
-  it('allows switching between the 4 Interactive Command Center tabs', () => {
+  it('opens PromoVideoModal when clicking Hero promo video card', () => {
     render(<LandingPage />)
 
-    // Default tab is Jev Triage
-    expect(screen.getByText(/Kịch bản Nhiệm vụ Đầu vào \(Input Task\)/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('promo-video-card-overview-tour'))
 
-    // Switch to Kanban & AI Agent tab
-    const kanbanTab = screen.getByRole('button', { name: /Kanban & AI Agent/i })
-    fireEvent.click(kanbanTab)
-    expect(screen.getByText(/⚡ IN PROGRESS \(AI AGENT ACTIVE\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/@tech_lead Agent/i)).toBeInTheDocument()
-
-    // Switch to Accountability Layer tab
-    const accountabilityTab = screen.getByRole('button', { name: /Accountability Layer/i })
-    fireEvent.click(accountabilityTab)
-    expect(screen.getByText(/Bản Ghi Đề Xuất AI \(AiActionLog #8492\)/i)).toBeInTheDocument()
-
-    // Switch to Health tab
-    const healthTab = screen.getByRole('button', { name: /Health & Auto-Healing/i })
-    fireEvent.click(healthTab)
-    expect(screen.getByText(/Project Health Score/i)).toBeInTheDocument()
-    expect(screen.getByText(/92/i)).toBeInTheDocument()
-    expect(screen.getByText(/Quá hạn \(Trọng số 40\)/i)).toBeInTheDocument()
+    expect(screen.getByTestId('promo-video-modal')).toBeInTheDocument()
+    expect(screen.getByText(/Toàn cảnh TeamNexus/i)).toBeInTheDocument()
+    expect(screen.getByText(/Khung phát video đã sẵn sàng/i)).toBeInTheDocument()
   })
 
-  it('allows toggling Jev confidence levels and renders corresponding decision strategies', () => {
+  it('closes PromoVideoModal when clicking close button', async () => {
     render(<LandingPage />)
 
-    // Ensure we are on Jev triage tab
-    const triageTab = screen.getByRole('button', { name: /Jev <300ms Triage/i })
-    fireEvent.click(triageTab)
+    fireEvent.click(screen.getByTestId('promo-video-card-overview-tour'))
+    expect(screen.getByTestId('promo-video-modal')).toBeInTheDocument()
 
-    // Default: High confidence -> DirectAssign
-    expect(screen.getByText(/Strategy: DirectAssign/i)).toBeInTheDocument()
-    expect(screen.getByText(/Lê Hoàng Anh \(Tech Lead\)/i)).toBeInTheDocument()
-
-    // Click Medium confidence
-    const medBtn = screen.getByRole('button', { name: /Trung bình \(68%\)/i })
-    fireEvent.click(medBtn)
-    expect(screen.getByText(/Strategy: OfferChoices/i)).toBeInTheDocument()
-    expect(screen.getByText(/Nguyễn Minh Trí \(Senior Fullstack\)/i)).toBeInTheDocument()
-
-    // Click Low confidence
-    const lowBtn = screen.getByRole('button', { name: /Thấp \(38% < 0\.50\)/i })
-    fireEvent.click(lowBtn)
-    expect(screen.getByText(/Strategy: ManualRequired/i)).toBeInTheDocument()
-    expect(screen.getByText(/Độ tự tin dưới ngưỡng an toàn/i)).toBeInTheDocument()
+    const closeBtn = screen.getByRole('button', { name: /Close/i })
+    fireEvent.click(closeBtn)
+    await waitFor(() => {
+      expect(screen.queryByTestId('promo-video-modal')).not.toBeInTheDocument()
+    })
   })
 
-  it('allows executing the Accountability workflow (Approve -> Undo -> Reset)', () => {
+  it('renders all 4 alternating feature story chapters in plain Vietnamese', () => {
     render(<LandingPage />)
 
-    // Switch to Accountability Layer tab
-    const accountabilityTab = screen.getByRole('button', { name: /Accountability Layer/i })
-    fireEvent.click(accountabilityTab)
-
-    // 1. Initial status: Pending
-    expect(screen.getByText(/Pending Approval \(Chờ duyệt\)/i)).toBeInTheDocument()
-
-    // 2. Click Approve & Apply
-    const approveBtn = screen.getByRole('button', { name: /Phê duyệt & Áp dụng/i })
-    fireEvent.click(approveBtn)
-    expect(screen.getByText(/Approved & Applied \(Đã áp dụng\)/i)).toBeInTheDocument()
-
-    // 3. Click Undo
-    const undoBtn = screen.getByRole('button', { name: /Hoàn tác \(Undo 1 chạm/i })
-    fireEvent.click(undoBtn)
-    expect(screen.getByText(/Undone & Restored \(Đã khôi phục\)/i)).toBeInTheDocument()
-
-    // 4. Click Reset Demo
-    const resetBtn = screen.getByRole('button', { name: /Thử lại kịch bản \(Reset Demo\)/i })
-    fireEvent.click(resetBtn)
-    expect(screen.getByText(/Pending Approval \(Chờ duyệt\)/i)).toBeInTheDocument()
+    expect(screen.getAllByText('Bảng Kanban thời gian thực & Chế độ xem Lịch').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Trợ lý AI lập kế hoạch & phân loại tự động').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Kiểm duyệt minh bạch & Hoàn tác 1 chạm').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Kho tri thức nhóm & Kết nối GitHub, Slack, Discord').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('renders Hybrid AI Dual-Card Bento section (System 1 Jev vs System 2 DeepSeek)', () => {
+  it('opens feature-specific video modal when clicking a feature video card', () => {
     render(<LandingPage />)
 
-    expect(screen.getByText(/System 1: TypeSafe Jev 1\.13/i)).toBeInTheDocument()
-    expect(screen.getByText(/Endpoint riêng \/api\/alpha\/decisions/i)).toBeInTheDocument()
-    expect(screen.getByText(/Chống rò rỉ GUID 100%/i)).toBeInTheDocument()
+    const cards = screen.getAllByTestId('promo-video-card-kanban-realtime')
+    fireEvent.click(cards[0])
 
-    expect(screen.getByText(/System 2: DeepSeek Chat/i)).toBeInTheDocument()
-    expect(screen.getByText(/Server-Sent Events \(SSE\) Streaming/i)).toBeInTheDocument()
-    expect(screen.getByText(/Bộ lọc kép chống rò rỉ định danh/i)).toBeInTheDocument()
+    expect(screen.getByTestId('promo-video-modal')).toBeInTheDocument()
+    expect(screen.getByText(/01 · Kanban & Lịch biểu · 00:45/i)).toBeInTheDocument()
   })
 
-  it('renders Multi-Agent Personas and pgvector Knowledge Base section', () => {
+  it('filters the Promo Video Library via category Segmented control', () => {
     render(<LandingPage />)
 
-    expect(screen.getByText('@general')).toBeInTheDocument()
-    expect(screen.getByText('@scrum_master')).toBeInTheDocument()
-    expect(screen.getByText('@tech_lead')).toBeInTheDocument()
-    expect(screen.getByText('@qa_security')).toBeInTheDocument()
+    const filterGroup = screen.getByTestId('landing-video-filter')
+    expect(filterGroup).toBeInTheDocument()
 
-    expect(screen.getByText(/Kho Tri Thức Ngữ Nghĩa \(pgvector HNSW RAG\)/i)).toBeInTheDocument()
-    expect(screen.getAllByText(/QuestPDF/i).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/ClosedXML/i).length).toBeGreaterThanOrEqual(1)
+    // Filter to Tích hợp -> only 1 video card in gallery (+1 in feature chapters = 2)
+    fireEvent.click(screen.getByText('Tích hợp'))
+    expect(screen.getAllByTestId('promo-video-card-knowledge-integrations').length).toBe(2)
+    expect(screen.getAllByTestId('promo-video-card-kanban-realtime').length).toBe(1)
+
+    // Back to Tất cả -> 2 cards for kanban-realtime (1 chapter + 1 gallery)
+    fireEvent.click(screen.getByText('Tất cả'))
+    expect(screen.getAllByTestId('promo-video-card-kanban-realtime').length).toBe(2)
   })
 
-  it('renders Modular Monolith architecture and Ecosystem extension roadmap', () => {
-    render(<LandingPage />)
+  it('renders native video element in PromoVideoModal when videoUrl is set', () => {
+    render(
+      <PromoVideoModal
+        video={{ ...HERO_PROMO_VIDEO, videoUrl: '/videos/demo.mp4' }}
+        onClose={vi.fn()}
+      />
+    )
 
-    expect(screen.getByText(/Cấu Trúc Giải Pháp Thực Tế \(\.NET 10\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/TeamNexus\.Persistence/i)).toBeInTheDocument()
-    expect(screen.getByText(/Modules\.Board/i)).toBeInTheDocument()
-    expect(screen.getByText(/Modules\.Ai/i)).toBeInTheDocument()
-
-    // Extension Roadmap
-    expect(screen.getByText(/Hệ Sinh Thái Mở \(Webhooks\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/Ứng Dụng Di Động Đa Nền Tảng \(Flutter\)/i)).toBeInTheDocument()
+    const videoEl = screen.getByTestId('promo-video-element') as HTMLVideoElement
+    expect(videoEl).toBeInTheDocument()
+    expect(videoEl.getAttribute('src')).toBe('/videos/demo.mp4')
   })
 
-  it('renders bottom conversion card and footer navigation links', () => {
+  it('renders iframe in PromoVideoModal when safe youtubeEmbedUrl is set', () => {
+    render(
+      <PromoVideoModal
+        video={{ ...HERO_PROMO_VIDEO, youtubeEmbedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' }}
+        onClose={vi.fn()}
+      />
+    )
+
+    const iframeEl = screen.getByTestId('promo-video-iframe') as HTMLIFrameElement
+    expect(iframeEl).toBeInTheDocument()
+    expect(iframeEl.getAttribute('src')).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ')
+  })
+
+  it('renders 3-step getting started section, bottom CTA, and footer copyright', () => {
     render(<LandingPage />)
 
+    expect(screen.getByText('Bắt đầu cùng đội ngũ trong 2 phút')).toBeInTheDocument()
+    expect(screen.getByText('BƯỚC 01')).toBeInTheDocument()
+    expect(screen.getByText('BƯỚC 02')).toBeInTheDocument()
+    expect(screen.getByText('BƯỚC 03')).toBeInTheDocument()
     expect(
-      screen.getByText(/Sẵn Sàng Nâng Tầm Năng Suất Đội Ngũ Cùng TeamNexus\?/i)
+      screen.getByText(/Sẵn sàng sắp xếp công việc gọn gàng hơn cùng TeamNexus\?/i)
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/© 2026 TeamNexus\. All rights reserved\./i)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/© 2026 TeamNexus\. All rights reserved\./i)).toBeInTheDocument()
   })
 })

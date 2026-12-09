@@ -57,7 +57,7 @@ export const BurndownChart: React.FC<BurndownChartProps> = ({ series, loading = 
     return (
       <Card
         title="Biểu đồ tiến độ (Burndown)"
-        style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+        style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
         data-testid="burndown-chart"
       >
         <Empty
@@ -71,11 +71,11 @@ export const BurndownChart: React.FC<BurndownChartProps> = ({ series, loading = 
   return (
     <Card
       title="Biểu đồ tiến độ (Burndown)"
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+      style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
       data-testid="burndown-chart"
       extra={
         <Flex gap={12} align="center">
-          <LegendDot color="#6366f1" label="Hoàn thành" />
+          <LegendDot color="#0075de" label="Hoàn thành" />
           <LegendDot color="#cbd5e1" label="Còn mở" />
           <LegendDot color="#a5b4fc" label="Lý tưởng" dashed />
         </Flex>
@@ -147,7 +147,7 @@ export const BurndownChart: React.FC<BurndownChartProps> = ({ series, loading = 
                     style={{
                       width: '38%',
                       height: `${completionHeight}%`,
-                      backgroundColor: '#6366f1',
+                      backgroundColor: '#0075de',
                       borderRadius: '3px 3px 0 0',
                     }}
                     data-testid={`burndown-completions-${bucket.key}`}

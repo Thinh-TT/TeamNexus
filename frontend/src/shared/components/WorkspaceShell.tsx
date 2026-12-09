@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react'
 import {
   AppstoreOutlined,
   BarChartOutlined,
-  CustomerServiceOutlined,
   DashboardOutlined,
   DatabaseOutlined,
   HistoryOutlined,
+  HomeOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   ProjectOutlined,
@@ -13,11 +13,9 @@ import {
   SettingOutlined,
   SwapOutlined,
   TeamOutlined,
-  ThunderboltFilled,
 } from '@ant-design/icons'
-import { Avatar, Button, Flex, Tag, Tooltip, Typography } from 'antd'
+import { Button, Flex, Tooltip, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useAuthStore } from '../../features/auth/store/useAuthStore'
 import { workspaceApi } from '../../features/workspace/services/workspaceApi'
 import { WorkspaceContext } from '../context/WorkspaceContext'
 import { NexusLogo } from './NexusLogo'
@@ -27,8 +25,6 @@ interface NavItem {
   label: string
   pathSuffix: string
   icon: React.ReactNode
-  badge?: string
-  badgeColor?: string
   shortcut?: string
 }
 
@@ -57,16 +53,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Kho tri thức',
     pathSuffix: '/knowledge',
     icon: <DatabaseOutlined />,
-    badge: 'RAG',
-    badgeColor: '#7c3aed',
   },
   {
     key: 'members',
     label: 'Thành viên',
     pathSuffix: '/members',
     icon: <TeamOutlined />,
-    badge: 'AI',
-    badgeColor: '#4f46e5',
   },
   {
     key: 'reports',
@@ -92,7 +84,6 @@ export const WorkspaceShell: React.FC = () => {
   const { workspaceId } = useParams<{ workspaceId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user } = useAuthStore()
   const [collapsed, setCollapsed] = useState(false)
   const [loadedWorkspace, setLoadedWorkspace] = useState<{ id?: string; name: string | null }>({
     id: undefined,
@@ -149,64 +140,65 @@ export const WorkspaceShell: React.FC = () => {
         display: 'flex',
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: 'var(--tn-bg-canvas, #f8fafc)',
+        backgroundColor: 'var(--tn-bg-canvas, #ffffff)',
       }}
       data-testid="workspace-shell"
     >
-      {/* Left Navigation Sidebar — Luminous Enterprise Workspace */}
+      {/* Left Navigation Sidebar — Notion Calm Workspace */}
       <aside
         aria-label="Điều hướng Không gian làm việc"
         data-testid="workspace-sidebar"
         style={{
-          width: collapsed ? 68 : 244,
-          minWidth: collapsed ? 68 : 244,
+          width: collapsed ? 60 : 232,
+          minWidth: collapsed ? 60 : 232,
           height: '100vh',
           position: 'sticky',
           top: 0,
-          backgroundColor: '#ffffff',
-          borderRight: '1px solid #e2e8f0',
+          backgroundColor: '#f7f6f3',
+          borderRight: '1px solid rgba(0, 0, 0, 0.08)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          transition: 'width 0.18s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'width 0.16s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.16s cubic-bezier(0.4, 0, 0.2, 1)',
           zIndex: 30,
           userSelect: 'none',
         }}
       >
-        {/* Top Section: Brand + Active Workspace Pill + Navigation Menu */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: collapsed ? '14px 10px' : '14px 14px' }}>
+        {/* Top Section: Brand + Compact Workspace Switcher + Navigation Menu */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            padding: collapsed ? '12px 8px' : '12px 10px',
+          }}
+        >
           {/* Brand Row */}
-          <Flex align="center" justify={collapsed ? 'center' : 'space-between'} gap={8}>
+          <Flex
+            align="center"
+            justify={collapsed ? 'center' : 'space-between'}
+            gap={6}
+            style={{ padding: collapsed ? '2px 0' : '2px 4px' }}
+          >
             <Flex
               align="center"
-              gap={10}
+              gap={8}
               style={{ cursor: 'pointer', overflow: 'hidden' }}
               onClick={() => navigate('/')}
             >
-              <NexusLogo size={30} />
+              <NexusLogo size={24} />
               {!collapsed && (
-                <div style={{ lineHeight: 1.15 }}>
-                  <Typography.Text
-                    strong
-                    style={{
-                      fontSize: 15.5,
-                      color: '#0f172a',
-                      letterSpacing: '-0.02em',
-                      display: 'block',
-                    }}
-                  >
-                    TeamNexus
-                  </Typography.Text>
-                  <Typography.Text
-                    style={{
-                      fontSize: 10.5,
-                      color: '#64748b',
-                      fontFamily: 'var(--tn-font-mono)',
-                    }}
-                  >
-                    Workspace OS v4.2
-                  </Typography.Text>
-                </div>
+                <Typography.Text
+                  strong
+                  style={{
+                    fontSize: 14.5,
+                    color: '#191919',
+                    letterSpacing: '-0.02em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  TeamNexus
+                </Typography.Text>
               )}
             </Flex>
 
@@ -215,7 +207,7 @@ export const WorkspaceShell: React.FC = () => {
                 <Button
                   type="text"
                   size="small"
-                  icon={<MenuFoldOutlined style={{ color: '#64748b' }} />}
+                  icon={<MenuFoldOutlined style={{ color: '#615d59', fontSize: 13 }} />}
                   onClick={() => setCollapsed(true)}
                   aria-label="Thu gọn thanh bên"
                 />
@@ -229,7 +221,7 @@ export const WorkspaceShell: React.FC = () => {
                 <Button
                   type="text"
                   size="small"
-                  icon={<MenuUnfoldOutlined style={{ color: '#64748b' }} />}
+                  icon={<MenuUnfoldOutlined style={{ color: '#615d59', fontSize: 13 }} />}
                   onClick={() => setCollapsed(false)}
                   aria-label="Mở rộng thanh bên"
                 />
@@ -237,83 +229,63 @@ export const WorkspaceShell: React.FC = () => {
             </Flex>
           )}
 
-          {/* Workspace Context Switcher Card */}
+          {/* Compact Workspace Switcher */}
           {!collapsed ? (
-            <div
-              onClick={() => navigate('/')}
-              title="Nhấn để chuyển đổi Không gian làm việc"
-              style={{
-                padding: '10px 12px',
-                borderRadius: 10,
-                background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
-                border: '1px solid #e2e8f0',
-                cursor: 'pointer',
-                transition: 'border-color 0.15s ease',
-              }}
-            >
-              <Flex align="center" justify="space-between" gap={6} style={{ marginBottom: 4 }}>
-                <Tooltip title={workspaceName ?? `Workspace #${shortWorkspaceId}`}>
+            <Tooltip title="Chuyển đổi không gian làm việc" placement="right">
+              <div
+                onClick={() => navigate('/')}
+                className="tn-sidebar-item"
+                style={{
+                  padding: '7px 8px',
+                  justifyContent: 'space-between',
+                  gap: 6,
+                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                  border: '1px solid rgba(0, 0, 0, 0.08)',
+                }}
+              >
+                <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 4,
+                      backgroundColor: '#191919',
+                      color: '#ffffff',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {(workspaceName ?? shortWorkspaceId)[0]?.toUpperCase() ?? 'W'}
+                  </span>
                   <Typography.Text
                     strong
                     ellipsis
-                    style={{ fontSize: 12.5, color: '#0f172a', maxWidth: 145 }}
+                    style={{ fontSize: 13, color: '#191919', fontWeight: 600 }}
                   >
                     {workspaceName ?? `WS #${shortWorkspaceId}`}
                   </Typography.Text>
-                </Tooltip>
-                <Flex align="center" gap={4}>
-                  <span className="tn-live-dot" />
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      color: '#059669',
-                      fontFamily: 'var(--tn-font-mono)',
-                    }}
-                  >
-                    LIVE
-                  </span>
                 </Flex>
-              </Flex>
-              <Flex align="center" justify="space-between">
-                <Tag
-                  style={{
-                    margin: 0,
-                    fontSize: 10.5,
-                    lineHeight: '16px',
-                    padding: '0 6px',
-                    borderRadius: 4,
-                    background: '#eef2ff',
-                    color: '#4f46e5',
-                    borderColor: '#c7d2fe',
-                    fontWeight: 600,
-                  }}
-                >
-                  Hybrid AI Active
-                </Tag>
-                <span style={{ fontSize: 11, color: '#64748b' }}>
-                  <SwapOutlined /> Đổi WS
-                </span>
-              </Flex>
-            </div>
+                <SwapOutlined style={{ fontSize: 11, color: '#9b9a97', flexShrink: 0 }} />
+              </div>
+            </Tooltip>
           ) : (
-            <Tooltip title={`WS #${shortWorkspaceId} — Đổi Workspace`} placement="right">
+            <Tooltip title={`${workspaceName ?? `WS #${shortWorkspaceId}`} — Đổi Workspace`} placement="right">
               <div
                 onClick={() => navigate('/')}
+                className="tn-sidebar-item"
                 style={{
-                  width: 40,
-                  height: 36,
+                  width: 36,
+                  height: 34,
                   margin: '0 auto',
-                  borderRadius: 8,
-                  background: '#eef2ff',
-                  border: '1px solid #c7d2fe',
-                  color: '#4f46e5',
-                  display: 'flex',
-                  alignItems: 'center',
                   justifyContent: 'center',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                  fontSize: 12,
+                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                  border: '1px solid rgba(0, 0, 0, 0.08)',
+                  color: '#191919',
+                  fontSize: 14,
                 }}
               >
                 <AppstoreOutlined />
@@ -325,7 +297,7 @@ export const WorkspaceShell: React.FC = () => {
           <nav
             role="menu"
             aria-label="Danh mục chức năng Workspace"
-            style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}
           >
             {NAV_ITEMS.map((item) => {
               const active = isActiveRoute(item.pathSuffix)
@@ -335,6 +307,7 @@ export const WorkspaceShell: React.FC = () => {
                   role="menuitem"
                   tabIndex={0}
                   data-testid={`sidebar-nav-${item.key}`}
+                  className={`tn-sidebar-item ${active ? 'tn-sidebar-item-active' : ''}`}
                   onClick={() => {
                     if (workspaceId) {
                       navigate(`/workspaces/${workspaceId}${item.pathSuffix}`)
@@ -347,26 +320,18 @@ export const WorkspaceShell: React.FC = () => {
                     }
                   }}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
                     justifyContent: collapsed ? 'center' : 'space-between',
-                    padding: collapsed ? '9px 0' : '8px 11px',
-                    borderRadius: 8,
-                    cursor: 'pointer',
-                    position: 'relative',
-                    backgroundColor: active ? '#eef2ff' : 'transparent',
-                    color: active ? '#4f46e5' : '#334155',
+                    padding: collapsed ? '8px 0' : '7px 10px',
+                    color: active ? '#191919' : '#615d59',
                     fontWeight: active ? 600 : 500,
-                    fontSize: 13,
-                    transition: 'all 0.14s ease',
-                    borderLeft: active && !collapsed ? '3px solid #4f46e5' : '3px solid transparent',
+                    fontSize: 13.5,
                   }}
                 >
                   <Flex align="center" gap={10} style={{ minWidth: 0 }}>
                     <span
                       style={{
                         fontSize: 15,
-                        color: active ? '#4f46e5' : '#64748b',
+                        color: active ? '#191919' : '#85817b',
                         display: 'inline-flex',
                         alignItems: 'center',
                       }}
@@ -391,30 +356,11 @@ export const WorkspaceShell: React.FC = () => {
                       style={{
                         fontSize: 10.5,
                         fontFamily: 'var(--tn-font-mono)',
-                        padding: '1px 5px',
-                        borderRadius: 4,
-                        backgroundColor: '#f1f5f9',
-                        border: '1px solid #e2e8f0',
-                        color: '#64748b',
+                        color: '#9b9a97',
+                        letterSpacing: '0.02em',
                       }}
                     >
                       {item.shortcut}
-                    </span>
-                  )}
-
-                  {!collapsed && item.badge && (
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        padding: '1px 6px',
-                        borderRadius: 9999,
-                        backgroundColor: item.badgeColor === '#7c3aed' ? '#f5f3ff' : '#eef2ff',
-                        color: item.badgeColor ?? '#4f46e5',
-                        border: `1px solid ${item.badgeColor === '#7c3aed' ? '#ddd6fe' : '#c7d2fe'}`,
-                      }}
-                    >
-                      {item.badge}
                     </span>
                   )}
                 </div>
@@ -431,116 +377,43 @@ export const WorkspaceShell: React.FC = () => {
           </nav>
         </div>
 
-        {/* Bottom Section: Dual-Engine AI Telemetry Card & User Quick Profile */}
+        {/* Quiet Bottom Link: Return to Workspace Hub */}
         <div
           style={{
-            padding: collapsed ? '12px 8px' : '12px 14px',
-            borderTop: '1px solid #f1f5f9',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
+            padding: collapsed ? '10px 8px' : '10px 10px',
+            borderTop: '1px solid rgba(0, 0, 0, 0.06)',
           }}
         >
-          {!collapsed ? (
-            <div
-              style={{
-                padding: '9px 11px',
-                borderRadius: 9,
-                background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
-                border: '1px solid #ddd6fe',
-              }}
-            >
-              <Flex align="center" justify="space-between" style={{ marginBottom: 4 }}>
-                <Flex align="center" gap={5}>
-                  <ThunderboltFilled style={{ color: '#7c3aed', fontSize: 12 }} />
-                  <Typography.Text
-                    strong
-                    style={{ fontSize: 11.5, color: '#5b21b6' }}
-                  >
-                    Dual-Engine AI
-                  </Typography.Text>
-                </Flex>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontFamily: 'var(--tn-font-mono)',
-                    color: '#059669',
-                    fontWeight: 600,
-                  }}
-                >
-                  Cascade
-                </span>
-              </Flex>
-              <Typography.Text
-                style={{ fontSize: 11, color: '#475569', display: 'block', lineHeight: 1.35 }}
-              >
-                ONNX Local · Jev · DeepSeek
-              </Typography.Text>
-            </div>
-          ) : (
-            <Tooltip title="Hybrid AI Cascade: ONNX Local Student · Jev 1.13 · DeepSeek" placement="right">
+          {collapsed ? (
+            <Tooltip title="Tất cả không gian" placement="right">
               <div
+                onClick={() => navigate('/')}
+                className="tn-sidebar-item"
                 style={{
-                  width: 36,
-                  height: 36,
-                  margin: '0 auto',
-                  borderRadius: 8,
-                  background: '#f5f3ff',
-                  border: '1px solid #ddd6fe',
-                  color: '#7c3aed',
-                  display: 'flex',
-                  alignItems: 'center',
                   justifyContent: 'center',
+                  padding: '8px 0',
+                  color: '#615d59',
+                  fontSize: 15,
                 }}
               >
-                <CustomerServiceOutlined />
+                <HomeOutlined />
               </div>
             </Tooltip>
-          )}
-
-          {/* User Profile Footer */}
-          {user && (
-            <Flex
-              align="center"
-              justify={collapsed ? 'center' : 'space-between'}
-              gap={8}
-              onClick={() => navigate('/profile')}
+          ) : (
+            <div
+              onClick={() => navigate('/')}
+              className="tn-sidebar-item"
               style={{
-                padding: collapsed ? '4px 0' : '6px 8px',
-                borderRadius: 8,
-                cursor: 'pointer',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #f1f5f9',
+                gap: 10,
+                padding: '7px 10px',
+                color: '#615d59',
+                fontSize: 13,
+                fontWeight: 500,
               }}
-              title="Hồ sơ cá nhân"
             >
-              <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-                <Avatar
-                  size={28}
-                  src={user.avatarUrl}
-                  style={{ backgroundColor: '#4f46e5', fontSize: 12, fontWeight: 600, flexShrink: 0 }}
-                >
-                  {user.displayName?.[0]?.toUpperCase() ?? 'U'}
-                </Avatar>
-                {!collapsed && (
-                  <div style={{ minWidth: 0, lineHeight: 1.2 }}>
-                    <Typography.Text
-                      strong
-                      ellipsis
-                      style={{ fontSize: 12, color: '#0f172a', display: 'block' }}
-                    >
-                      {user.displayName ?? user.email}
-                    </Typography.Text>
-                    <Typography.Text
-                      ellipsis
-                      style={{ fontSize: 10.5, color: '#64748b', display: 'block' }}
-                    >
-                      {user.email}
-                    </Typography.Text>
-                  </div>
-                )}
-              </Flex>
-            </Flex>
+              <HomeOutlined style={{ fontSize: 14, color: '#85817b' }} />
+              <span>Tất cả không gian</span>
+            </div>
           )}
         </div>
       </aside>
@@ -552,6 +425,7 @@ export const WorkspaceShell: React.FC = () => {
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
+          backgroundColor: '#ffffff',
         }}
       >
         <WorkspaceContext.Provider value={{ workspaceId, workspaceName }}>

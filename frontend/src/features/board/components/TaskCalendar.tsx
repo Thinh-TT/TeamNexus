@@ -118,8 +118,8 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({
                   borderRadius: 4,
                   fontSize: 11.5,
                   cursor: 'pointer',
-                  backgroundColor: overdue ? '#fef2f2' : '#f8fafc',
-                  border: `1px solid ${overdue ? '#fecaca' : '#e2e8f0'}`,
+                  backgroundColor: overdue ? '#fef2f2' : '#f6f5f4',
+                  border: `1px solid ${overdue ? '#fecaca' : 'rgba(0,0,0,0.09)'}`,
                   color: isDone ? '#94a3b8' : '#1e293b',
                   opacity: isDone ? 0.85 : 1,
                 }}
@@ -130,7 +130,7 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({
                     height: 6,
                     borderRadius: '50%',
                     flex: '0 0 6px',
-                    backgroundColor: overdue ? '#ef4444' : priority?.bg === '#f8fafc' ? '#94a3b8' : '#6366f1',
+                    backgroundColor: overdue ? '#ef4444' : priority?.bg === '#f6f5f4' ? '#94a3b8' : '#0075de',
                   }}
                 />
                 <span

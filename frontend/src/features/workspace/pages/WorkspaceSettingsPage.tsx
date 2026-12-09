@@ -121,60 +121,40 @@ export const WorkspaceSettingsPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 24px',
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Flex align="center" gap={12}>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
-          />
-          <Typography.Title level={4} style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>
-            Cài đặt không gian làm việc
-          </Typography.Title>
-          <Tag
-            style={{
-              margin: 0,
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#4f46e5',
-              backgroundColor: '#eef2ff',
-              borderColor: '#c7d2fe',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            RBAC Governance
-          </Tag>
-        </Flex>
+      <Content className="tn-page-container">
+        <Flex vertical gap={20}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <Flex align="center" gap={10}>
+              <Button
+                type="text"
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
+                onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
+              />
+              <div>
+                <Typography.Title level={3} style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}>
+                  Cài đặt không gian làm việc
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Quản lý thông tin chung, phân quyền và tích hợp ngoài
+                </Typography.Text>
+              </div>
+            </Flex>
 
-        {activeTab === 'general' && (
-          <Button
-            type="primary"
-            icon={<EditOutlined />}
-            style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8, fontWeight: 600 }}
-            onClick={() => setModalOpen(true)}
-            data-testid="open-settings-modal-btn"
-          >
-            Chỉnh Sửa Cài Đặt
-          </Button>
-        )}
-      </div>
-
-      <Content style={{ padding: '24px 32px', maxWidth: 1120, margin: '0 auto', width: '100%' }}>
+            {activeTab === 'general' && (
+              <Button
+                type="primary"
+                icon={<EditOutlined />}
+                style={{ backgroundColor: '#0075de', borderColor: '#0075de', borderRadius: 6, fontWeight: 600 }}
+                onClick={() => setModalOpen(true)}
+                data-testid="open-settings-modal-btn"
+              >
+                Chỉnh Sửa Cài Đặt
+              </Button>
+            )}
+          </Flex>
         <Tabs
           activeKey={activeTab}
           onChange={(key) => setActiveTab(key as 'general' | 'integrations')}
@@ -193,30 +173,30 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Card
                       style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #4f46e5',
+                        borderRadius: 10,
+                        border: '1px solid rgba(0, 0, 0, 0.09)',
+                        backgroundColor: '#f6f5f4',
                       }}
                     >
                       <Statistic
                         title="Số thành viên"
                         value={detail.memberCount}
-                        prefix={<TeamOutlined style={{ color: '#4f46e5' }} />}
+                        prefix={<TeamOutlined style={{ color: '#615d59' }} />}
                       />
                     </Card>
                   </Col>
                   <Col xs={24} sm={12}>
                     <Card
                       style={{
-                        borderRadius: 12,
-                        border: '1px solid #e2e8f0',
-                        borderTop: '3px solid #0ea5e9',
+                        borderRadius: 10,
+                        border: '1px solid rgba(0, 0, 0, 0.09)',
+                        backgroundColor: '#f6f5f4',
                       }}
                     >
                       <Statistic
                         title="Số bảng Kanban"
                         value={detail.boardCount}
-                        prefix={<ProjectOutlined style={{ color: '#0ea5e9' }} />}
+                        prefix={<ProjectOutlined style={{ color: '#615d59' }} />}
                       />
                     </Card>
                   </Col>
@@ -225,7 +205,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   <Col xs={24}>
                     <Card
                       title="Thông tin chung"
-                      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+                      style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
                     >
                       <Descriptions bordered column={{ xs: 1, sm: 2 }}>
                         <Descriptions.Item label="Tên không gian làm việc" span={{ xs: 1, sm: 2 }}>
@@ -311,6 +291,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
             },
           ]}
         />
+        </Flex>
       </Content>
 
       <WorkspaceSettingsModal

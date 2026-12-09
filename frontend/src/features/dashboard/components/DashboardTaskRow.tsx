@@ -64,21 +64,21 @@ export const DashboardTaskRow: React.FC<DashboardTaskRowProps> = ({ workspaceId,
         padding: '12px 16px',
         cursor: 'pointer',
         borderRadius: 8,
-        borderBottom: '1px solid #f1f5f9',
+        borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
         transition: 'background 0.2s',
       }}
       className="dashboard-task-row"
     >
       <Flex justify="space-between" align="center" style={{ width: '100%' }} wrap="wrap" gap={8}>
         <Flex vertical gap={4} style={{ flex: 1, minWidth: 200 }}>
-          <Typography.Text strong style={{ fontSize: 14, color: '#0f172a' }}>
+          <Typography.Text strong style={{ fontSize: 14, color: '#191919' }}>
             {task.title}
           </Typography.Text>
           <Space orientation="horizontal" size={6} wrap>
             <Tag icon={<FolderOutlined />} style={{ borderRadius: 4, margin: 0 }}>
               {task.boardName}
             </Tag>
-            <Tag style={{ borderRadius: 4, margin: 0, background: '#f1f5f9', color: '#475569' }}>
+            <Tag style={{ borderRadius: 4, margin: 0, background: '#f6f5f4', color: '#615d59' }}>
               {task.columnName}
             </Tag>
           </Space>

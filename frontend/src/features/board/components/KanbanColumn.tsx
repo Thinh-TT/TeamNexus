@@ -15,7 +15,6 @@ import {
 } from '@ant-design/icons'
 import {
   Avatar,
-  Badge,
   Button,
   Card,
   Dropdown,
@@ -136,17 +135,16 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     <div
       ref={setNodeRef}
       style={{
-        width: 306,
-        minWidth: 306,
-        maxWidth: 306,
+        width: 300,
+        minWidth: 300,
+        maxWidth: 300,
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: 12,
-        backgroundColor: isOver ? '#eef2ff' : '#f1f5f9',
-        border: isOver ? '1.5px dashed #4f46e5' : '1px solid #e2e8f0',
-        transition: 'all 0.18s ease-in-out',
-        maxHeight: 'calc(100vh - 175px)',
-        boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.03)',
+        borderRadius: 10,
+        backgroundColor: isOver ? '#f2f9ff' : '#f6f5f4',
+        border: isOver ? '1.5px dashed #0075de' : '1px solid transparent',
+        transition: 'background-color 0.16s ease, border-color 0.16s ease',
+        maxHeight: 'calc(100vh - 155px)',
       }}
     >
       {/* Column Header */}
@@ -154,39 +152,35 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
         justify="space-between"
         align="center"
         style={{
-          padding: '12px 14px 10px 14px',
-          borderBottom: '1px solid #e2e8f0',
-          backgroundColor: 'rgba(255, 255, 255, 0.55)',
-          borderTopLeftRadius: 12,
-          borderTopRightRadius: 12,
+          padding: '12px 12px 6px 12px',
         }}
       >
         <Flex align="center" gap={6} style={{ overflow: 'hidden', minWidth: 0, flex: 1 }}>
           {column.isDone ? (
             <Tooltip title="Cột hoàn thành (Done)">
-              <CheckCircleOutlined style={{ color: '#10b981', fontSize: 14, flexShrink: 0 }} />
+              <CheckCircleOutlined style={{ color: '#1aae39', fontSize: 14, flexShrink: 0 }} />
             </Tooltip>
           ) : column.isClarification ? (
             <Tooltip title="Cột chờ làm rõ (Clarification)">
               <QuestionCircleOutlined
-                style={{ color: '#f59e0b', fontSize: 14, flexShrink: 0 }}
+                style={{ color: '#dd5b00', fontSize: 14, flexShrink: 0 }}
                 data-testid="clarification-col-icon"
               />
             </Tooltip>
           ) : column.isInReview ? (
             <Tooltip title="Cột Đang duyệt PR (In Review)">
               <GithubOutlined
-                style={{ color: '#7c3aed', fontSize: 14, flexShrink: 0 }}
+                style={{ color: '#615d59', fontSize: 14, flexShrink: 0 }}
                 data-testid="in-review-col-icon"
               />
             </Tooltip>
           ) : (
             <span
               style={{
-                width: 8,
-                height: 8,
+                width: 7,
+                height: 7,
                 borderRadius: '50%',
-                backgroundColor: '#4f46e5',
+                backgroundColor: '#9b9a97',
                 display: 'inline-block',
                 flexShrink: 0,
               }}
@@ -196,7 +190,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             strong
             style={{
               fontSize: 13.5,
-              color: '#0f172a',
+              color: '#191919',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -211,13 +205,13 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               style={{
                 margin: 0,
                 fontSize: 10.5,
-                lineHeight: '18px',
-                borderRadius: 9999,
-                padding: '0 7px',
-                backgroundColor: '#f5f3ff',
-                borderColor: '#ddd6fe',
-                color: '#6d28d9',
-                fontWeight: 600,
+                lineHeight: '17px',
+                borderRadius: 4,
+                padding: '0 6px',
+                backgroundColor: 'rgba(0, 0, 0, 0.05)',
+                borderColor: 'transparent',
+                color: '#615d59',
+                fontWeight: 500,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
               }}
@@ -225,22 +219,17 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               Đang duyệt PR
             </Tag>
           )}
-          <Badge
-            count={tasks.length}
-            showZero
+          <span
             style={{
-              backgroundColor: '#ffffff',
-              color: '#475569',
-              border: '1px solid #cbd5e1',
-              boxShadow: 'none',
-              fontWeight: 600,
-              fontSize: 11,
+              color: '#9b9a97',
+              fontWeight: 500,
+              fontSize: 12,
               fontFamily: 'var(--tn-font-mono, monospace)',
-              borderRadius: 9999,
-              padding: '0 5px',
               flexShrink: 0,
             }}
-          />
+          >
+            {tasks.length}
+          </span>
         </Flex>
 
         <Space size={2}>
@@ -248,7 +237,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             <Button
               type="text"
               size="small"
-              icon={<PlusOutlined style={{ fontSize: 13, color: '#64748b' }} />}
+              icon={<PlusOutlined style={{ fontSize: 13, color: '#615d59' }} />}
               onClick={() => setIsAddingTask(true)}
             />
           </Tooltip>
@@ -256,7 +245,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             <Button
               type="text"
               size="small"
-              icon={<MoreOutlined style={{ fontSize: 14, color: '#64748b' }} />}
+              icon={<MoreOutlined style={{ fontSize: 14, color: '#615d59' }} />}
             />
           </Dropdown>
         </Space>
@@ -292,13 +281,10 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             align="center"
             justify="center"
             style={{
-              height: 70,
-              border: '1px dashed #cbd5e1',
-              borderRadius: 8,
-              backgroundColor: '#ffffff50',
+              padding: '20px 8px',
             }}
           >
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text style={{ fontSize: 12, color: '#9b9a97' }}>
               Kéo thẻ vào đây hoặc tạo mới
             </Typography.Text>
           </Flex>
@@ -348,7 +334,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                         size={18}
                         icon={m.memberType === 'ai_agent' ? <RobotOutlined /> : undefined}
                         style={{
-                          backgroundColor: m.memberType === 'ai_agent' ? '#7c3aed' : '#6366f1',
+                          backgroundColor: m.memberType === 'ai_agent' ? '#0075de' : '#191919',
                           fontSize: 10,
                         }}
                       >
@@ -383,7 +369,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
                 icon={<CheckOutlined />}
                 loading={isSubmittingTask}
                 onClick={handleQuickAddTask}
-                style={{ backgroundColor: '#6366f1' }}
+                style={{ backgroundColor: '#0075de', borderColor: '#0075de' }}
               >
                 Thêm thẻ
               </Button>
@@ -401,7 +387,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
             icon={<PlusOutlined />}
             onClick={() => setIsAddingTask(true)}
             style={{
-              color: '#64748b',
+              color: '#615d59',
               textAlign: 'left',
               fontSize: 13,
               borderRadius: 6,

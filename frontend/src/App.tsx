@@ -8,21 +8,22 @@ import { useAuth } from './features/auth/hooks/useAuth'
 
 dayjs.locale('vi')
 
-const luminousTheme = {
+const notionCalmTheme = {
   token: {
-    colorPrimary: '#4f46e5',
-    colorInfo: '#4f46e5',
-    colorSuccess: '#10b981',
-    colorWarning: '#f59e0b',
-    colorError: '#ef4444',
-    colorTextBase: '#0f172a',
-    colorBgLayout: '#f8fafc',
+    colorPrimary: '#0075de',
+    colorInfo: '#0075de',
+    colorSuccess: '#1aae39',
+    colorWarning: '#dd5b00',
+    colorError: '#c9372c',
+    colorTextBase: '#191919',
+    colorTextSecondary: '#615d59',
+    colorBgLayout: '#ffffff',
     colorBgContainer: '#ffffff',
-    colorBorder: '#e2e8f0',
-    colorBorderSecondary: '#f1f5f9',
-    borderRadius: 8,
+    colorBorder: '#e5e3de',
+    colorBorderSecondary: '#efede9',
+    borderRadius: 6,
     borderRadiusLG: 10,
-    borderRadiusSM: 6,
+    borderRadiusSM: 4,
     fontFamily:
       "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
     fontSize: 14,
@@ -31,26 +32,33 @@ const luminousTheme = {
   components: {
     Button: {
       fontWeight: 500,
-      controlHeight: 34,
-      borderRadius: 8,
+      controlHeight: 32,
+      borderRadius: 6,
+      primaryShadow: 'none',
+      defaultShadow: 'none',
     },
     Card: {
       borderRadiusLG: 10,
-      colorBorderSecondary: '#e2e8f0',
+      colorBorderSecondary: 'rgba(0, 0, 0, 0.08)',
     },
     Modal: {
       borderRadiusLG: 12,
     },
     Tag: {
-      borderRadiusSM: 6,
+      borderRadiusSM: 4,
     },
     Input: {
-      borderRadius: 8,
-      controlHeight: 34,
+      borderRadius: 6,
+      controlHeight: 32,
     },
     Select: {
-      borderRadius: 8,
-      controlHeight: 34,
+      borderRadius: 6,
+      controlHeight: 32,
+    },
+    Tabs: {
+      inkBarColor: '#191919',
+      itemSelectedColor: '#191919',
+      itemColor: '#615d59',
     },
   },
 }
@@ -63,7 +71,7 @@ function App() {
   }, [checkAuth])
 
   return (
-    <ConfigProvider theme={luminousTheme} locale={viVN}>
+    <ConfigProvider theme={notionCalmTheme} locale={viVN}>
       <AppRouter />
     </ConfigProvider>
   )

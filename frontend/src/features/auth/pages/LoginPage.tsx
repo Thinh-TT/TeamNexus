@@ -54,53 +54,42 @@ export const LoginPage: React.FC = () => {
       justify="center"
       style={{
         minHeight: '100vh',
-        background: 'radial-gradient(circle at 20% 20%, #eef2ff 0%, #f5f3ff 42%, #f8fafc 100%)',
+        background: '#f6f5f4',
         padding: 24,
       }}
     >
       <Card
         style={{
           width: '100%',
-          maxWidth: 440,
-          borderRadius: 16,
-          boxShadow: '0 20px 40px rgba(15, 23, 42, 0.08)',
+          maxWidth: 400,
+          borderRadius: 12,
+          boxShadow: 'var(--tn-shadow-card)',
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderTop: '4px solid #4f46e5',
+          border: '1px solid rgba(0, 0, 0, 0.09)',
         }}
+        styles={{ body: { padding: '28px 28px 24px' } }}
       >
-        <Flex justify="space-between" align="center" style={{ marginBottom: 16 }}>
+        <div style={{ marginBottom: 16 }}>
           <Button
             type="link"
             size="small"
             onClick={() => navigate('/')}
-            style={{ padding: 0, color: '#4f46e5', fontSize: 13, fontWeight: 500 }}
+            style={{ padding: 0, color: '#615d59', fontSize: 13, fontWeight: 500 }}
           >
             ← Quay lại trang chủ
           </Button>
-          <span
-            style={{
-              fontSize: 10.5,
-              fontWeight: 600,
-              color: '#7c3aed',
-              backgroundColor: '#f5f3ff',
-              border: '1px solid #ddd6fe',
-              borderRadius: 999,
-              padding: '2px 9px',
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            Hybrid AI v4.2
-          </span>
-        </Flex>
+        </div>
 
-        <Flex vertical align="center" gap="small" style={{ marginBottom: 24 }}>
-          <NexusLogo size={52} style={{ marginBottom: 4 }} />
-          <Typography.Title level={2} style={{ margin: 0, color: '#0f172a', fontWeight: 800, letterSpacing: '-0.02em' }}>
+        <Flex vertical align="center" gap={6} style={{ marginBottom: 24 }}>
+          <NexusLogo size={44} style={{ marginBottom: 4 }} />
+          <Typography.Title
+            level={2}
+            style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}
+          >
             TeamNexus
           </Typography.Title>
-          <Typography.Text type="secondary" style={{ textAlign: 'center', fontSize: 13.5 }}>
-            Trợ lý điều phối không gian làm việc thông minh • Jev Sys-1 & DeepSeek Sys-2
+          <Typography.Text style={{ textAlign: 'center', fontSize: 13.5, color: '#615d59' }}>
+            Đăng nhập vào không gian làm việc của đội ngũ
           </Typography.Text>
         </Flex>
 
@@ -114,23 +103,22 @@ export const LoginPage: React.FC = () => {
           />
         )}
 
-        <Flex vertical gap="middle">
+        <Flex vertical gap={12}>
           <Button
             size="large"
             block
             icon={<GitHubIcon />}
             onClick={() => loginWithProvider('github')}
             style={{
-              height: 48,
-              borderRadius: 10,
+              height: 44,
+              borderRadius: 6,
               fontWeight: 600,
-              backgroundColor: '#0f172a',
-              color: '#fff',
+              backgroundColor: '#191919',
+              color: '#ffffff',
               border: 'none',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.15)',
             }}
           >
             Đăng nhập với GitHub
@@ -142,12 +130,12 @@ export const LoginPage: React.FC = () => {
             icon={<GoogleIcon />}
             onClick={() => loginWithProvider('google')}
             style={{
-              height: 48,
-              borderRadius: 10,
+              height: 44,
+              borderRadius: 6,
               fontWeight: 600,
-              backgroundColor: '#fff',
-              color: '#1e293b',
-              borderColor: '#cbd5e1',
+              backgroundColor: '#ffffff',
+              color: '#191919',
+              borderColor: 'rgba(0, 0, 0, 0.14)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -157,24 +145,8 @@ export const LoginPage: React.FC = () => {
           </Button>
         </Flex>
 
-        <div
-          style={{
-            marginTop: 22,
-            padding: '10px 12px',
-            borderRadius: 8,
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            textAlign: 'center',
-          }}
-        >
-          <Typography.Text style={{ fontSize: 11.5, color: '#475569' }}>
-            Bảo mật chuẩn OAuth 2.0 • Phân quyền RBAC • Human-in-the-Loop AI
-          </Typography.Text>
-        </div>
-
         <Typography.Paragraph
-          type="secondary"
-          style={{ fontSize: 12, textAlign: 'center', marginTop: 16, marginBottom: 0 }}
+          style={{ fontSize: 12, textAlign: 'center', marginTop: 20, marginBottom: 0, color: '#9b9a97' }}
         >
           Bằng cách đăng nhập, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của TeamNexus.
         </Typography.Paragraph>

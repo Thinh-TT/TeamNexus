@@ -89,7 +89,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                 onClick={closeRun}
               />
             ) : (
-              <RadarChartOutlined style={{ color: '#4f46e5', fontSize: 18 }} />
+              <RadarChartOutlined style={{ color: '#0075de', fontSize: 18 }} />
             )}
             <Typography.Text strong style={{ fontSize: 16 }}>
               {selectedRun ? 'Chi tiết đợt quét' : 'AI Observer — Lịch sử quét'}
@@ -119,7 +119,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                     type="primary"
                     icon={<PlayCircleOutlined />}
                     loading={status === 'scanning'}
-                    style={{ backgroundColor: '#4f46e5', borderRadius: 6 }}
+                    style={{ backgroundColor: '#0075de', borderRadius: 6 }}
                   >
                     Quét ngay
                   </Button>
@@ -135,7 +135,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
       onClose={onClose}
       destroyOnHidden
       styles={{
-        body: { padding: '16px', backgroundColor: '#f8fafc' },
+        body: { padding: '16px', backgroundColor: '#f6f5f4' },
       }}
     >
       <Flex vertical gap={12} style={{ height: '100%' }}>
@@ -171,7 +171,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                 marginBottom: 16,
                 borderRadius: 8,
                 backgroundColor: '#ffffff',
-                borderColor: '#e2e8f0',
+                borderColor: 'rgba(0,0,0,0.09)',
               }}
               styles={{ body: { padding: '14px' } }}
             >
@@ -280,7 +280,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                     style={{
                       marginBottom: 10,
                       borderRadius: 8,
-                      borderColor: '#e2e8f0',
+                      borderColor: 'rgba(0,0,0,0.09)',
                       backgroundColor: '#ffffff',
                       cursor: 'pointer',
                     }}

@@ -92,7 +92,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
       onClose={onClose}
       destroyOnHidden
       styles={{
-        body: { padding: '16px', backgroundColor: '#f8fafc' },
+        body: { padding: '16px', backgroundColor: '#f6f5f4' },
       }}
     >
       <Flex vertical gap={12} style={{ height: '100%' }}>
