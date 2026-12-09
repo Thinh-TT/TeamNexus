@@ -260,7 +260,7 @@ export const LandingPage: React.FC = () => {
             </Flex>
 
             <div style={{ maxWidth: 880, margin: '0 auto', textAlign: 'left' }}>
-              <PromoVideoCard video={HERO_PROMO_VIDEO} onPlay={setActiveVideo} />
+              <PromoVideoCard video={HERO_PROMO_VIDEO} onPlay={setActiveVideo} autoPlayLoop />
             </div>
           </div>
         </section>

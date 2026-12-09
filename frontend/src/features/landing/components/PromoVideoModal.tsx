@@ -55,6 +55,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({ video, onClose
                 poster={video.posterImageUrl}
                 controls
                 autoPlay
+                playsInline
                 data-testid="promo-video-element"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />

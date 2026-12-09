@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   BranchesOutlined,
   CheckCircleFilled,
-  PlayCircleFilled,
   RobotOutlined,
+  SoundOutlined,
   UndoOutlined,
 } from '@ant-design/icons'
 import { Flex, Typography } from 'antd'
@@ -13,6 +13,8 @@ interface PromoVideoCardProps {
   video: PromoVideoItem
   onPlay: (video: PromoVideoItem) => void
   compact?: boolean
+  /** Tự động phát lặp không tiếng trên thẻ (dùng cho video Hero) */
+  autoPlayLoop?: boolean
 }
 
 export const PromoPosterIllustration: React.FC<{ variant: PromoPosterVariant }> = ({ variant }) => {
@@ -157,6 +159,31 @@ export const PromoPosterIllustration: React.FC<{ variant: PromoPosterVariant }> 
         </div>
       )
 
+    case 'analytics':
+      return (
+        <div style={{ padding: '20px 24px', height: '100%', display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div
+            style={{
+              flex: 1,
+              backgroundColor: '#ffffff',
+              border: '1px solid rgba(0, 0, 0, 0.08)',
+              borderRadius: 8,
+              padding: 14,
+            }}
+          >
+            <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#191919' }}>Điểm Sức khỏe Dự án</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#1aae39', backgroundColor: '#eefaf1', padding: '2px 8px', borderRadius: 9999 }}>
+                91/100 · Tốt
+              </span>
+            </Flex>
+            <div style={{ fontSize: 11.5, color: '#615d59' }}>
+              Biểu đồ Vận tốc 7 ngày · Xuất PDF & Excel 5 trang
+            </div>
+          </div>
+        </div>
+      )
+
     case 'overview':
     default:
       return (
@@ -194,15 +221,66 @@ export const PromoVideoCard: React.FC<PromoVideoCardProps> = ({
   video,
   onPlay,
   compact = false,
+  autoPlayLoop = false,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null)
+  const [isHovering, setIsHovering] = useState(false)
+  const [isInView, setIsInView] = useState(autoPlayLoop)
+
+  const hasLocalVideo = Boolean(video.videoUrl)
+
+  useEffect(() => {
+    if (!hasLocalVideo) return
+    const containerEl = containerRef.current
+    const videoEl = previewVideoRef.current
+    if (!containerEl || !videoEl) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      if (autoPlayLoop) {
+        videoEl.muted = true
+        const p = videoEl.play()
+        if (p && typeof p.catch === 'function') p.catch(() => {})
+      }
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        const visible = entry.isIntersecting
+        setIsInView(visible)
+        if (visible) {
+          videoEl.muted = true
+          const playPromise = videoEl.play()
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {})
+          }
+        } else {
+          videoEl.pause()
+        }
+      },
+      { threshold: 0.3 },
+    )
+
+    observer.observe(containerEl)
+    return () => {
+      observer.disconnect()
+    }
+  }, [hasLocalVideo, autoPlayLoop, video.videoUrl])
+
   return (
     <div
+      ref={containerRef}
       role="button"
       tabIndex={0}
       aria-label={`Xem video: ${video.title}`}
       data-testid={`promo-video-card-${video.id}`}
       className="tn-card-calm tn-card-calm-interactive"
       onClick={() => onPlay(video)}
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -216,12 +294,25 @@ export const PromoVideoCard: React.FC<PromoVideoCardProps> = ({
         borderRadius: compact ? 10 : 12,
         overflow: 'hidden',
         cursor: 'pointer',
-        background: 'linear-gradient(180deg, #faf9f7 0%, #f1efeb 100%)',
+        background: '#ffffff',
         border: '1px solid rgba(0, 0, 0, 0.09)',
       }}
     >
-      {/* Poster Image or Clean Miniature UI Preview */}
-      {video.posterImageUrl ? (
+      {/* Live muted video (autoplays silently when scrolled into view), poster image, or miniature UI preview */}
+      {hasLocalVideo ? (
+        <video
+          ref={previewVideoRef}
+          src={video.videoUrl}
+          poster={video.posterImageUrl}
+          autoPlay={autoPlayLoop}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          data-testid={`promo-video-preview-${video.id}`}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      ) : video.posterImageUrl ? (
         <img
           src={video.posterImageUrl}
           alt={video.title}
@@ -233,35 +324,79 @@ export const PromoVideoCard: React.FC<PromoVideoCardProps> = ({
         </div>
       )}
 
-      {/* Soft overlay + centered Play trigger */}
+      {/* Subtle bottom vignette + unobtrusive frosted Play trigger */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(180deg, rgba(25,25,25,0.02) 0%, rgba(25,25,25,0.18) 100%)',
+          background:
+            'linear-gradient(180deg, rgba(25,25,25,0) 72%, rgba(25,25,25,0.12) 100%)',
           display: 'flex',
-          alignItems: 'center',
+          alignItems: autoPlayLoop ? 'flex-end' : 'center',
           justifyContent: 'center',
+          paddingBottom: autoPlayLoop ? 14 : 0,
+          transition: 'background 0.2s ease',
         }}
       >
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: compact ? '7px 14px' : '10px 18px',
-            borderRadius: 9999,
-            backgroundColor: 'rgba(255, 255, 255, 0.96)',
-            border: '1px solid rgba(0, 0, 0, 0.08)',
-            boxShadow: 'var(--tn-shadow-deep)',
-            color: '#191919',
-            fontWeight: 600,
-            fontSize: compact ? 12.5 : 14,
-          }}
-        >
-          <PlayCircleFilled style={{ color: '#0075de', fontSize: compact ? 16 : 20 }} />
-          <span>Xem video</span>
-        </div>
+        {autoPlayLoop ? (
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 15px',
+              borderRadius: 9999,
+              backgroundColor: isHovering
+                ? 'rgba(255, 255, 255, 0.94)'
+                : 'rgba(255, 255, 255, 0.78)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid rgba(0, 0, 0, 0.08)',
+              boxShadow: 'var(--tn-shadow-card)',
+              color: '#191919',
+              fontWeight: 600,
+              fontSize: 13,
+              transform: isHovering ? 'scale(1.03)' : 'scale(1)',
+              transition: 'transform 0.18s ease, background-color 0.18s ease',
+            }}
+          >
+            <SoundOutlined style={{ color: '#0075de', fontSize: 14 }} />
+            <span>Xem đầy đủ có tiếng</span>
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            data-testid={`promo-video-play-btn-${video.id}`}
+            style={{
+              width: compact ? 44 : 54,
+              height: compact ? 44 : 54,
+              borderRadius: '50%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: isHovering
+                ? 'rgba(25, 25, 25, 0.56)'
+                : 'rgba(25, 25, 25, 0.26)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
+              opacity: isHovering ? 0.96 : 0.62,
+              transform: isHovering ? 'scale(1.08)' : 'scale(1)',
+              transition: 'transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease',
+            }}
+          >
+            <svg
+              width={compact ? 16 : 20}
+              height={compact ? 16 : 20}
+              viewBox="0 0 24 24"
+              fill="#ffffff"
+              style={{ marginLeft: 2, display: 'block' }}
+            >
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </div>
+        )}
       </div>
 
       {/* Bottom meta pills */}
@@ -281,13 +416,15 @@ export const PromoVideoCard: React.FC<PromoVideoCardProps> = ({
             fontSize: 11,
             fontWeight: 600,
             color: '#191919',
-            backgroundColor: 'rgba(255, 255, 255, 0.92)',
+            backgroundColor: 'rgba(255, 255, 255, 0.8)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             border: '1px solid rgba(0, 0, 0, 0.08)',
             borderRadius: 6,
             padding: '2px 8px',
           }}
         >
-          Video giới thiệu
+          {hasLocalVideo && isInView ? 'Đang phát (tắt tiếng)' : 'Video giới thiệu'}
         </Typography.Text>
 
         <span
@@ -296,7 +433,9 @@ export const PromoVideoCard: React.FC<PromoVideoCardProps> = ({
             fontWeight: 600,
             fontFamily: 'var(--tn-font-mono)',
             color: '#ffffff',
-            backgroundColor: 'rgba(25, 25, 25, 0.78)',
+            backgroundColor: 'rgba(25, 25, 25, 0.68)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             borderRadius: 6,
             padding: '2px 8px',
           }}

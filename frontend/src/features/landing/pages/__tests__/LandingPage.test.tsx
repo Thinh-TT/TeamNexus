@@ -65,14 +65,22 @@ describe('LandingPage (Notion Editorial + Video)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/login')
   })
 
-  it('opens PromoVideoModal when clicking Hero promo video card', () => {
+  it('opens PromoVideoModal with native unmuted video when clicking Hero promo video card', () => {
     render(<LandingPage />)
+
+    const heroPreview = screen.getByTestId('promo-video-preview-overview-tour') as HTMLVideoElement
+    expect(heroPreview).toBeInTheDocument()
+    expect(heroPreview.getAttribute('src')).toBe('/videos/overview-tour.mp4')
+    expect(heroPreview.muted).toBe(true)
 
     fireEvent.click(screen.getByTestId('promo-video-card-overview-tour'))
 
     expect(screen.getByTestId('promo-video-modal')).toBeInTheDocument()
     expect(screen.getByText(/Toàn cảnh TeamNexus/i)).toBeInTheDocument()
-    expect(screen.getByText(/Khung phát video đã sẵn sàng/i)).toBeInTheDocument()
+    const modalVideo = screen.getByTestId('promo-video-element') as HTMLVideoElement
+    expect(modalVideo).toBeInTheDocument()
+    expect(modalVideo.getAttribute('src')).toBe('/videos/overview-tour.mp4')
+    expect(modalVideo.muted).toBe(false)
   })
 
   it('closes PromoVideoModal when clicking close button', async () => {
@@ -88,23 +96,88 @@ describe('LandingPage (Notion Editorial + Video)', () => {
     })
   })
 
-  it('renders all 4 alternating feature story chapters in plain Vietnamese', () => {
+  it('renders all 5 alternating feature story chapters in plain Vietnamese', () => {
     render(<LandingPage />)
 
     expect(screen.getAllByText('Bảng Kanban thời gian thực & Chế độ xem Lịch').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Trợ lý AI lập kế hoạch & phân loại tự động').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Kiểm duyệt minh bạch & Hoàn tác 1 chạm').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('Kho tri thức nhóm & Kết nối GitHub, Slack, Discord').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Điểm Sức khỏe Dự án, Biểu đồ Vận tốc & Xuất PDF/Excel').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('opens feature-specific video modal when clicking a feature video card', () => {
+  it('opens feature-specific video modal with native unmuted video when clicking a feature video card', () => {
     render(<LandingPage />)
 
     const cards = screen.getAllByTestId('promo-video-card-kanban-realtime')
     fireEvent.click(cards[0])
 
     expect(screen.getByTestId('promo-video-modal')).toBeInTheDocument()
-    expect(screen.getByText(/01 · Kanban & Lịch biểu · 00:45/i)).toBeInTheDocument()
+    expect(screen.getByText(/01 · Kanban & Lịch biểu · 00:18/i)).toBeInTheDocument()
+    const modalVideo = screen.getByTestId('promo-video-element') as HTMLVideoElement
+    expect(modalVideo).toBeInTheDocument()
+    expect(modalVideo.getAttribute('src')).toBe('/videos/kanban-realtime.mp4')
+    expect(modalVideo.muted).toBe(false)
+  })
+
+  it('renders fallback placeholder in PromoVideoModal when no videoUrl or youtubeEmbedUrl is set', () => {
+    render(
+      <PromoVideoModal
+        video={{ ...HERO_PROMO_VIDEO, videoUrl: undefined, youtubeEmbedUrl: undefined }}
+        onClose={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText(/Khung phát video đã sẵn sàng/i)).toBeInTheDocument()
+  })
+
+  it('autoplays feature video muted on scroll into view and pauses when scrolled out', () => {
+    const callbacks: IntersectionObserverCallback[] = []
+    class MockIntersectionObserver {
+      constructor(cb: IntersectionObserverCallback) {
+        callbacks.push(cb)
+      }
+      observe = vi.fn()
+      disconnect = vi.fn()
+      unobserve = vi.fn()
+    }
+    const origIO = window.IntersectionObserver
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: MockIntersectionObserver,
+    })
+
+    try {
+      render(<LandingPage />)
+
+      expect(screen.getAllByTestId('promo-video-play-btn-kanban-realtime').length).toBeGreaterThanOrEqual(1)
+      expect(callbacks.length).toBeGreaterThan(0)
+
+      // Trigger scroll into view on the first feature card observer
+      callbacks[1](
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+      expect(playSpy).toHaveBeenCalled()
+
+      // Trigger scroll out of view
+      callbacks[1](
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+      expect(pauseSpy).toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        writable: true,
+        value: origIO,
+      })
+      playSpy.mockRestore()
+      pauseSpy.mockRestore()
+    }
   })
 
   it('filters the Promo Video Library via category Segmented control', () => {
@@ -139,7 +212,11 @@ describe('LandingPage (Notion Editorial + Video)', () => {
   it('renders iframe in PromoVideoModal when safe youtubeEmbedUrl is set', () => {
     render(
       <PromoVideoModal
-        video={{ ...HERO_PROMO_VIDEO, youtubeEmbedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' }}
+        video={{
+          ...HERO_PROMO_VIDEO,
+          videoUrl: undefined,
+          youtubeEmbedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        }}
         onClose={vi.fn()}
       />
     )
