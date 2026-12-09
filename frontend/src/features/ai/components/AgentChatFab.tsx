@@ -13,12 +13,26 @@ interface AgentChatFabProps {
  * The floating button that opens the board's AI Agent Chat (Phase 14.5 §B).
  */
 export const AgentChatFab: React.FC<AgentChatFabProps> = ({ open, attachedCount, onToggle }) => (
-  <Tooltip title={open ? '' : 'Mở AI Agent Chat của bảng'} placement="left">
-    <Badge
-      count={open ? 0 : attachedCount}
-      offset={[-2, 4]}
-      data-testid="agent-chat-fab-badge"
-      style={{ display: open ? 'none' : undefined }}
+  <div
+    style={{
+      position: 'fixed',
+      right: 24,
+      bottom: 24,
+      zIndex: 30,
+      width: 52,
+      height: 52,
+      opacity: open ? 0 : 1,
+      transform: open ? 'scale(0.85)' : 'scale(1)',
+      pointerEvents: open ? 'none' : 'auto',
+      transition: 'opacity 0.18s ease, transform 0.18s ease',
+    }}
+  >
+    <Tooltip
+      title={open ? '' : 'Mở AI Agent Chat của bảng'}
+      placement="left"
+      open={open ? false : undefined}
+      getPopupContainer={(triggerNode) => triggerNode.parentElement ?? document.body}
+      styles={{ root: { whiteSpace: 'nowrap', maxWidth: 'none' } }}
     >
       <Button
         shape="circle"

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   type DragOverEvent,
@@ -8,6 +9,7 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -292,15 +294,29 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
       const startX = event.clientX
       const startWidth = agentChatWidth
+      let rafId: number | null = null
+      let latestClientX = startX
 
-      const onMove = (moveEvent: PointerEvent) => {
-        const next = startWidth - (moveEvent.clientX - startX)
+      const flushWidth = () => {
+        rafId = null
+        const next = startWidth - (latestClientX - startX)
         setAgentChatWidth(
           Math.round(Math.max(AGENT_CHAT_MIN_WIDTH, Math.min(next, AGENT_CHAT_MAX_WIDTH)))
         )
       }
 
+      const onMove = (moveEvent: PointerEvent) => {
+        latestClientX = moveEvent.clientX
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(flushWidth)
+        }
+      }
+
       const onUp = () => {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId)
+          flushWidth()
+        }
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
       }
@@ -360,6 +376,27 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
+  )
+
+  /**
+   * Custom collision detection (Phase 14.5 / 14.6 fix): prioritize the Agent Chat dropzone
+   * when pointer is inside it, otherwise fallback to closestCorners for Kanban columns and cards.
+   */
+  const boardCollisionDetection: CollisionDetection = useCallback(
+    (args) => {
+      if (agentChatOpen) {
+        const pointerCollisions = pointerWithin(args)
+        const chatCollision = pointerCollisions.find(
+          (c) => c.id === AGENT_CHAT_DROPZONE_ID
+        )
+        if (chatCollision) {
+          return [chatCollision]
+        }
+      }
+
+      return closestCorners(args)
+    },
+    [agentChatOpen]
   )
 
   // Filter tasks per column based on search & priority
@@ -790,22 +827,9 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
          One flex row: the canvas flexes, the panel keeps its width. This is what makes "drag a card into
          the chat" possible at all — the cards stay visible and draggable while the drop target is docked. */
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-      <div
-        ref={canvasRef}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          padding: '20px 24px',
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          display: 'flex',
-          gap: 16,
-          alignItems: 'flex-start',
-        }}
-      >
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={boardCollisionDetection}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
@@ -829,6 +853,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
           {/* "+ Thêm cột" Ghost Button at the end of columns */}
           <div
+            ref={canvasRef}
             style={{
               minWidth: 248,
               width: 248,
@@ -851,6 +876,41 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
             </Flex>
           </div>
 
+          {/* Docked AI Agent Chat (Phase 14.5 §B). Mounted only while open: that is what makes the panel load
+              the stored transcript on open (and re-load when the board changes) instead of on every board view. */}
+          {agentChatOpen && (
+            <>
+              {/* Resize handle: a 6px column the user drags to widen or narrow the panel. */}
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Kéo để đổi kích thước AI Agent Chat"
+                data-testid="agent-chat-resizer"
+                onPointerDown={handleAgentChatResizeStart}
+                style={{
+                  width: 6,
+                  flexShrink: 0,
+                  cursor: 'col-resize',
+                  backgroundColor: 'transparent',
+                  userSelect: 'none',
+                  touchAction: 'none',
+                }}
+              />
+              <AgentChatPanel
+                boardId={boardId}
+                columns={columns}
+                width={agentChatWidth}
+                onClose={() => setAgentChatOpen(false)}
+                attachRequest={agentChatAttachRequest}
+                onAttachmentsChange={setAgentChatAttachedCount}
+                // Phase 14.6 §A1: the picker searches EVERY card of the board, not just the ones the board's own
+                // search box currently shows — "which card do I mean?" is a different question, and inheriting
+                // that filter would hide cards exactly when the user goes looking for them.
+                tasks={allBoardTasks}
+              />
+            </>
+          )}
+
           {/* Drag Overlay for smooth card pickup ghost preview */}
           <DragOverlay>
             {activeDragTask ? (
@@ -864,35 +924,6 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
             ) : null}
           </DragOverlay>
         </DndContext>
-      </div>
-
-      {/* Docked AI Agent Chat (Phase 14.5 §B). Mounted only while open: that is what makes the panel load
-          the stored transcript on open (and re-load when the board changes) instead of on every board view. */}
-      {agentChatOpen && (
-        <>
-          {/* Resize handle: a 6px column the user drags to widen or narrow the panel. */}
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Kéo để đổi kích thước AI Agent Chat"
-            data-testid="agent-chat-resizer"
-            onPointerDown={handleAgentChatResizeStart}
-            style={{ width: 6, cursor: 'col-resize', backgroundColor: 'transparent' }}
-          />
-          <AgentChatPanel
-            boardId={boardId}
-            columns={columns}
-            width={agentChatWidth}
-            onClose={() => setAgentChatOpen(false)}
-            attachRequest={agentChatAttachRequest}
-            onAttachmentsChange={setAgentChatAttachedCount}
-            // Phase 14.6 §A1: the picker searches EVERY card of the board, not just the ones the board's own
-            // search box currently shows — "which card do I mean?" is a different question, and inheriting
-            // that filter would hide cards exactly when the user goes looking for them.
-            tasks={allBoardTasks}
-          />
-        </>
-      )}
       </div>
       )}
 
