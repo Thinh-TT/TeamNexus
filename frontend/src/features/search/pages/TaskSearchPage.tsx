@@ -99,41 +99,25 @@ export const TaskSearchPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      <Content style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-        <Flex vertical gap="large">
+      <Content className="tn-page-container" style={{ maxWidth: 1040 }}>
+        <Flex vertical gap={20}>
           {/* Header controls */}
-          <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
             <Flex align="center" gap={10}>
               <Button
                 type="text"
-                icon={<ArrowLeftOutlined />}
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
                 onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
               />
               <div>
-                <Flex align="center" gap={8} wrap="wrap">
-                  <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    Tìm Kiếm & Lọc Thẻ
-                  </Typography.Title>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: '#4f46e5',
-                      backgroundColor: '#eef2ff',
-                      border: '1px solid #c7d2fe',
-                      borderRadius: 999,
-                      padding: '2px 9px',
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    Ctrl + K
-                  </span>
-                </Flex>
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  Tìm kiếm thông minh trên toàn bộ các bảng trong Workspace
+                <Typography.Title level={3} style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}>
+                  Tìm Kiếm & Lọc Thẻ
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Tìm kiếm nhanh trên toàn bộ các bảng trong Workspace
                 </Typography.Text>
               </div>
             </Flex>
@@ -141,7 +125,7 @@ export const TaskSearchPage: React.FC = () => {
             <Space>
               <Button
                 icon={<ProjectOutlined />}
-                style={{ borderRadius: 8, fontWeight: 500 }}
+                style={{ borderRadius: 6, fontWeight: 500 }}
                 onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
               >
                 Danh sách bảng

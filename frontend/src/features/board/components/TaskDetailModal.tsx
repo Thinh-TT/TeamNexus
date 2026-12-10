@@ -99,10 +99,10 @@ const PRESET_LABEL_COLORS = [
   '#10b981',
   '#06b6d4',
   '#3b82f6',
-  '#6366f1',
+  '#0075de',
   '#8b5cf6',
   '#ec4899',
-  '#64748b',
+  '#615d59',
 ]
 
 export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
@@ -152,7 +152,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   // New label inline form state
   const [isCreatingLabel, setIsCreatingLabel] = useState(false)
   const [newLabelName, setNewLabelName] = useState('')
-  const [newLabelColor, setNewLabelColor] = useState('#6366f1')
+  const [newLabelColor, setNewLabelColor] = useState('#0075de')
 
   const refreshComments = async () => {
     if (!task?.id) return
@@ -414,8 +414,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     margin: 0,
                     borderRadius: 6,
                     backgroundColor: '#f1f5f9',
-                    borderColor: '#e2e8f0',
-                    color: '#0f172a',
+                    borderColor: 'rgba(0,0,0,0.09)',
+                    color: '#191919',
                     fontFamily: 'var(--tn-font-mono, monospace)',
                     fontSize: 12,
                     fontWeight: 700,
@@ -432,7 +432,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     aria-label={`Sao chép mã ${taskCode}`}
                     data-testid="copy-task-number-btn"
                     onClick={() => void handleCopyTaskCode()}
-                    style={{ color: '#64748b', padding: '0 4px', height: 22 }}
+                    style={{ color: '#615d59', padding: '0 4px', height: 22 }}
                   />
                 </Tooltip>
               </Space>
@@ -443,8 +443,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   margin: 0,
                   borderRadius: 6,
                   backgroundColor: '#f1f5f9',
-                  borderColor: '#e2e8f0',
-                  color: '#475569',
+                  borderColor: 'rgba(0,0,0,0.09)',
+                  color: '#615d59',
                   fontFamily: 'var(--tn-font-mono, monospace)',
                   fontSize: 11.5,
                   fontWeight: 600,
@@ -500,10 +500,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   fontSize: 18,
                   fontWeight: 700,
                   lineHeight: 1.4,
-                  color: '#0f172a',
+                  color: '#191919',
                   borderRadius: 8,
-                  border: '1px solid #e2e8f0',
-                  backgroundColor: '#f8fafc',
+                  border: '1px solid rgba(0,0,0,0.09)',
+                  backgroundColor: '#f6f5f4',
                   padding: '8px 12px',
                   whiteSpace: 'normal',
                   wordBreak: 'break-word',
@@ -550,7 +550,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   <Button
                     size="small"
                     icon={<PlusOutlined />}
-                    style={{ borderRadius: 4, fontSize: 12, color: '#64748b' }}
+                    style={{ borderRadius: 4, fontSize: 12, color: '#615d59' }}
                   >
                     Gán nhãn
                   </Button>
@@ -565,7 +565,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     marginTop: 10,
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    background: '#f8fafc',
+                    background: '#f6f5f4',
                   }}
                   styles={{ body: { padding: 10 } }}
                 >
@@ -632,8 +632,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     minHeight: 96,
                     padding: '8px 12px',
                     borderRadius: 8,
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#f8fafc',
+                    border: '1px solid rgba(0,0,0,0.09)',
+                    backgroundColor: '#f6f5f4',
                     lineHeight: '1.6',
                   }}
                 >
@@ -652,14 +652,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 style={{
                   marginBottom: 16,
                   borderRadius: 10,
-                  borderColor: '#e2e8f0',
-                  backgroundColor: '#f8fafc',
+                  borderColor: 'rgba(0,0,0,0.09)',
+                  backgroundColor: '#f6f5f4',
                 }}
                 styles={{ body: { padding: '10px 12px' } }}
               >
                 <Flex align="center" gap={6} style={{ marginBottom: 8 }}>
-                  <GithubOutlined style={{ color: '#0f172a', fontSize: 14 }} />
-                  <Typography.Text strong style={{ fontSize: 12.5, color: '#0f172a' }}>
+                  <GithubOutlined style={{ color: '#191919', fontSize: 14 }} />
+                  <Typography.Text strong style={{ fontSize: 12.5, color: '#191919' }}>
                     Liên kết GitHub ({task.externalLinks.length})
                   </Typography.Text>
                 </Flex>
@@ -678,7 +678,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           padding: '6px 10px',
                           borderRadius: 8,
                           backgroundColor: '#ffffff',
-                          border: '1px solid #e2e8f0',
+                          border: '1px solid rgba(0,0,0,0.09)',
                         }}
                       >
                         <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
@@ -701,14 +701,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             style={{
                               fontSize: 11.5,
                               fontFamily: 'var(--tn-font-mono, monospace)',
-                              color: '#475569',
+                              color: '#615d59',
                               whiteSpace: 'nowrap',
                               flexShrink: 0,
                             }}
                           >
                             {isPr ? 'PR' : 'Issue'} · {link.externalId}
                           </Typography.Text>
-                          <Typography.Text ellipsis style={{ fontSize: 12.5, color: '#0f172a' }}>
+                          <Typography.Text ellipsis style={{ fontSize: 12.5, color: '#191919' }}>
                             {link.title}
                           </Typography.Text>
                         </Flex>
@@ -723,7 +723,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               gap: 4,
                               fontSize: 12,
                               fontWeight: 500,
-                              color: '#4f46e5',
+                              color: '#0075de',
                               whiteSpace: 'nowrap',
                               flexShrink: 0,
                             }}
@@ -815,21 +815,21 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                 <Avatar
                                   size={30}
                                   icon={<GithubOutlined />}
-                                  style={{ backgroundColor: '#0f172a', color: '#ffffff', flexShrink: 0 }}
+                                  style={{ backgroundColor: '#191919', color: '#ffffff', flexShrink: 0 }}
                                   data-testid="github-bot-comment-avatar"
                                 />
                               ) : (
-                                <Avatar size={30} style={{ backgroundColor: '#6366f1', flexShrink: 0 }}>
+                                <Avatar size={30} style={{ backgroundColor: '#0075de', flexShrink: 0 }}>
                                   {comment.authorName?.[0]?.toUpperCase() ?? 'U'}
                                 </Avatar>
                               )}
                               <div
                                 style={{
                                   flex: 1,
-                                  background: isGitHubBot ? '#f1f5f9' : '#f8fafc',
+                                  background: isGitHubBot ? '#f1f5f9' : '#f6f5f4',
                                   padding: '8px 12px',
                                   borderRadius: 8,
-                                  border: isGitHubBot ? '1px solid #cbd5e1' : '1px solid #e2e8f0',
+                                  border: isGitHubBot ? '1px solid #cbd5e1' : '1px solid rgba(0,0,0,0.09)',
                                 }}
                               >
                                 <Flex justify="space-between" align="center">
@@ -846,8 +846,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                           fontWeight: 700,
                                           lineHeight: '16px',
                                           borderRadius: 4,
-                                          backgroundColor: '#0f172a',
-                                          borderColor: '#0f172a',
+                                          backgroundColor: '#191919',
+                                          borderColor: '#191919',
                                           color: '#ffffff',
                                           whiteSpace: 'nowrap',
                                           flexShrink: 0,
@@ -933,7 +933,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
                       {/* Add comment input */}
                       <Flex gap={8} align="flex-start" style={{ marginTop: 8 }}>
-                        <Avatar size={30} src={user?.avatarUrl} style={{ backgroundColor: '#6366f1' }}>
+                        <Avatar size={30} src={user?.avatarUrl} style={{ backgroundColor: '#0075de' }}>
                           {user?.displayName?.[0]?.toUpperCase() ?? 'U'}
                         </Avatar>
                         <div style={{ flex: 1 }}>
@@ -963,7 +963,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               icon={<SendOutlined />}
                               loading={isSubmittingComment}
                               onClick={handleAddComment}
-                              style={{ backgroundColor: '#6366f1' }}
+                              style={{ backgroundColor: '#0075de' }}
                             >
                               Gửi bình luận
                             </Button>
@@ -977,10 +977,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   key: 'agent',
                   label: (
                     <Space size={4}>
-                      <RobotOutlined style={{ color: '#7c3aed' }} />
+                      <RobotOutlined style={{ color: '#0075de' }} />
                       <span>AI Agent</span>
                       {currentRun && currentRun.status === 'Running' && (
-                        <LoadingOutlined style={{ fontSize: 11, color: '#6366f1' }} spin />
+                        <LoadingOutlined style={{ fontSize: 11, color: '#0075de' }} spin />
                       )}
                       {currentRun && currentRun.status === 'AwaitingClarification' && (
                         <Badge count="!" size="small" style={{ backgroundColor: '#f59e0b' }} />
@@ -1016,7 +1016,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   label: (
                     <span data-testid="ai-chat-tab">
                       <Space size={4}>
-                        <RobotOutlined style={{ color: '#6366f1' }} />
+                        <RobotOutlined style={{ color: '#0075de' }} />
                         {/* Phase 14.5 §B: the label now says WHICH chat this is. The board has an
                             "AI Agent Chat" panel of its own, so an unqualified "Hỏi AI" in two places
                             would leave the user guessing how the two differ. */}
@@ -1036,8 +1036,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           <Col xs={24} md={8}>
             <div
               style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                backgroundColor: '#f6f5f4',
+                border: '1px solid rgba(0,0,0,0.09)',
                 borderRadius: 12,
                 padding: 16,
               }}
@@ -1046,7 +1046,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 strong
                 style={{
                   fontSize: 12,
-                  color: '#475569',
+                  color: '#615d59',
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
                   display: 'block',
@@ -1074,7 +1074,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                         label: (
                           <Space>
                             {c.isDone && <CheckCircleFilled style={{ color: '#10b981' }} />}
-                            {c.isInReview && <GithubOutlined style={{ color: '#7c3aed' }} />}
+                            {c.isInReview && <GithubOutlined style={{ color: '#0075de' }} />}
                             <span>{c.name}</span>
                           </Space>
                         ),
@@ -1148,7 +1148,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             size={20}
                             icon={m.memberType === 'ai_agent' ? <RobotOutlined /> : undefined}
                             style={{
-                              backgroundColor: m.memberType === 'ai_agent' ? '#7c3aed' : '#4f46e5',
+                              backgroundColor: m.memberType === 'ai_agent' ? '#0075de' : '#0075de',
                               fontSize: 11,
                             }}
                           >
@@ -1204,7 +1204,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <Divider style={{ margin: '6px 0' }} />
 
                 {/* Meta Timestamps */}
-                <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'var(--tn-font-mono, monospace)' }}>
+                <div style={{ fontSize: 11, color: '#615d59', fontFamily: 'var(--tn-font-mono, monospace)' }}>
                   <div>Tạo lúc: {dayjs(task.createdAt).format('HH:mm DD/MM/YYYY')}</div>
                   <div>Cập nhật: {dayjs(task.updatedAt).format('HH:mm DD/MM/YYYY')}</div>
                 </div>

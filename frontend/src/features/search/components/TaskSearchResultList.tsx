@@ -99,7 +99,7 @@ export const TaskSearchResultList: React.FC<TaskSearchResultListProps> = ({
                 background: '#ffffff',
                 padding: '16px 20px',
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
+                border: '1px solid rgba(0,0,0,0.09)',
                 marginBottom: 10,
                 cursor: 'pointer',
                 transition: 'all 0.2s',
@@ -116,8 +116,8 @@ export const TaskSearchResultList: React.FC<TaskSearchResultListProps> = ({
                           margin: 0,
                           borderRadius: 5,
                           backgroundColor: '#f1f5f9',
-                          borderColor: '#e2e8f0',
-                          color: '#475569',
+                          borderColor: 'rgba(0,0,0,0.09)',
+                          color: '#615d59',
                           fontFamily: "var(--tn-font-mono, 'JetBrains Mono', monospace)",
                           fontSize: 11,
                           fontWeight: 600,
@@ -128,7 +128,7 @@ export const TaskSearchResultList: React.FC<TaskSearchResultListProps> = ({
                         {formatTaskCode(task.taskNumber)}
                       </Tag>
                     )}
-                    <Typography.Text strong style={{ fontSize: 15, color: '#0f172a' }}>
+                    <Typography.Text strong style={{ fontSize: 15, color: '#191919' }}>
                       {task.title}
                     </Typography.Text>
                   </Flex>
@@ -162,13 +162,13 @@ export const TaskSearchResultList: React.FC<TaskSearchResultListProps> = ({
                     <Tag icon={<FolderOutlined />} style={{ borderRadius: 4, margin: 0 }}>
                       {boardName}
                     </Tag>
-                    <Tag style={{ borderRadius: 4, margin: 0, background: '#f1f5f9', color: '#475569' }}>
+                    <Tag style={{ borderRadius: 4, margin: 0, background: '#f1f5f9', color: '#615d59' }}>
                       {columnName}
                     </Tag>
 
                     {task.assigneeName ? (
                       <Space size={4}>
-                        <Avatar size={20} style={{ backgroundColor: '#6366f1', fontSize: 10 }}>
+                        <Avatar size={20} style={{ backgroundColor: '#0075de', fontSize: 10 }}>
                           {task.assigneeName[0]?.toUpperCase()}
                         </Avatar>
                         <Typography.Text type="secondary" style={{ fontSize: 12 }}>

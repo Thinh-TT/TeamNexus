@@ -38,7 +38,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
           </Button>
         </Flex>
       }
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0', height: '100%' }}
+      style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)', height: '100%' }}
       styles={{ body: { padding: '8px 16px' } }}
     >
       {activities.length === 0 ? (
@@ -60,13 +60,13 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
                 gap={12}
                 style={{
                   padding: '10px 0',
-                  borderBottom: '1px solid #f8fafc',
+                  borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
                 }}
               >
                 <Avatar
                   size={28}
                   style={{
-                    backgroundColor: item.authorName ? '#6366f1' : '#94a3b8',
+                    backgroundColor: item.authorName ? '#191919' : '#9b9a97',
                     fontSize: 12,
                     flexShrink: 0,
                   }}

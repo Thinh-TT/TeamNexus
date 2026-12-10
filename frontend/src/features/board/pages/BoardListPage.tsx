@@ -146,81 +146,74 @@ export const BoardListPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       {/* Top Header */}
       <AppHeader workspaceId={workspaceId} />
 
-      <Content style={{ padding: '28px 24px', maxWidth: 1320, margin: '0 auto', width: '100%' }}>
-        <Flex vertical gap="large">
-          {/* Header controls — Luminous Command Banner */}
-          <div
-            style={{
-              padding: '18px 20px',
-              borderRadius: 12,
-              backgroundColor: '#ffffff',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.03)',
-            }}
-          >
-            <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
-              <div>
-                <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                  Danh Sách Bảng Kanban
-                </Typography.Title>
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  {workspaceName ?? 'Quản lý các bảng công việc trong không gian làm việc'}
-                </Typography.Text>
-              </div>
+      <Content className="tn-page-container">
+        <Flex vertical gap={24}>
+          {/* Flat Calm Page Header */}
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <div>
+              <Typography.Title
+                level={3}
+                style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}
+              >
+                Danh Sách Bảng Kanban
+              </Typography.Title>
+              <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                {workspaceName ?? 'Quản lý các bảng công việc trong không gian làm việc'}
+              </Typography.Text>
+            </div>
 
-              <Space wrap size={[8, 8]}>
-                <Tooltip title="Làm mới">
-                  <Button icon={<ReloadOutlined />} onClick={fetchBoards} style={{ borderRadius: 8 }} />
-                </Tooltip>
-                {isManagerOrAdmin && (
-                  <>
-                    <Button
-                      icon={<HistoryOutlined />}
-                      data-testid="workspace-ai-history-btn"
-                      style={{ borderRadius: 8, borderColor: '#e2e8f0', color: '#334155' }}
-                      onClick={() => setAiHistoryOpen(true)}
-                    >
-                      Lịch sử AI
-                    </Button>
-                    <Button
-                      icon={<RobotOutlined />}
-                      data-testid="board-template-btn"
-                      style={{
-                        borderRadius: 8,
-                        borderColor: '#ddd6fe',
-                        backgroundColor: '#f5f3ff',
-                        color: '#7c3aed',
-                        fontWeight: 600,
-                      }}
-                      onClick={() => setAiTemplateModalOpen(true)}
-                    >
-                      Tạo board bằng AI
-                    </Button>
-                  </>
-                )}
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  style={{
-                    backgroundColor: '#4f46e5',
-                    borderColor: '#4f46e5',
-                    borderRadius: 8,
-                    fontWeight: 600,
-                  }}
-                  onClick={() => {
-                    setEditingBoard(null)
-                    setModalOpen(true)
-                  }}
-                >
-                  Tạo Bảng Mới
-                </Button>
-              </Space>
-            </Flex>
-          </div>
+            <Space wrap size={8}>
+              <Tooltip title="Làm mới">
+                <Button icon={<ReloadOutlined />} onClick={fetchBoards} style={{ borderRadius: 6 }} />
+              </Tooltip>
+              {isManagerOrAdmin && (
+                <>
+                  <Button
+                    icon={<HistoryOutlined />}
+                    data-testid="workspace-ai-history-btn"
+                    style={{ borderRadius: 6, borderColor: 'rgba(0, 0, 0, 0.12)', color: '#191919' }}
+                    onClick={() => setAiHistoryOpen(true)}
+                  >
+                    Lịch sử AI
+                  </Button>
+                  <Button
+                    icon={<RobotOutlined />}
+                    data-testid="board-template-btn"
+                    style={{
+                      borderRadius: 6,
+                      borderColor: 'rgba(0, 0, 0, 0.12)',
+                      backgroundColor: '#f6f5f4',
+                      color: '#191919',
+                      fontWeight: 500,
+                    }}
+                    onClick={() => setAiTemplateModalOpen(true)}
+                  >
+                    Tạo board bằng AI
+                  </Button>
+                </>
+              )}
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                style={{
+                  backgroundColor: '#0075de',
+                  borderColor: '#0075de',
+                  borderRadius: 6,
+                  fontWeight: 600,
+                }}
+                onClick={() => {
+                  setEditingBoard(null)
+                  setModalOpen(true)
+                }}
+              >
+                Tạo Bảng Mới
+              </Button>
+            </Space>
+          </Flex>
 
           {/* Boards Grid */}
           {loading ? (
@@ -236,7 +229,7 @@ export const BoardListPage: React.FC = () => {
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  style={{ backgroundColor: '#6366f1', marginTop: 12 }}
+                  style={{ backgroundColor: '#0075de', borderColor: '#0075de', marginTop: 12 }}
                   onClick={() => {
                     setEditingBoard(null)
                     setModalOpen(true)
@@ -252,10 +245,10 @@ export const BoardListPage: React.FC = () => {
                 <Col xs={24} sm={12} lg={8} key={board.id}>
                   <Card
                     hoverable
+                    className="tn-card-calm tn-card-calm-interactive"
                     style={{
-                      borderRadius: 12,
-                      border: '1px solid #e2e8f0',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                      borderRadius: 10,
+                      border: '1px solid rgba(0, 0, 0, 0.09)',
                       height: '100%',
                       display: 'flex',
                       flexDirection: 'column',
@@ -267,24 +260,25 @@ export const BoardListPage: React.FC = () => {
                       <Flex align="center" gap={10}>
                         <div
                           style={{
-                            width: 36,
-                            height: 36,
+                            width: 34,
+                            height: 34,
                             borderRadius: 8,
-                            backgroundColor: '#e0e7ff',
+                            backgroundColor: '#f6f5f4',
+                            border: '1px solid rgba(0, 0, 0, 0.08)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: '#6366f1',
-                            fontSize: 18,
+                            color: '#615d59',
+                            fontSize: 16,
                           }}
                         >
                           <ProjectOutlined />
                         </div>
                         <div>
-                          <Typography.Text strong style={{ fontSize: 16, color: '#0f172a' }}>
+                          <Typography.Text strong style={{ fontSize: 15.5, color: '#191919' }}>
                             {board.name}
                           </Typography.Text>
-                          <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
+                          <Typography.Text style={{ display: 'block', fontSize: 11.5, color: '#9b9a97' }}>
                             Tạo: {dayjs(board.createdAt).format('DD/MM/YYYY')}
                           </Typography.Text>
                         </div>
@@ -326,12 +320,12 @@ export const BoardListPage: React.FC = () => {
                       {board.description || 'Không có mô tả'}
                     </Typography.Paragraph>
 
-                    <Flex justify="flex-end" align="center" style={{ borderTop: '1px solid #f1f5f9', paddingTop: 10 }}>
+                    <Flex justify="flex-end" align="center" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.06)', paddingTop: 10 }}>
                       <Button
                         type="link"
                         size="small"
                         icon={<FolderOpenOutlined />}
-                        style={{ color: '#6366f1', padding: 0 }}
+                        style={{ color: '#0075de', padding: 0, fontWeight: 500 }}
                       >
                         Mở bảng Kanban →
                       </Button>

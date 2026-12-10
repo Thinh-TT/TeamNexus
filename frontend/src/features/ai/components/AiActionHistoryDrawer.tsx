@@ -89,7 +89,7 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
       title={
         <Flex justify="space-between" align="center">
           <Space size={8}>
-            <HistoryOutlined style={{ color: '#6366f1', fontSize: 18 }} />
+            <HistoryOutlined style={{ color: '#0075de', fontSize: 18 }} />
             <span>Lịch sử Hành động AI</span>
             {pendingCount > 0 && (
               <Badge count={pendingCount} style={{ backgroundColor: '#f59e0b' }} />
@@ -109,7 +109,7 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
       onClose={onClose}
       destroyOnHidden={false}
       styles={{
-        body: { padding: '16px', backgroundColor: '#f8fafc' },
+        body: { padding: '16px', backgroundColor: '#f6f5f4' },
       }}
     >
       <Flex vertical gap={12}>

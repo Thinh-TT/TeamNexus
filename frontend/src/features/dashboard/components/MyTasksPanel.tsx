@@ -87,8 +87,16 @@ export const MyTasksPanel: React.FC<MyTasksPanelProps> = ({
         typeof myOpenTasks === 'number' && myOpenTasks > 0 ? (
           <Flex align="center" gap={8}>
             <Tag
-              color="purple"
-              style={{ margin: 0, borderRadius: 999, fontWeight: 600, fontSize: 11.5, whiteSpace: 'nowrap' }}
+              style={{
+                margin: 0,
+                borderRadius: 9999,
+                fontWeight: 600,
+                fontSize: 11.5,
+                whiteSpace: 'nowrap',
+                backgroundColor: '#f6f5f4',
+                borderColor: 'rgba(0, 0, 0, 0.09)',
+                color: '#615d59',
+              }}
             >
               {myOpenTasks} thẻ đang mở
             </Tag>
@@ -104,7 +112,7 @@ export const MyTasksPanel: React.FC<MyTasksPanelProps> = ({
           </Flex>
         ) : null
       }
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0', height: '100%' }}
+      style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)', height: '100%' }}
       styles={{ body: { padding: '12px 16px' } }}
     >
       <Tabs defaultActiveKey="overdue" items={tabItems} />

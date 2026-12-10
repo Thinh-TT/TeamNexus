@@ -14,7 +14,6 @@ import {
   Result,
   Space,
   Spin,
-  Tag,
   Tooltip,
   Typography,
 } from 'antd'
@@ -114,42 +113,27 @@ export const ReportsPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       {/* App Header */}
       <AppHeader workspaceId={workspaceId} />
 
       {/* Main Content */}
-      <Content style={{ padding: '32px 24px', maxWidth: 1200, margin: '0 auto', width: '100%' }}>
-        <Flex vertical gap="large">
+      <Content className="tn-page-container">
+        <Flex vertical gap={20}>
           {/* Top Controls Bar */}
-          <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
-            <Flex align="center" gap={12}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <Flex align="center" gap={10}>
               <Button
                 type="text"
-                icon={<ArrowLeftOutlined />}
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
                 onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
               />
               <div>
-                <Flex align="center" gap={8} wrap="wrap">
-                  <Typography.Title level={3} style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}>
-                    <BarChartOutlined style={{ marginRight: 8, color: '#4f46e5' }} />
-                    Báo Cáo & Xuất Dữ Liệu
-                  </Typography.Title>
-                  <Tag
-                    style={{
-                      margin: 0,
-                      borderRadius: 999,
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: '#4f46e5',
-                      backgroundColor: '#eef2ff',
-                      borderColor: '#c7d2fe',
-                    }}
-                  >
-                    Burndown + Velocity + Excel/PDF
-                  </Tag>
-                </Flex>
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                <Typography.Title level={3} style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}>
+                  <BarChartOutlined style={{ marginRight: 8, color: '#615d59' }} />
+                  Báo Cáo & Xuất Dữ Liệu
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
                   {report
                     ? `${report.workspaceName} ${report.scope.boardName ? `› ${report.scope.boardName}` : ''}`
                     : (contextWorkspaceName ?? 'Đang tải thông tin không gian làm việc...')}
@@ -159,12 +143,12 @@ export const ReportsPage: React.FC = () => {
 
             <Space wrap>
               <Tooltip title="Tải lại dữ liệu">
-                <Button icon={<ReloadOutlined />} onClick={() => reload()} loading={status === 'loading'} style={{ borderRadius: 8 }} />
+                <Button icon={<ReloadOutlined />} onClick={() => reload()} loading={status === 'loading'} style={{ borderRadius: 6 }} />
               </Tooltip>
               <Button
                 type="primary"
                 icon={<DownloadOutlined />}
-                style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8, fontWeight: 600 }}
+                style={{ backgroundColor: '#0075de', borderColor: '#0075de', borderRadius: 6, fontWeight: 600 }}
                 onClick={() => setExportDrawerOpen(true)}
               >
                 Xuất Báo Cáo
@@ -174,8 +158,8 @@ export const ReportsPage: React.FC = () => {
 
           {/* Filters Card */}
           <Card
-            styles={{ body: { padding: '16px 20px' } }}
-            style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+            styles={{ body: { padding: '14px 18px' } }}
+            style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)', backgroundColor: '#f6f5f4' }}
           >
             <ReportFilters
               workspaceId={workspaceId}

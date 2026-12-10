@@ -75,7 +75,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
         size="small"
         style={{
           borderRadius: 8,
-          borderColor: isRunning ? '#93c5fd' : '#e2e8f0',
+          borderColor: isRunning ? '#93c5fd' : 'rgba(0,0,0,0.09)',
           background: isRunning ? '#f0f9ff' : '#ffffff',
         }}
         styles={{ body: { padding: 14 } }}
@@ -156,7 +156,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                 disabled={isRunning}
                 loading={actionLoading}
                 onClick={onStartRun}
-                style={{ backgroundColor: isRunning ? undefined : '#6366f1' }}
+                style={{ backgroundColor: isRunning ? undefined : '#0075de' }}
                 data-testid="start-agent-btn"
               >
                 Chạy Agent
@@ -169,17 +169,17 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
         {currentRun && (
           <Flex gap={24} wrap="wrap" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
             <Statistic
-              title={<span style={{ fontSize: 11.5, color: '#64748b' }}>Lượt gọi Tool</span>}
+              title={<span style={{ fontSize: 11.5, color: '#615d59' }}>Lượt gọi Tool</span>}
               value={currentRun.toolCallCount}
               styles={{ content: { fontSize: 16, fontWeight: 600, color: '#334155' } }}
             />
             <Statistic
-              title={<span style={{ fontSize: 11.5, color: '#64748b' }}>Tổng Token</span>}
+              title={<span style={{ fontSize: 11.5, color: '#615d59' }}>Tổng Token</span>}
               value={currentRun.totalTokens}
               styles={{ content: { fontSize: 16, fontWeight: 600, color: '#334155' } }}
             />
             <Statistic
-              title={<span style={{ fontSize: 11.5, color: '#64748b' }}>Lượt gọi LLM</span>}
+              title={<span style={{ fontSize: 11.5, color: '#615d59' }}>Lượt gọi LLM</span>}
               value={currentRun.llmCallCount}
               styles={{ content: { fontSize: 16, fontWeight: 600, color: '#334155' } }}
             />
@@ -225,10 +225,10 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
       {runDetail?.previousQuestion && (
         <Card
           size="small"
-          style={{ background: '#f8fafc', borderRadius: 8, borderColor: '#e2e8f0' }}
+          style={{ background: '#f6f5f4', borderRadius: 8, borderColor: 'rgba(0,0,0,0.09)' }}
           styles={{ body: { padding: '10px 14px' } }}
         >
-          <Typography.Text strong style={{ fontSize: 12, color: '#475569', display: 'block' }}>
+          <Typography.Text strong style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
             Câu hỏi trước đó:
           </Typography.Text>
           <Typography.Paragraph
@@ -240,7 +240,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
 
           {runDetail.resolutionCommentContent && (
             <>
-              <Typography.Text strong style={{ fontSize: 12, color: '#475569', display: 'block' }}>
+              <Typography.Text strong style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
                 Câu trả lời tiếp nhận:
               </Typography.Text>
               <Typography.Paragraph
@@ -270,7 +270,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
       {currentRun?.aiActionLogId && (
         <div>
           <Divider style={{ margin: '8px 0 14px' }}>
-            <Typography.Text strong style={{ fontSize: 12.5, color: '#6366f1' }}>
+            <Typography.Text strong style={{ fontSize: 12.5, color: '#0075de' }}>
               Bản thảo kết quả cần phê duyệt
             </Typography.Text>
           </Divider>
@@ -286,7 +286,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
         <Collapse
           defaultActiveKey={isRunning ? ['trace'] : []}
           size="small"
-          style={{ borderRadius: 8, background: '#ffffff', border: '1px solid #e2e8f0' }}
+          style={{ borderRadius: 8, background: '#ffffff', border: '1px solid rgba(0,0,0,0.09)' }}
           items={[
             {
               key: 'trace',
@@ -314,7 +314,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                   <Timeline
                     items={trace.map((entry, idx) => ({
                       key: idx,
-                      color: entry.isError ? 'red' : '#6366f1',
+                      color: entry.isError ? 'red' : '#0075de',
                       // AntD v6 deprecated `items.children` in favour of `items.content`.
                       content: (
                         <div style={{ fontSize: 12 }}>
@@ -337,7 +337,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                               style={{
                                 margin: '2px 0',
                                 fontSize: 11,
-                                color: '#64748b',
+                                color: '#615d59',
                                 fontFamily: 'monospace',
                                 background: '#f1f5f9',
                                 padding: '2px 6px',
@@ -353,7 +353,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                               style={{
                                 margin: '2px 0 0',
                                 fontSize: 11,
-                                color: entry.isError ? '#b91c1c' : '#475569',
+                                color: entry.isError ? '#b91c1c' : '#615d59',
                               }}
                             >
                               {entry.resultSummary}

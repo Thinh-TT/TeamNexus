@@ -187,7 +187,7 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
             style={{
               fontFamily: 'var(--tn-font-mono, monospace)',
               fontSize: 11.5,
-              color: '#475569',
+              color: '#615d59',
             }}
           >
             {id.length > 10 ? `${id.slice(0, 8)}…` : id}
@@ -281,11 +281,11 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
     <Card
       data-testid="github-integration-section"
       loading={loading}
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+      style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.09)' }}
       title={
         <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           <Flex align="center" gap={10}>
-            <GithubOutlined style={{ fontSize: 20, color: '#0f172a' }} />
+            <GithubOutlined style={{ fontSize: 20, color: '#191919' }} />
             <div>
               <Flex align="center" gap={8}>
                 <Typography.Text strong style={{ fontSize: 15 }}>
@@ -358,7 +358,7 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
         {config ? (
           <Card
             size="small"
-            style={{ borderRadius: 10, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}
+            style={{ borderRadius: 10, backgroundColor: '#f6f5f4', border: '1px solid rgba(0,0,0,0.09)' }}
           >
             <Row gutter={[16, 12]} align="middle">
               <Col xs={24} md={15}>
@@ -496,7 +496,7 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
 
           <Card
             size="small"
-            style={{ borderRadius: 10, border: '1px solid #e2e8f0', marginBottom: 16 }}
+            style={{ borderRadius: 10, border: '1px solid rgba(0,0,0,0.09)', marginBottom: 16 }}
           >
             <Flex vertical gap={12}>
               <Flex justify="space-between" align="center" gap={12}>
@@ -592,7 +592,7 @@ export const GitHubIntegrationSection: React.FC<GitHubIntegrationSectionProps> =
               loading={saving}
               onClick={() => void handleSave()}
               data-testid={config ? 'save-github-config-btn' : 'enable-github-btn'}
-              style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', borderRadius: 8 }}
+              style={{ backgroundColor: '#0075de', borderColor: '#0075de', borderRadius: 8 }}
             >
               {config ? 'Lưu cấu hình GitHub' : 'Kích hoạt tích hợp GitHub'}
             </Button>

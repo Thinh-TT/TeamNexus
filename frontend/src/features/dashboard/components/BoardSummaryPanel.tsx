@@ -19,7 +19,7 @@ export const BoardSummaryPanel: React.FC<BoardSummaryPanelProps> = ({
   return (
     <Card
       title="Tóm tắt bảng Kanban"
-      style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
+      style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
       styles={{ body: { padding: '16px 20px' } }}
     >
       {boardsTruncated && (
@@ -49,14 +49,14 @@ export const BoardSummaryPanel: React.FC<BoardSummaryPanelProps> = ({
                 key={board.boardId}
                 style={{
                   padding: '16px 0',
-                  borderBottom: '1px solid #f1f5f9',
+                  borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
                 }}
               >
                 <Flex vertical gap={10}>
                   <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
                     <Typography.Link
                       strong
-                      style={{ fontSize: 15, color: '#0f172a' }}
+                      style={{ fontSize: 15, color: '#191919' }}
                       onClick={() =>
                         navigate(`/workspaces/${workspaceId}/boards/${board.boardId}`)
                       }
@@ -85,7 +85,7 @@ export const BoardSummaryPanel: React.FC<BoardSummaryPanelProps> = ({
                   <Progress
                     percent={percent}
                     size="small"
-                    strokeColor="#6366f1"
+                    strokeColor="#0075de"
                     status={percent === 100 ? 'success' : 'normal'}
                   />
 

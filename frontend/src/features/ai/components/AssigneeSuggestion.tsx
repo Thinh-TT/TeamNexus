@@ -78,12 +78,12 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
       <Button
         size="small"
         block
-        icon={<ThunderboltOutlined style={{ color: '#7c3aed' }} />}
+        icon={<ThunderboltOutlined style={{ color: '#0075de' }} />}
         onClick={handleFetchSuggestions}
         style={{
           borderRadius: 8,
-          borderColor: '#ddd6fe',
-          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
+          borderColor: '#cde4fc',
+          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
           color: '#5b21b6',
           fontWeight: 600,
           fontSize: 12,
@@ -107,7 +107,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
           style={{
             marginTop: 8,
             borderRadius: 10,
-            borderColor: '#ddd6fe',
+            borderColor: '#cde4fc',
             backgroundColor: '#ffffff',
             boxShadow: '0 4px 12px rgba(124, 58, 237, 0.08)',
           }}
@@ -115,7 +115,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
         >
           {isLoading && (
             <Flex align="center" justify="center" gap={8} style={{ padding: '12px 0' }}>
-              <LoadingOutlined style={{ fontSize: 16, color: '#7c3aed' }} />
+              <LoadingOutlined style={{ fontSize: 16, color: '#0075de' }} />
               <Typography.Text style={{ fontSize: 12, color: '#5b21b6' }}>
                 Jev đang đối soát hồ sơ kỹ năng và tải việc...
               </Typography.Text>
@@ -142,7 +142,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                 style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: 8 }}
               >
                 <Flex align="center" gap={6} wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
-                  <Typography.Text strong style={{ fontSize: 12.5, color: '#0f172a' }}>
+                  <Typography.Text strong style={{ fontSize: 12.5, color: '#191919' }}>
                     Đánh giá phân công
                   </Typography.Text>
                   <Tag
@@ -163,7 +163,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                     gap={4}
                     style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
                   >
-                    <ClockCircleOutlined style={{ fontSize: 11, color: '#64748b' }} />
+                    <ClockCircleOutlined style={{ fontSize: 11, color: '#615d59' }} />
                     <Typography.Text
                       type="secondary"
                       style={{
@@ -271,8 +271,8 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                         size="small"
                         style={{
                           borderRadius: 8,
-                          borderColor: '#e2e8f0',
-                          backgroundColor: '#f8fafc',
+                          borderColor: 'rgba(0,0,0,0.09)',
+                          backgroundColor: '#f6f5f4',
                         }}
                         styles={{ body: { padding: '8px 10px' } }}
                       >
@@ -280,13 +280,13 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                           <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
                             <Avatar
                               size={24}
-                              style={{ backgroundColor: '#4f46e5', fontSize: 10.5, fontWeight: 600, flexShrink: 0 }}
+                              style={{ backgroundColor: '#0075de', fontSize: 10.5, fontWeight: 600, flexShrink: 0 }}
                             >
                               {cand.displayName?.[0]?.toUpperCase() ?? 'U'}
                             </Avatar>
                             <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
                               <Flex align="center" gap={6} wrap="wrap">
-                                <Typography.Text strong style={{ fontSize: 12, color: '#0f172a' }}>
+                                <Typography.Text strong style={{ fontSize: 12, color: '#191919' }}>
                                   {cand.displayName}
                                 </Typography.Text>
                                 <Tag color="purple" style={{ margin: 0, fontSize: 10.5, fontWeight: 600 }}>
@@ -296,7 +296,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                               {cand.reason && (
                                 <Space size={4}>
                                   <InfoCircleOutlined
-                                    style={{ fontSize: 11, color: '#64748b' }}
+                                    style={{ fontSize: 11, color: '#615d59' }}
                                   />
                                   <Typography.Text
                                     type="secondary"
@@ -318,8 +318,8 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                             disabled={cand.userId === currentAssigneeId}
                             style={{
                               borderRadius: 6,
-                              borderColor: '#c7d2fe',
-                              color: '#4f46e5',
+                              borderColor: '#cde4fc',
+                              color: '#0075de',
                               fontWeight: 500,
                             }}
                           >

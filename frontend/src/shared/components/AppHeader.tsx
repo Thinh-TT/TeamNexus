@@ -1,12 +1,9 @@
 import React from 'react'
-import { Avatar, Dropdown, Flex, Layout, Space, Tag, Typography } from 'antd'
+import { Avatar, Dropdown, Flex, Layout, Space, Typography } from 'antd'
 import type { MenuProps } from 'antd'
 import {
-  AppstoreOutlined,
   DownOutlined,
   LogoutOutlined,
-  SearchOutlined,
-  ThunderboltFilled,
   UserOutlined,
 } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -27,8 +24,8 @@ export interface AppHeaderProps {
 const getWorkspaceSectionLabel = (pathname: string): string => {
   if (pathname.endsWith('/dashboard')) return 'Tổng quan'
   if (pathname.endsWith('/search')) return 'Tìm kiếm & Lọc thẻ'
-  if (pathname.endsWith('/knowledge')) return 'Kho tri thức RAG'
-  if (pathname.endsWith('/members')) return 'Thành viên & AI'
+  if (pathname.endsWith('/knowledge')) return 'Kho tri thức'
+  if (pathname.endsWith('/members')) return 'Thành viên'
   if (pathname.endsWith('/reports')) return 'Báo cáo & Tiến độ'
   if (pathname.endsWith('/activity')) return 'Nhật ký hoạt động'
   if (pathname.endsWith('/settings')) return 'Cài đặt'
@@ -49,7 +46,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const { workspaceName } = useCurrentWorkspace()
 
   const isInsideWorkspaceRoute = Boolean(workspaceId) && location.pathname.startsWith('/workspaces/')
-  const isSearchPage = location.pathname.endsWith('/search')
 
   const menuItems: MenuProps['items'] = [
     {
@@ -73,16 +69,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <Header
       style={{
-        background: 'rgba(255, 255, 255, 0.92)',
+        background: 'rgba(255, 255, 255, 0.96)',
         backdropFilter: 'blur(8px)',
-        borderBottom: '1px solid #e2e8f0',
+        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
         padding: '0 24px',
-        height: 58,
-        lineHeight: '58px',
+        height: 50,
+        lineHeight: '50px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        boxShadow: '0 1px 2px 0 rgba(15, 23, 42, 0.03)',
+        boxShadow: 'none',
         position: 'sticky',
         top: 0,
         zIndex: 20,
@@ -101,8 +97,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 alignItems: 'center',
                 gap: 6,
                 fontSize: 13,
-                fontWeight: 600,
-                color: '#64748b',
+                fontWeight: 500,
+                color: '#615d59',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
                 maxWidth: 220,
@@ -110,17 +106,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 textOverflow: 'ellipsis',
               }}
             >
-              <AppstoreOutlined style={{ color: '#4f46e5', flexShrink: 0 }} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {workspaceName ?? 'Workspace'}
               </span>
             </span>
-            <span style={{ color: '#cbd5e1', fontSize: 13 }}>/</span>
+            <span style={{ color: '#c7c4be', fontSize: 13 }}>/</span>
             {title ? (
               typeof title === 'string' ? (
                 <Typography.Text
                   strong
-                  style={{ color: '#0f172a', fontSize: 13.5, whiteSpace: 'nowrap' }}
+                  style={{ color: '#191919', fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                 >
                   {title}
                 </Typography.Text>
@@ -132,7 +127,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             ) : (
               <Typography.Text
                 strong
-                style={{ color: '#0f172a', fontSize: 13.5, whiteSpace: 'nowrap' }}
+                style={{ color: '#191919', fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}
               >
                 {getWorkspaceSectionLabel(location.pathname)}
               </Typography.Text>
@@ -140,16 +135,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </Flex>
         ) : (
           <Flex align="center" gap={10} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-            <NexusLogo size={30} style={{ cursor: 'pointer', flexShrink: 0 }} />
+            <NexusLogo size={26} style={{ cursor: 'pointer', flexShrink: 0 }} />
             {title ? (
               typeof title === 'string' ? (
                 <Typography.Title
                   level={4}
                   style={{
-                    color: '#0f172a',
+                    color: '#191919',
                     margin: 0,
                     cursor: 'pointer',
                     fontWeight: 700,
+                    fontSize: 16,
                     letterSpacing: '-0.02em',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
@@ -162,105 +158,40 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 title
               )
             ) : (
-              <Flex align="center" gap={8} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                <Typography.Title
-                  level={4}
-                  style={{
-                    color: '#0f172a',
-                    margin: 0,
-                    cursor: 'pointer',
-                    fontWeight: 700,
-                    letterSpacing: '-0.02em',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
-                  onClick={() => navigate('/')}
-                >
-                  TeamNexus
-                </Typography.Title>
-                <Tag
-                  style={{
-                    margin: 0,
-                    borderRadius: 9999,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: '0 8px',
-                    lineHeight: '20px',
-                    background: '#f5f3ff',
-                    color: '#6d28d9',
-                    borderColor: '#ddd6fe',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
-                >
-                  <ThunderboltFilled style={{ fontSize: 10, marginRight: 4 }} />
-                  Hybrid AI v4.2
-                </Tag>
-              </Flex>
+              <Typography.Title
+                level={4}
+                style={{
+                  color: '#191919',
+                  margin: 0,
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  fontSize: 16,
+                  letterSpacing: '-0.02em',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+                onClick={() => navigate('/')}
+              >
+                TeamNexus
+              </Typography.Title>
             )}
           </Flex>
         )}
-
-        {/* Quick Command Search Bar when inside a Workspace (hidden on /search page per Issue #17) */}
-        {workspaceId && !isSearchPage && (
-          <div
-            onClick={() => navigate(`/workspaces/${workspaceId}/search`)}
-            role="searchbox"
-            aria-label="Tìm kiếm nhanh trong workspace"
-            style={{
-              marginLeft: 8,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              height: 32,
-              padding: '0 12px',
-              borderRadius: 8,
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              color: '#64748b',
-              fontSize: 12.5,
-              cursor: 'pointer',
-              lineHeight: '30px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              transition: 'border-color 0.15s ease',
-            }}
-          >
-            <SearchOutlined style={{ fontSize: 13, color: '#94a3b8' }} />
-            <span>Tìm thẻ, tài liệu RAG...</span>
-            <kbd
-              style={{
-                fontFamily: 'var(--tn-font-mono)',
-                fontSize: 10.5,
-                padding: '1px 5px',
-                borderRadius: 4,
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                color: '#475569',
-                lineHeight: '14px',
-              }}
-            >
-              Ctrl+K
-            </kbd>
-          </div>
-        )}
       </Flex>
 
-      <Flex align="center" gap={12} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+      <Flex align="center" gap={10} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
         {children}
 
         {showNotifications && <NotificationBell workspaceId={workspaceId} />}
 
         <Dropdown menu={{ items: menuItems }} placement="bottomRight" arrow trigger={['click']}>
           <Space
-            size="small"
+            size={6}
             style={{
               cursor: 'pointer',
-              color: '#0f172a',
-              padding: '4px 10px',
-              borderRadius: 9999,
-              border: '1px solid #e2e8f0',
-              background: '#f8fafc',
+              color: '#191919',
+              padding: '4px 8px',
+              borderRadius: 6,
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
               flexShrink: 0,
@@ -269,15 +200,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           >
             <Avatar
               src={user?.avatarUrl}
-              size={26}
-              style={{ backgroundColor: '#4f46e5', fontWeight: 600, flexShrink: 0 }}
+              size={24}
+              style={{ backgroundColor: '#191919', fontSize: 11, fontWeight: 600, flexShrink: 0 }}
             >
               {user?.displayName?.[0]?.toUpperCase() ?? 'U'}
             </Avatar>
             <Typography.Text
               style={{
-                color: '#0f172a',
-                fontWeight: 600,
+                color: '#191919',
+                fontWeight: 500,
                 fontSize: 13,
                 maxWidth: 160,
                 overflow: 'hidden',
@@ -289,7 +220,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             >
               {user?.displayName ?? user?.email}
             </Typography.Text>
-            <DownOutlined style={{ fontSize: 10, color: '#64748b' }} />
+            <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
           </Space>
         </Dropdown>
       </Flex>

@@ -74,8 +74,8 @@ const getDecisionSourceBadge = (source?: string | null): SourceBadgeSpec | null 
         label: 'Jev Cloud',
         tooltip: 'Độ tự tin model cục bộ chưa đạt ngưỡng — hệ thống đã tự động chuyển tiếp lên Jev 1.13.',
         color: '#4338ca',
-        bg: '#eef2ff',
-        border: '#c7d2fe',
+        bg: '#f2f9ff',
+        border: '#cde4fc',
       }
     default:
       return null
@@ -85,7 +85,7 @@ const getDecisionSourceBadge = (source?: string | null): SourceBadgeSpec | null 
 /**
  * Jev System 1 triage suggestions for a task (Giai đoạn 14.7 §A3).
  *
- * Styled with the Luminous Enterprise Workspace AI surface (Electric Violet `#7c3aed` / `#f5f3ff`)
+ * Styled with the Luminous Enterprise Workspace AI surface (Electric Violet `#0075de` / `#f2f9ff`)
  * using pure Ant Design components and explicit inline styles (no Tailwind utility classes).
  */
 export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
@@ -102,12 +102,12 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         size="small"
         style={{
           borderRadius: 10,
-          borderColor: '#ddd6fe',
-          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
+          borderColor: '#cde4fc',
+          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
         }}
       >
         <Flex align="center" gap={8}>
-          <LoadingOutlined style={{ fontSize: 14, color: '#7c3aed' }} />
+          <LoadingOutlined style={{ fontSize: 14, color: '#0075de' }} />
           <Typography.Text style={{ fontSize: 12.5, color: '#5b21b6', fontWeight: 500 }}>
             Jev đang phân tích và triage thẻ...
           </Typography.Text>
@@ -153,7 +153,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
       size="small"
       style={{
         borderRadius: 10,
-        borderColor: '#ddd6fe',
+        borderColor: '#cde4fc',
         background: 'linear-gradient(180deg, #faf5ff 0%, #ffffff 100%)',
         boxShadow: '0 0 0 1px rgba(124, 58, 237, 0.06), 0 4px 12px rgba(124, 58, 237, 0.05)',
       }}
@@ -168,7 +168,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 width: 24,
                 height: 24,
                 borderRadius: 6,
-                backgroundColor: '#7c3aed',
+                backgroundColor: '#0075de',
                 color: '#ffffff',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -177,7 +177,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
             >
               <ThunderboltOutlined style={{ fontSize: 13 }} />
             </div>
-            <Typography.Text strong style={{ fontSize: 13, color: '#0f172a' }}>
+            <Typography.Text strong style={{ fontSize: 13, color: '#191919' }}>
               Phân loại thông minh (Jev System 1)
             </Typography.Text>
             <Tag
@@ -222,13 +222,13 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 style={{
                   padding: '1px 7px',
                   borderRadius: 6,
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#f6f5f4',
+                  border: '1px solid rgba(0,0,0,0.09)',
                   whiteSpace: 'nowrap',
                   flexShrink: 0,
                 }}
               >
-                <ClockCircleOutlined style={{ fontSize: 11, color: '#64748b' }} />
+                <ClockCircleOutlined style={{ fontSize: 11, color: '#615d59' }} />
                 <Typography.Text
                   type="secondary"
                   style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)', fontWeight: 500 }}
@@ -243,7 +243,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 <Button
                   type="text"
                   size="small"
-                  icon={<ReloadOutlined style={{ fontSize: 12, color: '#64748b' }} />}
+                  icon={<ReloadOutlined style={{ fontSize: 12, color: '#615d59' }} />}
                   aria-label="Phân loại lại"
                   data-testid="jev-triage-refresh-btn"
                   onClick={onRefresh}
@@ -273,17 +273,17 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   key: 'domain',
                   label: 'Miền kỹ thuật',
                   value: suggestedDomain || 'Chung',
-                  color: '#4f46e5',
-                  bg: '#eef2ff',
-                  border: '#c7d2fe',
+                  color: '#0075de',
+                  bg: '#f2f9ff',
+                  border: '#cde4fc',
                 },
                 {
                   key: 'workType',
                   label: 'Loại hình',
                   value: suggestedWorkType || 'Feature',
-                  color: '#7c3aed',
-                  bg: '#f5f3ff',
-                  border: '#ddd6fe',
+                  color: '#0075de',
+                  bg: '#f2f9ff',
+                  border: '#cde4fc',
                 },
                 {
                   key: 'priority',
@@ -335,8 +335,8 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 block
                 icon={<CheckCircleOutlined />}
                 style={{
-                  backgroundColor: '#7c3aed',
-                  borderColor: '#7c3aed',
+                  backgroundColor: '#0075de',
+                  borderColor: '#0075de',
                   borderRadius: 8,
                   fontWeight: 600,
                   boxShadow: '0 2px 6px rgba(124, 58, 237, 0.25)',
@@ -358,7 +358,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         {/* ---- branch 2: OfferChoices (0.50 <= confidence < 0.85) ---- */}
         {isOfferChoices(routingAdvice) && (
           <Flex vertical gap={8}>
-            <Typography.Text style={{ fontSize: 12, color: '#475569' }}>
+            <Typography.Text style={{ fontSize: 12, color: '#615d59' }}>
               Jev đề xuất các lựa chọn tiềm năng nhất. Nhấp để chọn:
             </Typography.Text>
 
@@ -374,7 +374,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                       aria-label={label}
                       style={{
                         borderRadius: 6,
-                        borderColor: '#ddd6fe',
+                        borderColor: '#cde4fc',
                         backgroundColor: '#ffffff',
                       }}
                       onClick={() => onSelectOption?.(opt)}
@@ -383,7 +383,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                         <Typography.Text type="secondary" style={{ fontSize: 10.5 }}>
                           {fieldLabel(opt.field)}
                         </Typography.Text>
-                        <Typography.Text strong style={{ fontSize: 12, color: '#0f172a' }}>
+                        <Typography.Text strong style={{ fontSize: 12, color: '#191919' }}>
                           {opt.value}
                         </Typography.Text>
                         {probPct > 0 && (

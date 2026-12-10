@@ -67,7 +67,7 @@ export const TaskSearchFilters: React.FC<TaskSearchFiltersProps> = ({
   return (
     <Card
       size="small"
-      style={{ borderRadius: 10, border: '1px solid #e2e8f0', background: '#ffffff' }}
+      style={{ borderRadius: 10, border: '1px solid rgba(0,0,0,0.09)', background: '#ffffff' }}
       styles={{ body: { padding: '16px 20px' } }}
     >
       <Flex vertical gap={12}>

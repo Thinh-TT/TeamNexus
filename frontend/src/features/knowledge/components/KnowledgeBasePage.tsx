@@ -215,82 +215,64 @@ export const KnowledgeBasePage: React.FC = () => {
   ]
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
 
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 24px',
-          minHeight: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <Flex align="center" gap={12}>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            aria-label="Quay lại danh sách bảng"
-            onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
-          />
-          <Typography.Title level={4} style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>
-            <DatabaseOutlined style={{ marginRight: 8, color: '#4f46e5' }} />
-            Kho tri thức
-          </Typography.Title>
-          <Tag
-            style={{
-              margin: 0,
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#7c3aed',
-              backgroundColor: '#f5f3ff',
-              borderColor: '#ddd6fe',
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            pgvector 1536-dim RAG
-          </Tag>
-        </Flex>
+      <Content className="tn-page-container">
+        <Flex vertical gap={20}>
+          <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
+            <Flex align="center" gap={10}>
+              <Button
+                type="text"
+                icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
+                aria-label="Quay lại danh sách bảng"
+                onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
+              />
+              <div>
+                <Typography.Title
+                  level={3}
+                  style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em' }}
+                >
+                  <DatabaseOutlined style={{ marginRight: 8, color: '#615d59' }} />
+                  Kho tri thức
+                </Typography.Title>
+                <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
+                  Quản lý tài liệu ngữ cảnh phục vụ tra cứu AI trong workspace
+                </Typography.Text>
+              </div>
+            </Flex>
 
-        <Space wrap>
-          <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={loading} style={{ borderRadius: 8 }}>
-            Làm mới
-          </Button>
-          <Tooltip
-            title={
-              !enabled
-                ? 'Bộ nhớ ngữ nghĩa đang tắt (Jev:RagEnabled)'
-                : !isManagerOrAdmin
-                  ? 'Chỉ Manager hoặc Admin mới có quyền thêm tài liệu'
-                  : ''
-            }
-          >
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              disabled={!canManage}
-              onClick={() => setFormOpen(true)}
-              data-testid="knowledge-add-document"
-              style={{
-                backgroundColor: canManage ? '#4f46e5' : undefined,
-                borderColor: canManage ? '#4f46e5' : undefined,
-                borderRadius: 8,
-                fontWeight: 600,
-              }}
-            >
-              Thêm tài liệu
-            </Button>
-          </Tooltip>
-        </Space>
-      </div>
-
-      <Content style={{ padding: '24px 32px', maxWidth: 1200, margin: '0 auto', width: '100%' }}>
+            <Space wrap>
+              <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={loading} style={{ borderRadius: 6 }}>
+                Làm mới
+              </Button>
+              <Tooltip
+                title={
+                  !enabled
+                    ? 'Bộ nhớ ngữ nghĩa đang tắt (Jev:RagEnabled)'
+                    : !isManagerOrAdmin
+                      ? 'Chỉ Manager hoặc Admin mới có quyền thêm tài liệu'
+                      : ''
+                }
+              >
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  disabled={!canManage}
+                  onClick={() => setFormOpen(true)}
+                  data-testid="knowledge-add-document"
+                  style={{
+                    backgroundColor: canManage ? '#0075de' : undefined,
+                    borderColor: canManage ? '#0075de' : undefined,
+                    borderRadius: 6,
+                    fontWeight: 600,
+                  }}
+                >
+                  Thêm tài liệu
+                </Button>
+              </Tooltip>
+            </Space>
+          </Flex>
         {!enabled && (
           <Alert
             type="warning"
@@ -319,57 +301,33 @@ export const KnowledgeBasePage: React.FC = () => {
 
         {enabled && (
           <>
-            <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+            <Row gutter={[12, 12]}>
               <Col xs={24} sm={8}>
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    borderRadius: 10,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #4f46e5',
-                  }}
-                >
-                  <Text type="secondary" style={{ fontSize: 11.5, display: 'block' }}>
-                    TỔNG TÀI LIỆU NGỮ NGHĨA
+                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                  <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
+                    Tổng tài liệu ngữ nghĩa
                   </Text>
-                  <Text strong style={{ fontSize: 18, color: '#0f172a', fontFamily: "'JetBrains Mono', monospace" }}>
+                  <Text strong style={{ fontSize: 18, color: '#191919', fontFamily: 'var(--tn-font-mono)' }}>
                     {documents.length} tài liệu
                   </Text>
                 </div>
               </Col>
               <Col xs={24} sm={8}>
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    borderRadius: 10,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #10b981',
-                  }}
-                >
-                  <Text type="secondary" style={{ fontSize: 11.5, display: 'block' }}>
-                    VECTOR CHUNKS ĐÃ LẬP CHỈ MỤC
+                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                  <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
+                    Vector chunks đã lập chỉ mục
                   </Text>
-                  <Text strong style={{ fontSize: 18, color: '#059669', fontFamily: "'JetBrains Mono', monospace" }}>
+                  <Text strong style={{ fontSize: 18, color: '#1aae39', fontFamily: 'var(--tn-font-mono)' }}>
                     {documents.reduce((sum, d) => sum + (d.chunkCount || 0), 0)} chunks
                   </Text>
                 </div>
               </Col>
               <Col xs={24} sm={8}>
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    borderRadius: 10,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderTop: '3px solid #7c3aed',
-                  }}
-                >
-                  <Text type="secondary" style={{ fontSize: 11.5, display: 'block' }}>
-                    CƠ CHẾ KIỂM SOÁT AI
+                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                  <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
+                    Cơ chế kiểm soát AI
                   </Text>
-                  <Text strong style={{ fontSize: 13.5, color: '#6d28d9' }}>
+                  <Text strong style={{ fontSize: 13.5, color: '#191919' }}>
                     Human-in-the-Loop (Manager Approval)
                   </Text>
                 </div>
@@ -381,13 +339,12 @@ export const KnowledgeBasePage: React.FC = () => {
               showIcon
               title="Mọi thay đổi tài liệu đều cần Manager duyệt"
               description="Yêu cầu thêm hoặc xoá tài liệu được ghi thành một đề xuất chờ duyệt trong Lịch sử AI; bộ nhớ chỉ thay đổi sau khi Manager phê duyệt."
-              style={{ marginBottom: 16 }}
             />
           </>
         )}
 
         {enabled && (
-          <Card style={{ borderRadius: 12, border: '1px solid #e2e8f0' }}>
+          <Card style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}>
             <Table<KnowledgeDocument>
               dataSource={documents}
               columns={columns}
@@ -406,6 +363,7 @@ export const KnowledgeBasePage: React.FC = () => {
             />
           </Card>
         )}
+        </Flex>
       </Content>
 
       <KnowledgeDocumentForm

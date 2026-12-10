@@ -126,7 +126,7 @@ export const AcceptInvitationPage: React.FC = () => {
   // 1. Trường hợp không có token
   if (!token) {
     return (
-      <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
         <Result
           status="error"
           title="400"
@@ -144,7 +144,7 @@ export const AcceptInvitationPage: React.FC = () => {
   // 2. Trường hợp gặp các mã lỗi API (403, 404, 410)
   if (errorCode === 403) {
     return (
-      <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
         <Result
           status="403"
           title="403 - Không có quyền truy cập"
@@ -164,7 +164,7 @@ export const AcceptInvitationPage: React.FC = () => {
 
   if (errorCode === 410) {
     return (
-      <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
         <Result
           status="warning"
           title="410 - Lời mời không còn hiệu lực"
@@ -184,7 +184,7 @@ export const AcceptInvitationPage: React.FC = () => {
 
   if (errorCode === 404) {
     return (
-      <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
         <Result
           status="404"
           title="404 - Không tìm thấy"
@@ -202,11 +202,11 @@ export const AcceptInvitationPage: React.FC = () => {
   // 3. Trường hợp chưa đăng nhập
   if (!isAuthenticated) {
     return (
-      <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-        <Header style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '0 24px', display: 'flex', alignItems: 'center' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+        <Header style={{ background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.08)', padding: '0 24px', display: 'flex', alignItems: 'center' }}>
           <Flex align="center" gap={10} style={{ cursor: 'pointer' }} onClick={() => navigate('/')}>
             <NexusLogo size={32} />
-            <Typography.Title level={3} style={{ color: '#0f172a', margin: 0, fontWeight: 700, letterSpacing: '-0.5px' }}>
+            <Typography.Title level={3} style={{ color: '#191919', margin: 0, fontWeight: 700, letterSpacing: '-0.5px' }}>
               TeamNexus
             </Typography.Title>
           </Flex>
@@ -218,8 +218,8 @@ export const AcceptInvitationPage: React.FC = () => {
               maxWidth: 480,
               width: '100%',
               borderRadius: 12,
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              border: '1px solid rgba(0,0,0,0.09)',
+              boxShadow: 'var(--tn-shadow-card)',
               textAlign: 'center',
               padding: '12px 16px',
             }}
@@ -227,9 +227,9 @@ export const AcceptInvitationPage: React.FC = () => {
             <Avatar
               size={56}
               icon={<MailOutlined />}
-              style={{ backgroundColor: '#6366f1', marginBottom: 16 }}
+              style={{ backgroundColor: '#0075de', marginBottom: 16 }}
             />
-            <Typography.Title level={4} style={{ color: '#0f172a', marginBottom: 8 }}>
+            <Typography.Title level={4} style={{ color: '#191919', marginBottom: 8 }}>
               Bạn nhận được lời mời tham gia workspace
             </Typography.Title>
             <Typography.Paragraph type="secondary" style={{ fontSize: 14, marginBottom: 24 }}>
@@ -262,11 +262,11 @@ export const AcceptInvitationPage: React.FC = () => {
 
   // 4. Đã đăng nhập và đang tải thông tin preview
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-      <Header style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '0 24px', display: 'flex', alignItems: 'center' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+      <Header style={{ background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.08)', padding: '0 24px', display: 'flex', alignItems: 'center' }}>
         <Flex align="center" gap={10} style={{ cursor: 'pointer' }} onClick={() => navigate('/')}>
           <NexusLogo size={32} />
-          <Typography.Title level={3} style={{ color: '#0f172a', margin: 0, fontWeight: 700, letterSpacing: '-0.5px' }}>
+          <Typography.Title level={3} style={{ color: '#191919', margin: 0, fontWeight: 700, letterSpacing: '-0.5px' }}>
             TeamNexus
           </Typography.Title>
         </Flex>
@@ -283,8 +283,8 @@ export const AcceptInvitationPage: React.FC = () => {
               maxWidth: 540,
               width: '100%',
               borderRadius: 12,
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              border: '1px solid rgba(0,0,0,0.09)',
+              boxShadow: 'var(--tn-shadow-card)',
               padding: '12px 16px',
             }}
           >
@@ -293,7 +293,7 @@ export const AcceptInvitationPage: React.FC = () => {
                 size={54}
                 shape="square"
                 icon={<ProjectOutlined />}
-                style={{ backgroundColor: '#4f46e5', fontSize: 24 }}
+                style={{ backgroundColor: '#0075de', fontSize: 24 }}
               >
                 {preview.workspaceName?.[0]?.toUpperCase()}
               </Avatar>
@@ -301,7 +301,7 @@ export const AcceptInvitationPage: React.FC = () => {
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   Lời mời tham gia
                 </Typography.Text>
-                <Typography.Title level={4} style={{ margin: 0, color: '#0f172a' }}>
+                <Typography.Title level={4} style={{ margin: 0, color: '#191919' }}>
                   {preview.workspaceName}
                 </Typography.Title>
               </div>
@@ -345,7 +345,7 @@ export const AcceptInvitationPage: React.FC = () => {
                 icon={<CheckCircleOutlined />}
                 loading={accepting}
                 onClick={handleAccept}
-                style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
+                style={{ backgroundColor: '#1aae39', borderColor: '#1aae39' }}
               >
                 Tham gia ngay
               </Button>

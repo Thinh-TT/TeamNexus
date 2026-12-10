@@ -92,10 +92,18 @@ const renderConnectionStatus = (
     case 'connected':
       return (
         <Tooltip title="Real-time: Kết nối máy chủ ổn định. Mọi thay đổi được đồng bộ tức thì.">
-          <Tag color="success" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 12 }}>
-            <Badge status="success" />
-            <span style={{ fontSize: 11.5 }}>Đã kết nối</span>
-          </Tag>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 11.5,
+              color: '#615d59',
+            }}
+          >
+            <span className="tn-live-dot" />
+            <span>Đã kết nối</span>
+          </span>
         </Tooltip>
       )
     case 'reconnecting':
@@ -107,7 +115,7 @@ const renderConnectionStatus = (
               : 'Đang cố gắng kết nối lại máy chủ Real-time...'
           }
         >
-          <Tag color="warning" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 12 }}>
+          <Tag color="warning" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 9999 }}>
             <SyncOutlined spin />
             <span style={{ fontSize: 11.5 }}>Đang kết nối lại</span>
           </Tag>
@@ -116,7 +124,7 @@ const renderConnectionStatus = (
     case 'connecting':
       return (
         <Tooltip title="Đang khởi tạo kết nối SignalR...">
-          <Tag color="processing" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 12 }}>
+          <Tag color="processing" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 9999 }}>
             <LoadingOutlined spin />
             <span style={{ fontSize: 11.5 }}>Đang kết nối</span>
           </Tag>
@@ -127,7 +135,7 @@ const renderConnectionStatus = (
       return (
         <Flex align="center" gap={6}>
           <Tooltip title="Mất kết nối máy chủ Real-time. Dữ liệu sẽ cập nhật lại khi kết nối phục hồi.">
-            <Tag color="default" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 12 }}>
+            <Tag color="default" style={{ display: 'flex', alignItems: 'center', gap: 4, margin: 0, borderRadius: 9999 }}>
               <Badge status="default" />
               <span style={{ fontSize: 11.5 }}>Mất kết nối</span>
             </Tag>
@@ -136,7 +144,7 @@ const renderConnectionStatus = (
             <Button
               size="small"
               onClick={reconnect}
-              style={{ fontSize: 11.5, height: 22, padding: '0 8px', borderRadius: 10 }}
+              style={{ fontSize: 11.5, height: 22, padding: '0 8px', borderRadius: 6 }}
             >
               Kết nối lại
             </Button>
@@ -558,41 +566,40 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         display: 'flex',
         flexDirection: 'column',
         height: '100vh',
-        backgroundColor: '#f8fafc',
+        backgroundColor: '#ffffff',
         overflow: 'hidden',
       }}
     >
-      {/* Top Bar - Tier 1: Board Info & Main Action Buttons (Luminous Command Surface) */}
+      {/* Top Bar - Tier 1: Board Info & Main Action Buttons (Notion Calm Bar) */}
       <div
         style={{
-          background: 'rgba(255, 255, 255, 0.94)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid #e2e8f0',
+          background: '#ffffff',
+          borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
           padding: '12px 24px',
-          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
         }}
       >
         <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
           {/* Left: Navigation & Board Info */}
-          <Flex align="center" gap={12}>
+          <Flex align="center" gap={10}>
             <Button
               type="text"
-              icon={<ArrowLeftOutlined />}
+              size="small"
+              icon={<ArrowLeftOutlined style={{ color: '#615d59' }} />}
               onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}
-              style={{ borderRadius: 8 }}
+              style={{ borderRadius: 6 }}
             />
             <div>
-              <Flex align="center" gap={8} wrap="wrap">
+              <Flex align="center" gap={10} wrap="wrap">
                 <Typography.Title
                   level={4}
-                  style={{ margin: 0, color: '#0f172a', fontWeight: 700, letterSpacing: '-0.02em' }}
+                  style={{ margin: 0, color: '#191919', fontWeight: 700, fontSize: 16, letterSpacing: '-0.02em' }}
                 >
                   {board?.name ?? 'Kanban Board'}
                 </Typography.Title>
                 {renderConnectionStatus(connectionStatus, reconnect, isColdStarting)}
               </Flex>
               {board?.description && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                <Typography.Text style={{ fontSize: 12, color: '#9b9a97' }}>
                   {board.description}
                 </Typography.Text>
               )}
@@ -600,23 +607,26 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
           </Flex>
 
           {/* Right: Primary Actions & Tools */}
-          <Flex align="center" gap={8} wrap="wrap">
+          <Flex align="center" gap={14} wrap="wrap">
             {/* Direct Notification Bell shortcut on Kanban toolbar (Phase 15.7 B8) */}
             <Tooltip title="Trung tâm thông báo">
-              <Badge count={unreadNotificationCount} size="small" offset={[-2, 2]}>
-                <Button
-                  type="text"
-                  icon={<BellOutlined style={{ fontSize: 16, color: '#475569' }} />}
-                  aria-label="Mở trung tâm thông báo"
-                  data-testid="board-notification-bell-btn"
-                  onClick={() => setNotificationOpen(true)}
-                  style={{ borderRadius: 8 }}
-                />
-              </Badge>
+              <span style={{ display: 'inline-flex', marginRight: 4 }}>
+                <Badge count={unreadNotificationCount} size="small" overflowCount={99} offset={[-2, 4]}>
+                  <Button
+                    type="text"
+                    icon={<BellOutlined style={{ fontSize: 15, color: '#615d59' }} />}
+                    aria-label="Mở trung tâm thông báo"
+                    data-testid="board-notification-bell-btn"
+                    onClick={() => setNotificationOpen(true)}
+                    style={{ borderRadius: 6 }}
+                  />
+                </Badge>
+              </span>
             </Tooltip>
 
-            {/* Consolidated AI Assistant Dropdown (Phase 15.1 Audit #5) */}
-            <Badge count={pendingAiActionCount} offset={[-4, 4]}>
+            {/* Consolidated AI Assistant Dropdown */}
+            <span style={{ display: 'inline-flex', marginRight: 2 }}>
+              <Badge count={pendingAiActionCount} size="small" overflowCount={99} offset={[-2, 2]}>
               <Dropdown
                 trigger={['click']}
                 placement="bottomRight"
@@ -624,7 +634,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                   items: [
                     {
                       key: 'ai-smart-setup',
-                      icon: <RobotOutlined style={{ color: '#7c3aed' }} />,
+                      icon: <RobotOutlined style={{ color: '#0075de' }} />,
                       label: 'AI Smart Setup',
                       onClick: () => setSmartSetupModalOpen(true),
                     },
@@ -632,7 +642,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                       ? [
                           {
                             key: 'ai-observer',
-                            icon: <RadarChartOutlined style={{ color: '#5b21b6' }} />,
+                            icon: <RadarChartOutlined style={{ color: '#615d59' }} />,
                             label: 'AI Observer',
                             onClick: () => setObserverRunsOpen(true),
                           },
@@ -642,7 +652,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                       key: 'ai-notifications',
                       icon: (
                         <BellOutlined
-                          style={{ color: unreadNotificationCount > 0 ? '#b91c1c' : '#475569' }}
+                          style={{ color: unreadNotificationCount > 0 ? '#c9372c' : '#615d59' }}
                         />
                       ),
                       label: (
@@ -659,7 +669,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                       key: 'ai-history',
                       icon: (
                         <HistoryOutlined
-                          style={{ color: pendingAiActionCount > 0 ? '#92400e' : '#475569' }}
+                          style={{ color: pendingAiActionCount > 0 ? '#dd5b00' : '#615d59' }}
                         />
                       ),
                       label: (
@@ -669,7 +679,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                             <Badge
                               count={pendingAiActionCount}
                               size="small"
-                              style={{ backgroundColor: '#d97706' }}
+                              style={{ backgroundColor: '#dd5b00' }}
                             />
                           )}
                         </Flex>
@@ -680,23 +690,22 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                 }}
               >
                 <Button
-                  type="primary"
-                  icon={<RobotOutlined />}
+                  icon={<RobotOutlined style={{ color: '#0075de' }} />}
                   data-testid="board-ai-assistant-dropdown"
                   style={{
-                    borderRadius: 8,
-                    borderColor: '#7c3aed',
-                    color: '#ffffff',
-                    fontWeight: 600,
-                    backgroundColor: '#7c3aed',
-                    boxShadow: '0 2px 6px rgba(124, 58, 237, 0.22)',
-                    fontSize: 12.5,
+                    borderRadius: 6,
+                    borderColor: 'rgba(0, 0, 0, 0.12)',
+                    color: '#191919',
+                    fontWeight: 500,
+                    backgroundColor: '#ffffff',
+                    fontSize: 13,
                   }}
                 >
-                  Trợ lý AI <DownOutlined style={{ fontSize: 10 }} />
+                  Trợ lý AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
                 </Button>
               </Dropdown>
-            </Badge>
+              </Badge>
+            </span>
 
             {/* View switch (Giai đoạn 13 §1): "Bảng Kanban" (mặc định) ⇄ "Lịch theo hạn chót". */}
             <Segmented
@@ -707,10 +716,10 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                 { label: 'Bảng Kanban', value: 'kanban' },
                 { label: 'Lịch', value: 'calendar' },
               ]}
-              style={{ borderRadius: 8 }}
+              style={{ borderRadius: 6 }}
             />
 
-            {/* Compact Add Column Icon Button (Phase 15.1 Audit #6 — full dashed "+ Thêm cột" card sits at end of columns) */}
+            {/* Compact Add Column Icon Button */}
             <Tooltip title="Thêm cột mới">
               <Button
                 icon={<PlusOutlined />}
@@ -720,9 +729,9 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                   setColumnModalOpen(true)
                 }}
                 style={{
-                  borderRadius: 8,
-                  borderColor: '#cbd5e1',
-                  color: '#334155',
+                  borderRadius: 6,
+                  borderColor: 'rgba(0, 0, 0, 0.12)',
+                  color: '#191919',
                 }}
               />
             </Tooltip>
@@ -730,12 +739,12 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         </Flex>
       </div>
 
-      {/* Top Bar - Tier 2: Search, Filters & Summary */}
+      {/* Top Bar - Tier 2: Compact Search, Filters & Summary */}
       <div
         style={{
-          background: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '8px 24px',
+          background: '#faf9f7',
+          borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+          padding: '7px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -746,12 +755,12 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         {/* Left: Search & Workspace Search Link */}
         <Flex align="center" gap={10} style={{ flex: '1 1 320px', maxWidth: 540 }}>
           <Input
-            prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+            prefix={<SearchOutlined style={{ color: '#9b9a97' }} />}
             placeholder="Tìm kiếm thẻ, nhãn, người..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             allowClear
-            style={{ width: 270, borderRadius: 8, backgroundColor: '#f8fafc' }}
+            style={{ width: 260, borderRadius: 6, backgroundColor: '#ffffff' }}
           />
 
           <Button
@@ -762,7 +771,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
               navigate(`/workspaces/${workspaceId}/search?boardId=${boardId}${qParam}`)
             }}
             data-testid="board-search-workspace-btn"
-            style={{ padding: '0 4px', fontSize: 12.5, fontWeight: 500, color: '#4f46e5' }}
+            style={{ padding: '0 4px', fontSize: 12.5, fontWeight: 500, color: '#0075de' }}
           >
             Tìm trong workspace →
           </Button>
@@ -770,21 +779,17 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
         {/* Right: Filter & Quick Summary */}
         <Flex align="center" gap={10}>
-          <Tag
+          <span
             style={{
-              margin: 0,
-              borderRadius: 9999,
-              backgroundColor: '#f8fafc',
-              borderColor: '#e2e8f0',
-              color: '#475569',
-              fontSize: 11.5,
+              color: '#9b9a97',
+              fontSize: 12,
               fontFamily: 'var(--tn-font-mono, monospace)',
             }}
           >
             {searchQuery || priorityFilter !== 'ALL'
               ? `Hiển thị ${filteredTaskCount}/${totalTaskCount} thẻ (${columns.length} cột)`
               : `${columns.length} cột · ${totalTaskCount} thẻ`}
-          </Tag>
+          </span>
 
           <Select
             value={priorityFilter}
@@ -792,10 +797,10 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
             style={{ width: 145 }}
             options={[
               { value: 'ALL', label: 'Tất cả mức độ' },
-              { value: 'Urgent', label: '🔴 Khẩn cấp' },
-              { value: 'High', label: '🟠 Cao' },
-              { value: 'Medium', label: '🔵 Trung bình' },
-              { value: 'Low', label: '⚪ Thấp' },
+              { value: 'Urgent', label: 'Khẩn cấp' },
+              { value: 'High', label: 'Cao' },
+              { value: 'Medium', label: 'Trung bình' },
+              { value: 'Low', label: 'Thấp' },
             ]}
           />
 
@@ -803,7 +808,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
             <Button
               icon={<ReloadOutlined />}
               onClick={refetch}
-              style={{ borderRadius: 8 }}
+              style={{ borderRadius: 6 }}
             />
           </Tooltip>
         </Flex>
@@ -859,38 +864,28 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
               />
             ))}
 
-            {/* "+ Thêm cột" Button Card at the end of columns */}
+            {/* "+ Thêm cột" Ghost Button at the end of columns */}
             <div
               style={{
-                minWidth: 260,
-                width: 260,
-                borderRadius: 14,
-                border: '1.5px dashed #cbd5e1',
-                padding: '16px',
+                minWidth: 248,
+                width: 248,
+                borderRadius: 10,
+                border: '1px dashed rgba(0, 0, 0, 0.14)',
+                padding: '10px 12px',
                 textAlign: 'center',
-                backgroundColor: '#ffffff80',
+                backgroundColor: 'transparent',
                 cursor: 'pointer',
-                transition: 'all 0.18s ease-in-out',
+                transition: 'border-color 0.16s ease, background-color 0.16s ease',
               }}
               onClick={() => {
                 setEditingColumn(null)
                 setColumnModalOpen(true)
               }}
             >
-              <Button
-                type="dashed"
-                block
-                icon={<PlusOutlined />}
-                style={{
-                  borderRadius: 8,
-                  height: 38,
-                  borderColor: '#cbd5e1',
-                  color: '#64748b',
-                  fontWeight: 500,
-                }}
-              >
-                Thêm cột mới
-              </Button>
+              <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
+                <PlusOutlined style={{ fontSize: 12 }} />
+                <span>Thêm cột mới</span>
+              </Flex>
             </div>
           </div>
 
