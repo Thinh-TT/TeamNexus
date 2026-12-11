@@ -60,7 +60,7 @@
 - **Quản lý trạng thái & Kéo-thả:** Zustand cho trạng thái bảng Kanban/phiên đăng nhập, `@dnd-kit/core` + `@dnd-kit/sortable` cho thao tác kéo-thả thẻ trên bảng và kéo thẻ thả trực tiếp vào khung AI Agent Chat.
 - **Giao tiếp API & SSE Streaming:** Axios (`httpClient` tự động đính kèm cookie và header `X-XSRF-TOKEN`) cho REST API; sử dụng `fetch` + `ReadableStream` + `TextDecoder` cho các luồng SSE `POST` (do `EventSource` mặc định của trình duyệt không hỗ trợ phương thức `POST` và header CSRF).
 
-### 2.7. Ứng dụng Di động (Mobile — Giai đoạn 16)
+### 2.7. Ứng dụng Di động (Mobile — Giai đoạn 17)
 - **Công nghệ:** Flutter 3.x / Dart 3.x, giao diện Material 3, tái sử dụng chung toàn bộ hệ thống REST API và hợp đồng DTO append-only với bản Web.
 - **Lưu ý kỹ thuật:** Sử dụng `signalr_netcore` để đồng bộ thời gian thực với `BoardHub` và `flutter_secure_storage` (KeyStore / Keychain) để bảo vệ phiên đăng nhập trên thiết bị di động.
 
@@ -95,6 +95,15 @@
   - `WebhookOutboxExternalAlertSink` cắm vào điểm nối `IExternalAlertSink` của `NotificationService` (an toàn, không làm gián đoạn giao dịch chính nếu kênh ngoài lỗi). Tiến trình `WebhookOutboxRunner` gửi tin bất đồng bộ với chiến lược thử lại `5s → 30s → 2m → 10m → 30m` và tự ngắt mạch sau 10 lỗi liên tiếp.
   - `WebhookUrlValidator` cưỡng chế giao thức `https://` (cổng 443), chỉ cho phép tên miền thuộc danh sách trắng (`hooks.slack.com/services/...`, `discord.com/api/webhooks/...`, `discordapp.com/api/webhooks/...`) và chặn toàn bộ địa chỉ IP trần, `localhost`, loopback, link-local cùng dải mạng riêng RFC1918.
 - **Xác thực GitHub Webhook (`HMAC-SHA256`):** Endpoint công khai `POST /api/webhooks/github/{webhookToken:guid}` giới hạn kích thước body tối đa `256 KB` (`413`), xác thực chữ ký `X-Hub-Signature-256` trực tiếp trên mảng byte thô bằng hàm so sánh hằng thời gian `CryptographicOperations.FixedTimeEquals` (`401`), và chống phát lại dựa trên khóa duy nhất `(integration_id, delivery_id)`.
+
+### 2.13. Tối ưu Chi phí AI bằng Model Cascading & ONNX Runtime (Giai đoạn 15.6)
+- **Công nghệ:** `Microsoft.ML.OnnxRuntime` & `Microsoft.ML.Tokenizers` chạy suy luận cục bộ trực tiếp trên CPU trong `TeamNexus.Modules.Ai`, bọc dưới cổng `IJevDecisionProvider` qua decorator `CascadingJevDecisionProvider` (`Cloud` | `LocalOnly` | `Cascade`, mặc định `Cloud`).
+- **2 Student Models tự host (`ml-models/`):** Auto-Triage Multilingual Transformer INT8 (`triage-student.onnx`, hiệu chỉnh Temperature Scaling + Multi-Head Gate) và Observer Risk LightGBM 3-Head Merged ONNX (`observer-risk-student.onnx`, 15 đặc trưng chuẩn 1-1 `ObserverSignalDetector`). Chi tiết đầy đủ tại [`08-model-cascading-and-knowledge-distillation.md`](08-model-cascading-and-knowledge-distillation.md).
+
+### 2.14. Stateless MCP Server có Giải trình (Giai đoạn 16 — Thiết kế đã chốt)
+- **Công nghệ:** SDK chính thức **`ModelContextProtocol.AspNetCore`** trên `.NET 10` chạy chế độ **`options.Stateless = true`** (Streamable HTTP, endpoint `POST /mcp`), đặt gọn trong `TeamNexus.Modules.Ai` để không giữ session trong RAM, chịu cold-start Render và không cần sticky session sau Cloudflare.
+- **Xác thực & Guardrails:** Tách biệt hoàn toàn khỏi Cookie/CSRF của `/api/*` — chỉ chấp nhận **Workspace-scoped Bearer Token** (`tnx_mcp_<prefix>_<secret>`, lưu hash 1 chiều `SHA-256`, plaintext hiển thị 1 lần), kiểm tra **Live Workspace Membership & Role** trên mỗi request, giới hạn body `128 KB` (`413`), ASP.NET Core `RateLimiter` per-token (`429`) và ghi vết đầy đủ tại `mcp_audit_logs`.
+- **Accountability & Bề mặt Full MCP Suite:** Cung cấp 14 Tools (Read, `pgvector` RAG, ONNX/Jev Triage, Strict Propose, Async ReAct Trigger), 5 Resources (`teamnexus://workspace/...`) và 3 Prompts; 100% thao tác ghi từ MCP chỉ tạo `Pending` `AiActionLog` qua `AiActionService` (`Approve` / `Undo 100%`). Chi tiết đầy đủ tại [`09-stateless-mcp-server-design.md`](09-stateless-mcp-server-design.md).
 
 ---
 
