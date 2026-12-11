@@ -1,7 +1,7 @@
 # TeamNexus — Tối ưu Chi phí AI Hệ thống 1 bằng Model Cascading & Knowledge Distillation
 
 > **Tài liệu thứ 08 của `project-docs/`.** Kế thừa trực tiếp từ [`06-adjust-and-upgrade-with-jev.md`](06-adjust-and-upgrade-with-jev.md) (Kiến trúc Hybrid AI System-1/System-2) và [`05-academic-project-transition.md`](05-academic-project-transition.md) (Định hướng Đồ án Học thuật).
-> **Giai đoạn thực thi:** **Giai đoạn 15.6** (ưu tiên hoàn thành trước Giai đoạn 16 — Ứng dụng Di động Flutter).
+> **Giai đoạn thực thi:** **Giai đoạn 15.6** (ưu tiên hoàn thành trước Giai đoạn 16 — Stateless MCP Server và Giai đoạn 17 — Ứng dụng Di động Flutter).
 >
 > **Nguyên tắc bất biến:**
 > - **Giữ nguyên 4 modules nghiệp vụ:** Toàn bộ hạ tầng suy luận cục bộ (ONNX Runtime) và định tuyến phân tầng nằm gọn trong `TeamNexus.Modules.Ai` (không tạo project thứ 5, không thay đổi schema CSDL).

@@ -33,11 +33,13 @@ TeamNexus/
 ### Core Documentation Index (`project-docs/`)
 - [`01-system-specification.md`](project-docs/01-system-specification.md): System boundaries & functional requirements across phases.
 - [`02-tech-stack-decisions.md`](project-docs/02-tech-stack-decisions.md): Architectural Decision Records (ADRs) & infrastructure constraints.
-- [`03-roadmap.md`](project-docs/03-roadmap.md): Master roadmap (Phases 1 → 16) with verified metrics and deviation summaries.
+- [`03-roadmap.md`](project-docs/03-roadmap.md): Master roadmap (Phases 1 → 17) with verified metrics and deviation summaries.
 - [`04-database-design.md`](project-docs/04-database-design.md): PostgreSQL ERD, table schemas, index strategies, and migration history.
 - [`05-academic-project-transition.md`](project-docs/05-academic-project-transition.md): Academic project transition overview, inherited baseline vs. new AI/ecosystem contributions.
 - [`06-adjust-and-upgrade-with-jev.md`](project-docs/06-adjust-and-upgrade-with-jev.md): Hybrid AI architecture (TypeSafe Jev 1.13 System-1 + DeepSeek System-2).
 - [`07-external-integrations-design.md`](project-docs/07-external-integrations-design.md): Design specification for Phase 15 external integrations (Slack, Discord, GitHub).
+- [`08-model-cascading-and-knowledge-distillation.md`](project-docs/08-model-cascading-and-knowledge-distillation.md): Phase 15.6 AI cost optimization via ONNX Model Cascading & Knowledge Distillation.
+- [`09-stateless-mcp-server-design.md`](project-docs/09-stateless-mcp-server-design.md): Phase 16 technical design for the Accountable Stateless MCP Server (`POST /mcp`).
 - [`tasks/`](project-docs/tasks/): Phase-by-phase implementation plans (`phase-*.md`), frontend handover contracts, and execution logs.
 - [`report/`](project-docs/report/): Verification reports, live production audit matrices, and performance benchmarks.
 
@@ -46,7 +48,7 @@ TeamNexus/
 ## 2. Spec-Driven Agentic Workflow
 
 1. **Pre-Implementation Audit (*Khảo sát đầu kỳ*):**
-   - Always read the relevant spec in `project-docs/01..07-*.md` and the active task plan in `project-docs/tasks/phase-*.md` before writing code.
+   - Always read the relevant spec in `project-docs/01..09-*.md` and the active task plan in `project-docs/tasks/phase-*.md` before writing code.
    - Inspect existing services, endpoints, hooks, and components first. **Never rewrite or duplicate functionality that already exists in the repo.**
 2. **Codebase Conventions Beat Draft Docs (*"Số đo thắng tài liệu"*):**
    - When a task plan or design draft diverges from established codebase conventions, align with the actual codebase:
@@ -77,6 +79,7 @@ TeamNexus/
 - **Minimal APIs:** Group routes in static `Endpoints/*Endpoints.cs` classes and attach `.AddEndpointFilter<DomainExceptionFilter>()` so domain exceptions (`NotFoundException`, `ForbiddenException`, `BadRequestException`, `ConflictException`, `AiProviderException`) map deterministically to `{ error, status }`.
 - **CSRF Filter:** Attach `.AddEndpointFilter<AntiforgeryValidationEndpointFilter>()` on all cookie-authenticated state-changing endpoints (`POST`, `PUT`, `PATCH`, `DELETE`).
   - *Exception:* Server-to-server inbound webhooks (e.g., `POST /api/webhooks/github/{webhookToken:guid}`) must use `.AllowAnonymous()`, skip cookie/CSRF filters, enforce a strict request body size limit, and authenticate raw request bytes via `HMAC-SHA256` + `CryptographicOperations.FixedTimeEquals`.
+  - *Exception (Phase 16 MCP):* Stateless MCP endpoint (`POST /mcp`) skips cookie/CSRF filters (must **never** fall back to browser JWT cookies), enforces a `128 KB` body size limit (`413`), authenticates via workspace-scoped Bearer token (`tnx_mcp_...`, `SHA-256` + `FixedTimeEquals` + Live Workspace Membership/Role check), and applies per-token `RateLimiter` (`429`). All MCP write tools must go through `AiActionService` (`Pending → Approve → Undo`).
 - **Two-Layer RBAC:**
   - **Global Identity Role (`Admin` | `User`):** Only use `SystemAdminPolicy` for platform-wide administration.
   - **Workspace Role (`Admin` | `Manager` | `Member` in `workspace_members.role`):** All workspace/board/task endpoints use `.RequireAuthorization()` + service-layer verification via `IWorkspaceAccess`.
@@ -90,7 +93,7 @@ TeamNexus/
 - **Subtask Delegation Snapshot:** Appliers that delegate task creation to `CreateSubtasksApplier` (such as `RecoveryPlanApplier` for `SplitSubtasks`) must copy `createdTaskIds` to their own `applied_snapshot` so `UndoAsync` can soft-delete the created tasks.
 
 ### 3.4. Append-Only DTO Contract Rule
-- Existing response/request positional records (`TaskResponse`, `ColumnResponse`, `BoardResponse`, `DashboardResponse`, `WorkspaceMemberResponse`, `AiActionLogResponse`, `ExternalAlertMessage`) are locked contracts shared with tests and the upcoming Phase 16 Flutter mobile app.
+- Existing response/request positional records (`TaskResponse`, `ColumnResponse`, `BoardResponse`, `DashboardResponse`, `WorkspaceMemberResponse`, `AiActionLogResponse`, `ExternalAlertMessage`) are locked contracts shared with tests and the upcoming Phase 17 Flutter mobile app.
 - **Never rename, remove, or reorder existing positional parameters.** Always append new fields at the very end with default values (e.g., `long TaskNumber = 0, IReadOnlyList<TaskExternalLinkSummaryResponse>? ExternalLinks = null`).
 
 ### 3.5. Hybrid AI (Jev 1.13 System-1 + DeepSeek System-2) & Security Guards

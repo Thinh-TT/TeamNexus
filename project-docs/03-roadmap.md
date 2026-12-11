@@ -2,7 +2,7 @@
 
 > Tài liệu theo dõi tiến độ tổng thể và các tiêu chí hoàn thành (Definition of Done – DoD) qua từng giai đoạn của dự án **TeamNexus**.
 >
-> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `15.6 (✅)` → `16 (⏳)`.
+> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `15.6 (✅)` → `16 (⏳)` → `17 (⏳)`.
 
 ---
 
@@ -29,7 +29,8 @@
 | **14.7** | Kiến trúc Hybrid AI với Jev, Personas, ReAct & RAG (`pgvector`) | ✅ Hoàn thành | 14 | 1.167 | 738 |
 | **15** | Tích hợp Hệ sinh thái Bên ngoài (Slack, Discord, GitHub) | ✅ Hoàn thành | 16 | 1.346 | 799 |
 | **15.6** | Tối ưu Chi phí AI: Model Cascading & Knowledge Distillation (ONNX v2) | ✅ Hoàn thành | 16 | 1.381 *(701 Pure)* | 803 |
-| **16** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
+| **16** | Stateless MCP Server có Giải trình (Streamable HTTP) | ⏳ Chưa bắt đầu | — | — | — |
+| **17** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
 
 ---
 
@@ -318,7 +319,27 @@ Giải quyết bài toán chi phí API bên thứ 3 và phụ thuộc nhà cung 
 
 ---
 
-## Giai đoạn 16: Ứng dụng Di động Đa nền tảng (Flutter) — ⏳ CHƯA BẮT ĐẦU
+## Giai đoạn 16: Stateless MCP Server có Giải trình — ⏳ CHƯA BẮT ĐẦU
+
+Mở rộng TeamNexus thành nền tảng **Agentic AI hai chiều (AI-Native & Agent-Ready)** thông qua **Stateless MCP Server** chuẩn **Streamable HTTP** (`ModelContextProtocol.AspNetCore`, `options.Stateless = true`, endpoint `POST /mcp`) đặt gọn trong `TeamNexus.Modules.Ai`. Cho phép các AI IDE / AI Client bên ngoài (Cursor, Claude Desktop, VS Code Copilot, Antigravity) truy vấn Kanban (`TN-123`), tìm kiếm tri thức `pgvector` RAG, gọi tầng Hybrid AI System-1 (ONNX Cascade + Jev), đề xuất thay đổi qua Lớp Giải trình (`100% Pending → Approve → Undo`) và kích hoạt ReAct Agent Executor bất đồng bộ.
+
+**Lộ trình triển khai qua 4 phân đoạn con (`16.1` → `16.4`):**
+1. **16.1 — Nền tảng CSDL (Migration #17), Workspace MCP Token & Guardrails:** Bổ sung 2 bảng (`workspace_mcp_tokens`, `mcp_audit_logs`), định dạng token `tnx_mcp_...` (hash `SHA-256`, plaintext chỉ hiển thị 1 lần), 5 API quản trị token/audit, `McpBearerAuthMiddleware` (Live Workspace Membership/Role check), giới hạn body `128 KB`, `RateLimiter` per-token và tiến trình `McpAuditRetentionRunner`.
+2. **16.2 — Stateless MCP Host, Read/RAG/Triage Tools, Resources & Prompts:** Cài đặt `ModelContextProtocol.AspNetCore` (`Stateless = true`), `McpEntityResolver` (`TN-123` + tên Bảng/Cột), `McpPayloadSanitizer` (zero PII/email), 5 Read/RAG Tools, 2 Hybrid AI Tools (`decisionSource`), 5 Read-only Resources (`teamnexus://workspace/...`) và 3 Workflow Prompts.
+3. **16.3 — Accountability Propose Tools & Async ReAct Agent Execution:** Mở rộng Append-Only `Source`/`SourceLabel` trên `AiActionLogResponse`, triển khai 5 Strict Accountability Propose Tools (`100% Pending → Approve → Undo`) và 2 Async Agent Execution Tools (`trigger_agent_run`, `get_agent_run_status`) đòi Scope `execute_agent` + `Manager+`.
+4. **16.4 — Giao diện Quản trị MCP, Badge `[MCP]`, E2E & Đồng bộ Tài liệu:** Bổ sung Tab 3 `MCP Server` trên `WorkspaceSettingsPage` (quản lý Token, 4-IDE 1-Click Copy JSON Config, bảng Audit Logs keyset), huy hiệu `[MCP]` trên `AiActionLogItem`, kiểm chứng E2E thực chiến với MCP Inspector / AI IDE và đồng bộ tài liệu Đợt B.
+
+**Yêu cầu hoàn thiện (DoD):**
+- [ ] Hoàn thành Migration #17 (`Phase16StatelessMcpServer`, nâng tổng lên `37` bảng vật lý, `has-pending-model-changes` sạch, `0 Warning / 0 Error`).
+- [ ] Điểm cuối `POST /mcp` vận hành không trạng thái (`Stateless = true`), cung cấp đủ **14 Tools**, **5 Resources** và **3 Prompts**, bảo vệ bằng Bearer Token `SHA-256` + Live Role Check + RateLimiter + giới hạn body `128 KB`.
+- [ ] Bảo toàn 100% bất biến `Zero Direct Write`: mọi tool `propose_*` chỉ tạo `AiActionLog` trạng thái `Pending` kèm nguồn MCP, hỗ trợ `Approve` và `Undo` 100%.
+- [ ] Hoàn thiện giao diện quản trị MCP (Tab 3 Cài đặt Workspace, 4-IDE Copy Config, Audit Logs) và badge `[MCP]` trên `AiActionLogItem`; toàn bộ cổng kiểm thử BE & FE PASS 100%.
+
+> **Hồ sơ chi tiết:** Thiết kế kỹ thuật [`09-stateless-mcp-server-design.md`](09-stateless-mcp-server-design.md) · Kế hoạch tổng thể [`tasks/phase-16-0-stateless-mcp-server-master-plan.md`](tasks/phase-16-0-stateless-mcp-server-master-plan.md) (`phase-16-1..16-4.md`).
+
+---
+
+## Giai đoạn 17: Ứng dụng Di động Đa nền tảng (Flutter) — ⏳ CHƯA BẮT ĐẦU
 
 Xây dựng ứng dụng di động đa nền tảng (iOS & Android) bằng **Flutter** tái sử dụng chung toàn bộ hệ thống REST API và hợp đồng DTO append-only hiện có, tích hợp `signalr_netcore` để đồng bộ thời gian thực và kiểm thử trên thiết bị thật.
 

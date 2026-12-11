@@ -332,20 +332,12 @@ Hệ thống tài liệu thiết kế, kiến trúc và nghiệm thu được t�
 
 - 📋 [`01-system-specification.md`](project-docs/01-system-specification.md): Đặc tả yêu cầu hệ thống, ranh giới kiến trúc và 12 nhóm năng lực chức năng cốt lõi (Giai đoạn 1 → 15).
 - 📐 [`02-tech-stack-decisions.md`](project-docs/02-tech-stack-decisions.md): Hồ sơ quyết định kiến trúc & công nghệ (ADR): Modular Monolith, Hybrid AI, `pgvector` RAG, Transactional Outbox và Bảo mật.
-- 🗺️ [`03-roadmap.md`](project-docs/03-roadmap.md): Lộ trình thực thi tổng thể 16 giai đoạn kèm bảng tổng hợp số đo kiểm thử và migration.
+- 🗺️ [`03-roadmap.md`](project-docs/03-roadmap.md): Lộ trình thực thi tổng thể 17 giai đoạn kèm bảng tổng hợp số đo kiểm thử và migration.
 - 🗄️ [`04-database-design.md`](project-docs/04-database-design.md): Thiết kế cơ sở dữ liệu PostgreSQL (Sơ đồ ERD, đặc tả 35 bảng vật lý, chỉ mục HNSW và lịch sử 16 EF Core migrations).
 - 🎓 [`05-academic-project-transition.md`](project-docs/05-academic-project-transition.md): Định hướng chuyển đổi từ Dự án Cá nhân sang Đồ án Học thuật, phân định khối lượng kế thừa và tổng hợp các đóng góp AI & Hệ sinh thái mở.
 - ⚡ [`06-adjust-and-upgrade-with-jev.md`](project-docs/06-adjust-and-upgrade-with-jev.md): Kiến trúc chuyên sâu về Hybrid AI (TypeSafe Jev 1.13 System 1 kết hợp DeepSeek System 2, Multi-Agent Personas và Semantic RAG).
 - 🔗 [`07-external-integrations-design.md`](project-docs/07-external-integrations-design.md): Thiết kế kỹ thuật Giai đoạn 15: Tích hợp Slack/Discord Transactional Outbox và GitHub Webhooks tự động hóa hai chiều.
+- 🧠 [`08-model-cascading-and-knowledge-distillation.md`](project-docs/08-model-cascading-and-knowledge-distillation.md): Tối ưu chi phí AI Hệ thống 1 (Giai đoạn 15.6) bằng Model Cascading, Knowledge Distillation và 2 Student Models ONNX Runtime chạy CPU trong `.NET 10`.
+- 🔌 [`09-stateless-mcp-server-design.md`](project-docs/09-stateless-mcp-server-design.md): Thiết kế kỹ thuật Giai đoạn 16: Stateless MCP Server có giải trình (`ModelContextProtocol.AspNetCore`, Streamable HTTP `POST /mcp`, 14 Tools · 5 Resources · 3 Prompts).
 - 📝 [`tasks/`](project-docs/tasks/): Kế hoạch thi hành từng giai đoạn (`phase-*.md`) và thư mục [`tasks/handovers/`](project-docs/tasks/handovers/) chứa tài liệu bàn giao hợp đồng API/UI.
 - 📊 [`report/`](project-docs/report/): Báo cáo kết quả kiểm thử nghiệm thu (`phase-*-test-report.md`), kiểm toán môi trường Production và thư mục [`report/reviews/`](project-docs/report/reviews/).
-
----
-
-## 📄 Bản Quyền & Giấy Phép (License)
-
-Dự án được phân phối dưới giấy phép **MIT License**. Chi tiết xem tại tập tin `LICENSE`.
-
-<p align="center">
-  Phát triển với sự tận tâm bởi kỹ sư TeamNexus • 2026
-</p>
