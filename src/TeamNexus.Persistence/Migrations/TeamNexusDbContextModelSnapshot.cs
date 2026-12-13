@@ -287,6 +287,80 @@ namespace TeamNexus.Persistence.Migrations
                     b.ToTable("activity_logs", (string)null);
                 });
 
+            modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BoardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("board_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<string>("PersonaKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("persona_key");
+
+                    b.Property<string>("ScopeType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("scope_type");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid?>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_agent_chat_conversations");
+
+                    b.HasIndex("BoardId")
+                        .HasDatabaseName("ix_agent_chat_conversations_board_id");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_agent_chat_conversations_workspace_id");
+
+                    b.HasIndex("UserId", "LastMessageAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_agent_chat_conversations_user_recent");
+
+                    b.HasIndex("UserId", "ScopeType", "WorkspaceId", "BoardId", "LastMessageAt")
+                        .IsDescending(false, false, false, false, true)
+                        .HasDatabaseName("ix_agent_chat_conversations_user_scope");
+
+                    b.ToTable("agent_chat_conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_agent_chat_conversations_scope", "(\"scope_type\" = 'Global' AND \"workspace_id\" IS NULL AND \"board_id\" IS NULL) OR (\"scope_type\" = 'Workspace' AND \"workspace_id\" IS NOT NULL AND \"board_id\" IS NULL) OR (\"scope_type\" = 'Board' AND \"workspace_id\" IS NOT NULL AND \"board_id\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_agent_chat_conversations_scope_type", "\"scope_type\" IN ('Global', 'Workspace', 'Board')");
+                        });
+                });
+
             modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -353,6 +427,84 @@ namespace TeamNexus.Persistence.Migrations
                             t.HasCheckConstraint("ck_agent_chat_messages_role", "\"role\" IN ('User', 'Assistant')");
 
                             t.HasCheckConstraint("ck_agent_chat_messages_scope", "num_nonnulls(\"board_id\", \"task_id\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatTurn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActionCards")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("action_cards");
+
+                    b.Property<string>("Attachments")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("attachments");
+
+                    b.Property<int?>("CompletionTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("completion_tokens");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("PersonaKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("persona_key");
+
+                    b.Property<int?>("PromptTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("prompt_tokens");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("ToolTrace")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("tool_trace");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_agent_chat_turns");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_agent_chat_turns_created");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_agent_chat_turns_user_id");
+
+                    b.HasIndex("ConversationId", "CreatedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_agent_chat_turns_conversation_created");
+
+                    b.ToTable("agent_chat_turns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_agent_chat_turns_role", "\"role\" IN ('User', 'Assistant')");
                         });
                 });
 
@@ -2452,6 +2604,28 @@ namespace TeamNexus.Persistence.Migrations
                         .HasConstraintName("fk_activity_logs_workspaces_workspace_id");
                 });
 
+            modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatConversation", b =>
+                {
+                    b.HasOne("TeamNexus.Persistence.Data.Entities.Board", null)
+                        .WithMany()
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_agent_chat_conversations_boards_board_id");
+
+                    b.HasOne("TeamNexus.Persistence.Data.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_agent_chat_conversations_asp_net_users_user_id");
+
+                    b.HasOne("TeamNexus.Persistence.Data.Entities.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_agent_chat_conversations_workspaces_workspace_id");
+                });
+
             modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatMessage", b =>
                 {
                     b.HasOne("TeamNexus.Persistence.Data.Entities.Board", null)
@@ -2478,6 +2652,22 @@ namespace TeamNexus.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_agent_chat_messages_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentChatTurn", b =>
+                {
+                    b.HasOne("TeamNexus.Persistence.Data.Entities.AgentChatConversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_agent_chat_turns_agent_chat_conversations_conversation_id");
+
+                    b.HasOne("TeamNexus.Persistence.Data.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_agent_chat_turns_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("TeamNexus.Persistence.Data.Entities.AgentRun", b =>

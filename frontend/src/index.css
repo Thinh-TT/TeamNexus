@@ -29,6 +29,23 @@
   --tn-ai-border: #cde4fc;
   --tn-ai-glow: 0 2px 8px rgba(0, 117, 222, 0.08);
 
+  /* Light-Violet Glass Surfaces (NexusLogo Purple Ribbon Palette #C084FC -> #8B5CF6 -> #6D28D9) */
+  --tn-violet-glass-bg: linear-gradient(
+    135deg,
+    rgba(245, 243, 255, 0.88) 0%,
+    rgba(238, 242, 255, 0.86) 100%
+  );
+  --tn-violet-glass-popup-bg: linear-gradient(
+    180deg,
+    rgba(249, 247, 255, 0.92) 0%,
+    rgba(244, 242, 255, 0.9) 100%
+  );
+  --tn-violet-glass-border: rgba(139, 92, 246, 0.36);
+  --tn-violet-glass-shadow: 0 12px 32px rgba(109, 40, 217, 0.16),
+    0 2px 8px rgba(139, 92, 246, 0.1);
+  --tn-violet-popup-shadow: 0 24px 64px rgba(109, 40, 217, 0.22),
+    0 6px 20px rgba(15, 23, 42, 0.08);
+
   /* Restrained Semantic Status */
   --tn-success: #1aae39;
   --tn-success-bg: #eefaf1;
@@ -191,4 +208,25 @@ pre,
 
 ::-webkit-scrollbar-thumb:hover {
   background: #bab6ae;
+}
+
+@keyframes tnAiPopupRise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes tnAiDockDropPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.28), var(--tn-violet-glass-shadow);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(139, 92, 246, 0.14), var(--tn-violet-glass-shadow);
+  }
 }

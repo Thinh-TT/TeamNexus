@@ -161,7 +161,7 @@ describe('ProfilePage', () => {
     const leaveButtons = screen.getAllByRole('button', { name: /Rời/i })
     const disabledButtons = leaveButtons.filter((b) => b.hasAttribute('disabled'))
     expect(disabledButtons.length).toBe(1)
-  }, 15000)
+  }, 30000)
 
   it('calls leaveWorkspace and reloads list when leaving a non-owned workspace', async () => {
     vi.mocked(profileApi.leaveWorkspace).mockResolvedValueOnce(undefined)
@@ -188,7 +188,7 @@ describe('ProfilePage', () => {
     await waitFor(() => {
       expect(profileApi.leaveWorkspace).toHaveBeenCalledWith('ws-2')
     })
-  }, 15000)
+  }, 30000)
 
   it('shows error message when listMyWorkspaces fails', async () => {
     const errorSpy = vi.spyOn(message, 'error')

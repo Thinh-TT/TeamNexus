@@ -1,10 +1,13 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TeamNexus.Modules.Ai.Options;
 using TeamNexus.Modules.Ai.Services.Agent;
+using TeamNexus.Modules.Ai.Services.AgentChat;
 
 namespace TeamNexus.Modules.Ai.Services;
 
@@ -26,7 +29,7 @@ namespace TeamNexus.Modules.Ai.Services;
 ///   <c>FAKE:*</c> sentinel in the prompt (see <see cref="AgentMarkers"/>).</item>
 /// </list>
 /// </summary>
-public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStreamingProvider
+public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStreamingProvider, IAiToolStreamingProvider
 {
     /// <summary>Number of sample tasks; <see cref="DeepSeekOptions.MaxTaskCount"/> can trim it further.</summary>
     private const int SampleTaskCount = 3;
@@ -369,6 +372,305 @@ public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStr
         {
             yield return new AiStreamChunk(null, EstimateTokens(request), 0, Done: true);
         }
+    }
+
+    // ---- Phase 17: Unified Agent Chat streaming + tool-calling -------------
+
+    public async IAsyncEnumerable<AiToolStreamChunk> StreamChatAsync(
+        AiChatRequest request,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        if (!request.SystemPrompt.Contains(UnifiedAgentChatPrompts.Marker, StringComparison.Ordinal))
+        {
+            throw new AiProviderException(
+                "FakeAiProvider: prompt không phải của Unified AI Agent Chat (thiếu marker ở system prompt).");
+        }
+
+        var toolCount = request.Messages.Count(m => string.Equals(m.Role, "tool", StringComparison.Ordinal));
+        var lastUserText = request.Messages
+            .LastOrDefault(m => string.Equals(m.Role, "user", StringComparison.Ordinal))?.Content
+            ?? string.Empty;
+
+        var promptTokens = Math.Max(1, (request.SystemPrompt.Length + request.Messages.Sum(m => m.Content?.Length ?? 0)) / 4);
+
+        if (toolCount == 0 && request.Tools.Count > 0)
+        {
+            var calls = BuildUnifiedToolCalls(request.SystemPrompt, lastUserText);
+            if (calls.Count > 0)
+            {
+                await Task.Yield();
+                yield return new AiToolStreamChunk(
+                    TextDelta: null,
+                    CompletedToolCalls: calls,
+                    PromptTokens: promptTokens,
+                    CompletionTokens: 32,
+                    FinishReason: "tool_calls",
+                    Done: true);
+                yield break;
+            }
+        }
+
+        var answer = BuildUnifiedAnswer(request.SystemPrompt, lastUserText, request.Messages);
+        var chunks = SplitIntoChunks(answer, ChunkSizeCharacters);
+
+        for (var i = 0; i < chunks.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            await Task.Yield();
+
+            var isLast = i == chunks.Count - 1;
+            yield return new AiToolStreamChunk(
+                TextDelta: chunks[i],
+                CompletedToolCalls: null,
+                PromptTokens: isLast ? promptTokens : null,
+                CompletionTokens: isLast ? Math.Max(1, answer.Length / 4) : null,
+                FinishReason: isLast ? "stop" : null,
+                Done: isLast);
+        }
+
+        if (chunks.Count == 0)
+        {
+            yield return new AiToolStreamChunk(null, null, promptTokens, 0, "stop", Done: true);
+        }
+    }
+
+    private static List<AiToolInvocation> BuildUnifiedToolCalls(string systemPrompt, string userText)
+    {
+        var scope = ExtractUnifiedScope(systemPrompt);
+        var boardName = ExtractLineValue(systemPrompt, "- Bảng Kanban đang mở:") ?? "Sprint 1";
+
+        if (userText.Contains("FAKE:UCHAT_PROPOSE_MOVE", StringComparison.Ordinal))
+        {
+            var taskKey = ExtractFirstTaskKey(userText) ?? ExtractFirstTaskKey(systemPrompt) ?? "TN-1";
+            var targetCol = ExtractColumnTarget(systemPrompt) ?? "Done";
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_move_1",
+                    "propose_move_task",
+                    JsonSerializer.Serialize(new
+                    {
+                        taskRef = taskKey,
+                        targetColumnRef = targetCol,
+                        rationale = "Đề xuất chuyển cột theo yêu cầu người dùng (FakeAiProvider)."
+                    }))
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_PROPOSE_SUBTASKS", StringComparison.Ordinal))
+        {
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_subtasks_1",
+                    "propose_create_subtasks",
+                    JsonSerializer.Serialize(new
+                    {
+                        boardRef = boardName,
+                        summary = "Phân rã công việc mẫu từ AI Agent Chat",
+                        rationale = "Tạo 2 thẻ con thử nghiệm chờ Quản lý phê duyệt.",
+                        tasks = new[]
+                        {
+                            new { title = "Thiết kế API endpoint", priority = "High" },
+                            new { title = "Viết unit test xác thực", priority = "Medium" }
+                        }
+                    }))
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_RAG", StringComparison.Ordinal))
+        {
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_rag_1",
+                    "search_workspace_knowledge",
+                    JsonSerializer.Serialize(new { query = userText, topK = 3 }))
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_TRIAGE", StringComparison.Ordinal))
+        {
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_triage_1",
+                    "triage_task_draft",
+                    JsonSerializer.Serialize(new
+                    {
+                        boardRef = boardName,
+                        title = "Sửa lỗi xác thực JWT khi làm mới token",
+                        description = "Phân loại mức độ ưu tiên và domain cho thẻ nháp."
+                    }))
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_AGENT_RUN", StringComparison.Ordinal))
+        {
+            var taskKey = ExtractFirstTaskKey(userText) ?? ExtractFirstTaskKey(systemPrompt) ?? "TN-1";
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_agent_1",
+                    "trigger_agent_run",
+                    JsonSerializer.Serialize(new { taskRef = taskKey }))
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_MY_TASKS", StringComparison.Ordinal))
+        {
+            return
+            [
+                new AiToolInvocation("call_uchat_mytasks_1", "get_my_cross_workspace_tasks", "{}")
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_PENDING", StringComparison.Ordinal))
+        {
+            return
+            [
+                new AiToolInvocation("call_uchat_pending_1", "get_my_pending_approvals", "{}")
+            ];
+        }
+
+        if (userText.Contains("FAKE:UCHAT_MULTI_TOOL", StringComparison.Ordinal))
+        {
+            if (string.Equals(scope, "Global", StringComparison.OrdinalIgnoreCase))
+            {
+                return
+                [
+                    new AiToolInvocation("call_uchat_m1", "list_my_workspaces", "{}"),
+                    new AiToolInvocation("call_uchat_m2", "get_my_pending_approvals", "{}")
+                ];
+            }
+
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_m1",
+                    "get_board_overview",
+                    JsonSerializer.Serialize(new { boardRef = boardName })),
+                new AiToolInvocation(
+                    "call_uchat_m2",
+                    "search_workspace_knowledge",
+                    JsonSerializer.Serialize(new { query = "kiến trúc", topK = 3 }))
+            ];
+        }
+
+        if (string.Equals(scope, "Global", StringComparison.OrdinalIgnoreCase))
+        {
+            return [new AiToolInvocation("call_uchat_global_1", "list_my_workspaces", "{}")];
+        }
+
+        if (string.Equals(scope, "Board", StringComparison.OrdinalIgnoreCase))
+        {
+            return
+            [
+                new AiToolInvocation(
+                    "call_uchat_board_1",
+                    "get_board_overview",
+                    JsonSerializer.Serialize(new { boardRef = boardName }))
+            ];
+        }
+
+        return [new AiToolInvocation("call_uchat_ws_1", "get_workspace_summary", "{}")];
+    }
+
+    private static string BuildUnifiedAnswer(
+        string systemPrompt,
+        string lastUserText,
+        IReadOnlyList<AiChatMessage> messages)
+    {
+        var scope = ExtractUnifiedScope(systemPrompt);
+        var lastTool = messages.LastOrDefault(m => string.Equals(m.Role, "tool", StringComparison.Ordinal));
+        var toolSnippet = lastTool?.Content is { Length: > 0 } content
+            ? (content.Length <= 280 ? content : content[..280] + "…")
+            : null;
+
+        var scopeLabel = scope switch
+        {
+            "Global" => "Toàn bộ không gian làm việc",
+            "Board" => $"Bảng {ExtractLineValue(systemPrompt, "- Bảng Kanban đang mở:") ?? "hiện tại"}",
+            _ => $"Không gian {ExtractLineValue(systemPrompt, "- Không gian làm việc hiện tại:") ?? "hiện tại"}",
+        };
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"### Tóm tắt từ Trợ lý AI ({scopeLabel})");
+        sb.AppendLine();
+
+        if (!string.IsNullOrWhiteSpace(lastUserText))
+        {
+            sb.AppendLine($"- **Yêu cầu:** {Truncate(lastUserText.Trim(), 120)}");
+        }
+
+        if (lastTool?.Name is { Length: > 0 } toolName)
+        {
+            sb.AppendLine($"- **Công cụ đã thực thi:** `{toolName}`");
+        }
+
+        if (toolSnippet is not null && toolSnippet.Contains("Pending", StringComparison.OrdinalIgnoreCase)
+            && (lastTool?.Name?.StartsWith("propose_", StringComparison.Ordinal) ?? false))
+        {
+            sb.AppendLine("- **Trạng thái Giải trình:** Đã tạo đề xuất `Pending` hiển thị ngay trong thẻ hành động bên dưới để Quản lý Phê duyệt hoặc Từ chối (dữ liệu chưa thay đổi cho tới khi được duyệt).");
+        }
+        else
+        {
+            sb.AppendLine("- **Ghi chú:** Đây là câu trả lời mẫu offline từ `FakeAiProvider` (chưa cấu hình `DeepSeek:ApiKey`).");
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string ExtractUnifiedScope(string systemPrompt)
+        => ExtractLineValue(systemPrompt, UnifiedAgentChatPrompts.ScopeLinePrefix) ?? "Workspace";
+
+    private static string? ExtractLineValue(string text, string prefix)
+    {
+        var index = text.IndexOf(prefix, StringComparison.Ordinal);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var start = index + prefix.Length;
+        var end = text.IndexOf('\n', start);
+        var value = (end < 0 ? text[start..] : text[start..end]).Trim().TrimEnd('.');
+        return value.Length == 0 ? null : value;
+    }
+
+    private static string? ExtractFirstTaskKey(string text)
+    {
+        var match = Regex.Match(text, @"\bTN-(\d{1,10})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return match.Success ? $"TN-{match.Groups[1].Value}" : null;
+    }
+
+    private static string? ExtractColumnTarget(string systemPrompt)
+    {
+        const string marker = "- Cấu trúc cột của bảng";
+        var idx = systemPrompt.IndexOf(marker, StringComparison.Ordinal);
+        if (idx < 0)
+        {
+            return null;
+        }
+
+        foreach (var raw in systemPrompt[idx..].Split('\n').Skip(1))
+        {
+            var trimmed = raw.Trim();
+            if (!trimmed.StartsWith("* ", StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            var withoutBullet = trimmed[2..];
+            var parenIdx = withoutBullet.LastIndexOf(" (", StringComparison.Ordinal);
+            var colName = (parenIdx > 0 ? withoutBullet[..parenIdx] : withoutBullet).Trim();
+            if (!string.IsNullOrEmpty(colName))
+            {
+                return colName;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

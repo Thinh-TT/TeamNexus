@@ -14,10 +14,11 @@
 | **Động lực hoàn thiện** | *"Hệ thống chạy ổn định, giao diện mượt, triển khai thực tế trên Internet"* | *"Kiến trúc chặt chẽ, định chuẩn hóa được hiệu quả AI, đảm bảo an toàn dữ liệu và có đóng góp kỹ thuật kiểm chứng được"* |
 | **Tiêu chí đánh giá** | Tính năng hoàn chỉnh, trải nghiệm người dùng, vận hành thực tế | + **Câu hỏi nghiên cứu (RQs)**, **Kiến trúc nhận thức kép (System 1 & System 2)**, **Độ chính xác định tuyến tự động**, **Tính giải trình & hoàn tác 100%**, **Tính tái lập (Reproducibility)** |
 | **Bằng chứng bắt buộc** | Kiểm thử tự động xanh, môi trường Production hoạt động | + Báo cáo nghiệm thu từng giai đoạn, số đo độ trễ & chi phí token, kiểm chứng an toàn bảo mật (SSRF, HMAC, Zero-GUID), tài liệu thiết kế kiến trúc |
-| **Phạm vi hệ thống** | Nền tảng Web Kanban thời gian thực + Tác nhân AI cơ bản (Giai đoạn 1 → 13) | + **Hệ thống Trí tuệ Nhân tạo Nâng cao & Hybrid AI + Semantic RAG** (Giai đoạn 14 → 14.7)<br>+ **Tích hợp Hệ sinh thái Công cụ Phát triển Mở & Model Cascading ONNX** (Giai đoạn 15 → 15.6)<br>+ **Stateless MCP Server có Giải trình** (Giai đoạn 16)<br>+ **Ứng dụng Di động Đa nền tảng với Flutter** (Giai đoạn 17) |
+| **Phạm vi hệ thống** | Nền tảng Web Kanban thời gian thực + Tác nhân AI cơ bản (Giai đoạn 1 → 13) | + **Hệ thống Trí tuệ Nhân tạo Nâng cao & Hybrid AI + Semantic RAG** (Giai đoạn 14 → 14.7)<br>+ **Tích hợp Hệ sinh thái Công cụ Phát triển Mở & Model Cascading ONNX** (Giai đoạn 15 → 15.6)<br>+ **Stateless MCP Server có Giải trình** (Giai đoạn 16)<br>+ **Kiểm thử Hệ thống, Hoàn thiện Tính năng & Hồ sơ Vòng Sơ loại** (Giai đoạn 17)<br>+ **Ứng dụng Di động Đa nền tảng với Flutter** (Giai đoạn 18) |
+| **Ghi nhận mốc mới** | — | Hoàn thành toàn bộ lõi hệ thống Web + AI + MCP ở Giai đoạn 16; mở Giai đoạn 17 để rà soát độ hoàn thiện trước khi bước sang Mobile (Giai đoạn 18) |
 
 **Điểm mấu chốt về Minh bạch Học thuật:**
-Quá trình chuyển đổi **không phải** là xây dựng lại từ con số không, mà tận dụng một nền tảng phần mềm đã vận hành thực tế trên Internet làm **bàn đạp thực nghiệm (empirical testbed)**. Để đảm bảo tính minh bạch học thuật tuyệt đối, tài liệu này phân định rành mạch giữa **Nền tảng kế thừa trước chuyển đổi (Giai đoạn 1–13)** và **Khối lượng phát triển mở rộng & đóng góp mới trong Đồ án Học thuật (Giai đoạn 14–17)** tại Mục 3.
+Quá trình chuyển đổi **không phải** là xây dựng lại từ con số không, mà tận dụng một nền tảng phần mềm đã vận hành thực tế trên Internet làm **bàn đạp thực nghiệm (empirical testbed)**. Để đảm bảo tính minh bạch học thuật tuyệt đối, tài liệu này phân định rành mạch giữa **Nền tảng kế thừa trước chuyển đổi (Giai đoạn 1–13)** và **Khối lượng phát triển mở rộng & đóng góp mới trong Đồ án Học thuật (Giai đoạn 14–18)** tại Mục 3.
 
 ---
 
@@ -35,16 +36,16 @@ Quá trình chuyển đổi **không phải** là xây dựng lại từ con s�
 
 ### 2.1. Đối chiếu Số đo Thực tế: Thời điểm Chuyển đổi vs. Hiện tại
 
-Bảng dưới đây ghi nhận **baseline tại thời điểm bắt đầu chuyển đổi sang Đồ án Học thuật** (sau Giai đoạn 13) và **số đo thực tế đã đạt được** sau khi hoàn thành các giai đoạn mở rộng cốt lõi (Giai đoạn 14 → 15.6):
+Bảng dưới đây ghi nhận **baseline tại thời điểm bắt đầu chuyển đổi sang Đồ án Học thuật** (sau Giai đoạn 13) và **số đo thực tế đã đạt được** sau khi hoàn thành các giai đoạn mở rộng cốt lõi (Giai đoạn 14 → 16):
 
-| Hạng mục đo lường | Tại thời điểm chuyển đổi (Hết Giai đoạn 13) | Trạng thái hiện tại (Sau Giai đoạn 14 → 15.6) | Tăng trưởng trong Đồ án Học thuật |
+| Hạng mục đo lường | Tại thời điểm chuyển đổi (Hết Giai đoạn 13) | Trạng thái hiện tại (Sau Giai đoạn 14 → 16) | Tăng trưởng trong Đồ án Học thuật |
 |---|---|---|---|
-| **Giai đoạn hoàn thành** | **Giai đoạn 1 → 13** ✅ | **Giai đoạn 1 → 15.6** ✅ *(Giai đoạn 16 MCP & 17 Flutter đang mở)* | **+6 giai đoạn lớn** (`14`, `14.5`, `14.6`, `14.7`, `15.1–15.5`, `15.6`) |
-| **Kiểm thử tự động Backend (xUnit)** | **480 PASS** / 0 fail / 0 skip | **1.381 PASS** / 0 fail / 0 skip (`701` Pure + `680` Integration) | **+901 bài kiểm thử tự động (+188%)** |
-| **Kiểm thử tự động Frontend (Vitest)** | **508 PASS** / 0 fail (`86` test files) | **803 PASS** / 0 fail (`129` test files) | **+295 bài kiểm thử tự động (+58%)** |
-| **Tổng số bài kiểm thử toàn hệ thống** | **988 PASS** | **2.184 PASS** | **+1.196 bài kiểm thử tự động (+121%)** |
-| **Số lượng Migration EF Core** | **10** (đến `Phase13DailyDigest`) | **16** (đến `Phase15DataProtectionKeyRing`) | **+6 migration**, `has-pending-model-changes` sạch |
-| **Số bảng vật lý PostgreSQL** | **25 bảng** (`18` nghiệp vụ + `7` Identity) | **35 bảng** (`27` nghiệp vụ + `7` Identity + `1` DataProtection) | **+10 bảng mới** (RAG Vector, Chat, Webhooks, GitHub, Task Keys) |
+| **Giai đoạn hoàn thành** | **Giai đoạn 1 → 13** ✅ | **Giai đoạn 1 → 16** ✅ *(Giai đoạn 17 QA/Vòng Sơ loại đang mở · Giai đoạn 18 Flutter dự kiến)* | **+7 giai đoạn lớn** (`14`, `14.5`, `14.6`, `14.7`, `15.1–15.5`, `15.6`, `16.1–16.4`) |
+| **Kiểm thử tự động Backend (xUnit)** | **480 PASS** / 0 fail / 0 skip | **1.572 PASS** / 0 fail / 0 skip (`823` Pure + `749` Integration) | **+1.092 bài kiểm thử tự động (+228%)** |
+| **Kiểm thử tự động Frontend (Vitest)** | **508 PASS** / 0 fail (`86` test files) | **838 PASS** / 0 fail (`132` test files) | **+330 bài kiểm thử tự động (+65%)** |
+| **Tổng số bài kiểm thử toàn hệ thống** | **988 PASS** | **2.410 PASS** | **+1.422 bài kiểm thử tự động (+144%)** |
+| **Số lượng Migration EF Core** | **10** (đến `Phase13DailyDigest`) | **17** (đến `Phase16StatelessMcpServer`) | **+7 migration**, `has-pending-model-changes` sạch |
+| **Số bảng vật lý PostgreSQL** | **25 bảng** (`18` nghiệp vụ + `7` Identity) | **37 bảng** (`29` nghiệp vụ + `7` Identity + `1` DataProtection) | **+12 bảng mới** (RAG Vector, Chat, Webhooks, GitHub, Task Keys, MCP) |
 | **Cổng chất lượng mã nguồn (Build Gate)** | `dotnet build` **0W/0E** · `oxlint` **0/0** · `tsc -b` **0** | `dotnet build` **0W/0E** · `oxlint` **0/0** · `tsc -b` **0** | Duy trì kỷ luật **Zero Warnings / Zero Errors** tuyệt đối |
 
 ---
@@ -55,7 +56,7 @@ Bảng dưới đây ghi nhận **baseline tại thời điểm bắt đầu chu
 
 ```text
 ┌─────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────┐
-│  PHẦN A — NỀN TẢNG KẾ THỪA TRƯỚC CHUYỂN ĐỔI (P1 → P13)  │  PHẦN B — PHÁT TRIỂN MỞ RỘNG TRONG ĐỒ ÁN (P14 → P17)    │
+│  PHẦN A — NỀN TẢNG KẾ THỪA TRƯỚC CHUYỂN ĐỔI (P1 → P13)  │  PHẦN B — PHÁT TRIỂN MỞ RỘNG TRONG ĐỒ ÁN (P14 → P18)    │
 │  → Điều kiện xuất phát (Baseline hạ tầng & nghiệp vụ)   │  → Đóng góp nghiên cứu & kỹ thuật mới của Đồ án         │
 ├─────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────────┤
 │ • Kiến trúc Modular Monolith (.NET 10 + React 19)       │ [P14] AI TƯƠNG TÁC THỜI GIAN THỰC & DỰ BÁO SỨC KHỎE     │
@@ -88,7 +89,11 @@ Bảng dưới đây ghi nhận **baseline tại thời điểm bắt đầu chu
 │                                                         │   • Streamable HTTP (/mcp), 14 Tools, 5 Resources,      │
 │                                                         │     3 Prompts, 100% Pending Accountability & Audit Log  │
 │                                                         │                                                         │
-│                                                         │ [P17] ỨNG DỤNG DI ĐỘNG ĐA NỀN TẢNG VỚI FLUTTER          │
+│                                                         │ [P17] KIỂM THỬ HỆ THỐNG, HOÀN THIỆN & VÒNG SƠ LOẠI      │
+│                                                         │   • ~7 ngày QA toàn hệ thống, sửa lỗi & hoàn thiện UX   │
+│                                                         │   • ~2 ngày đóng gói nội dung, ảnh & Video Demo dự thi  │
+│                                                         │                                                         │
+│                                                         │ [P18] ỨNG DỤNG DI ĐỘNG ĐA NỀN TẢNG VỚI FLUTTER          │
 │                                                         │   • Ứng dụng iOS/Android dùng chung REST API & SignalR  │
 └─────────────────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
 ```
@@ -189,7 +194,7 @@ Trong giai đoạn chuyển đổi sang Đồ án Học thuật (Giai đoạn 14
 | **RQ4** | Làm thế nào để dự báo nguy cơ trễ hạn và đo lường sức khỏe dự án một cách **khách quan, tất định và giải thích được**? | Xây dựng bộ quy tắc **`DeadlineRiskRules`** (nguồn chân lý duy nhất cho cảnh báo `AtRiskDeadline`) và hàm thuần **`ProjectHealth.Compute`** (5 trọng số cộng đúng `100`), kết hợp đề xuất tự phục hồi **`RecoveryPlan`**. |
 | **RQ5** | Làm thế nào để tác nhân AI truy xuất chính xác tri thức nội bộ của từng Workspace với hiệu năng cao? | Xây dựng đường ống **Semantic RAG** ngay trên PostgreSQL với tiện ích **`pgvector`** (`vector(1536)` + chỉ mục **HNSW `vector_cosine_ops`**), cô lập nghiêm ngặt theo `workspace_id`. |
 | **RQ6** | Làm thế nào để tích hợp tự động hóa hai chiều với GitHub, Slack và Discord một cách **tin cậy, bảo mật và có thể hoàn tác**? | Áp dụng **Transactional Outbox** (kèm backoff + circuit breaker), xác thực **HMAC-SHA256**, chống **SSRF**, mã hóa bí mật bằng **DataProtection**, và ghi nhận mọi thay đổi từ GitHub qua `AiActionLog` để hỗ trợ **Undo 100%**. |
-| **RQ7** | Làm thế nào để mở rộng trải nghiệm điều phối công việc và phê duyệt AI sang nền tảng di động mà không phải nhân bản logic nghiệp vụ? | Tái sử dụng 100% hợp đồng RESTful API (tuân thủ quy tắc *Append-Only DTO*) và `BoardHub` SignalR cho ứng dụng **Flutter** đa nền tảng (Giai đoạn 17). |
+| **RQ7** | Làm thế nào để mở rộng trải nghiệm điều phối công việc và phê duyệt AI sang nền tảng di động mà không phải nhân bản logic nghiệp vụ? | Tái sử dụng 100% hợp đồng RESTful API (tuân thủ quy tắc *Append-Only DTO*) và `BoardHub` SignalR cho ứng dụng **Flutter** đa nền tảng (Giai đoạn 18). |
 | **RQ8** | Làm thế nào để các AI Client / IDE bên ngoài (Cursor, Claude Desktop, VS Code, Antigravity) khai thác trực tiếp ngữ cảnh RAG/Kanban và ủy quyền tác vụ trong môi trường cloud không trạng thái mà vẫn bảo toàn tính giải trình 100%? | Thiết kế **Stateless MCP Server** (`ModelContextProtocol.AspNetCore`, `Stateless = true`) xác thực qua Workspace Bearer Token (`SHA-256`) + Live Role Check, định danh thân thiện `TN-123` và cưỡng chế 100% thao tác ghi đi qua `AiActionService` (`Pending → Approve → Undo`) (Giai đoạn 16). |
 
 ---
@@ -209,9 +214,9 @@ Trong giai đoạn chuyển đổi sang Đồ án Học thuật (Giai đoạn 14
 | **Tích hợp & Bảo mật (P15)** | **Webhooks + DataProtection** | HMAC-SHA256, SSRF Guard, Transactional Outbox | Kết nối Slack, Discord, GitHub PR/Issue an toàn và hoàn tác được |
 | **Web Frontend** | **React 19.2 + TypeScript 6.0** | Vite 8.2, Ant Design v6 (Luminous Enterprise v4.2) | Giao diện quản trị không gian làm việc, biểu đồ trực quan & trung tâm kiểm duyệt AI |
 | **Stateless MCP Server (P16)** | **`ModelContextProtocol.AspNetCore`** | Streamable HTTP (`Stateless = true`), Bearer `SHA-256`, RateLimiter | Mở hệ sinh thái Agentic AI hai chiều có kiểm duyệt & audit log |
-| **Mobile Client (P17)** | **Flutter 3.x & Dart 3.x** | Material 3, `signalr_netcore`, `flutter_secure_storage` | Ứng dụng di động đa nền tảng iOS/Android đồng bộ thời gian thực |
+| **Mobile Client (P18)** | **Flutter 3.x & Dart 3.x** | Material 3, `signalr_netcore`, `flutter_secure_storage` | Ứng dụng di động đa nền tảng iOS/Android đồng bộ thời gian thực |
 | **Báo cáo & Email** | **QuestPDF · ClosedXML · Resend** | Xử lý luồng RAM, SPF/DKIM/DMARC | Xuất báo cáo PDF/Excel tức thời & gửi bản tin tổng hợp hàng ngày (Daily Digest) |
-| **Kiểm thử & CI/CD** | **xUnit · Vitest · GitHub Actions** | `1.346` BE tests + `799` FE tests | Đảm bảo chất lượng tự động hóa và tính tái lập của toàn bộ công trình |
+| **Kiểm thử & CI/CD** | **xUnit · Vitest · GitHub Actions** | `1.572` BE tests + `838` FE tests | Đảm bảo chất lượng tự động hóa và tính tái lập của toàn bộ công trình |
 
 ---
 
@@ -225,8 +230,9 @@ Trong giai đoạn chuyển đổi sang Đồ án Học thuật (Giai đoạn 14
 | **Phân đoạn 4** | **Kiến trúc Hybrid AI (Jev 1.13 + DeepSeek), Multi-Agent & Semantic RAG (Giai đoạn 14.7)**<br>• Track A: Jev System-1, Confidence Routing, Taxonomy, Auto-Triage, Smart Assignee.<br>• Track B: `RecoveryPlan`, 4 Personas, 7 ReAct Tools, `pgvector` Knowledge Base RAG. | [`06-adjust-and-upgrade-with-jev.md`](06-adjust-and-upgrade-with-jev.md)<br>[`tasks/phase-14-7-track-a-jev-system1-foundation.md`](tasks/phase-14-7-track-a-jev-system1-foundation.md)<br>[`tasks/phase-14-7-track-b-multi-agent-rag-recovery.md`](tasks/phase-14-7-track-b-multi-agent-rag-recovery.md)<br>[`report/phase-14-7-jev-hybrid-ai-test-report.md`](report/phase-14-7-jev-hybrid-ai-test-report.md) | ✅ **HOÀN THÀNH** |
 | **Phân đoạn 5** | **Tích hợp Hệ sinh thái Công cụ Bên ngoài (Giai đoạn 15.1 → 15.5)**<br>• Slack/Discord Transactional Outbox + SSRF Guard + Circuit Breaker.<br>• GitHub Webhooks (HMAC-SHA256), khóa `TN-123`, PR State Machine, Issue-to-Task + Jev Triage, Comment Sync & Undo 100%. | [`07-external-integrations-design.md`](07-external-integrations-design.md)<br>[`tasks/phase-15-0-external-integrations-master-plan.md`](tasks/phase-15-0-external-integrations-master-plan.md)<br>[`report/phase-15-external-integrations-test-report.md`](report/phase-15-external-integrations-test-report.md) | ✅ **HOÀN THÀNH** |
 | **Phân đoạn 5.5** | **Tối ưu Chi phí AI bằng Model Cascading & Knowledge Distillation (Giai đoạn 15.6)**<br>• Chưng cất tri thức v2 (`4.000` Triage + `1.750` Observer) sang 2 Student Models chạy ONNX CPU trong `.NET 10` (Auto-Triage INT8 Cascade `0.949–0.980` Domain Macro-F1 / P50 `45.5–98.2ms` / giảm `53.6–67.6%` chi phí; Observer LightGBM `0.9953` Macro-F1 / `$0`).<br>• Định tuyến phân tầng `CascadingJevDecisionProvider` (`Cloud \| LocalOnly \| Cascade`) & Benchmark đối chứng. | [`08-model-cascading-and-knowledge-distillation.md`](08-model-cascading-and-knowledge-distillation.md) | ✅ **HOÀN THÀNH** |
-| **Phân đoạn 6** | **Stateless MCP Server có Giải trình (Giai đoạn 16.1 → 16.4)**<br>• Streamable HTTP `POST /mcp` (`ModelContextProtocol.AspNetCore`, `Stateless = true`), Workspace Bearer Token (`SHA-256`) + Live Role Check + RateLimiter + Audit Log.<br>• 14 Tools (Read, `pgvector` RAG, ONNX Cascade Triage, Strict Propose, Async ReAct Trigger), 5 Resources, 3 Prompts & UI quản trị 4-IDE Copy Config. | [`09-stateless-mcp-server-design.md`](09-stateless-mcp-server-design.md)<br>[`tasks/phase-16-0-stateless-mcp-server-master-plan.md`](tasks/phase-16-0-stateless-mcp-server-master-plan.md) | 🟡 **ĐANG MỞ (KẾ TIẾP)** |
-| **Phân đoạn 7** | **Mở rộng Ứng dụng Di động Đa nền tảng với Flutter (Giai đoạn 17)**<br>• Ứng dụng Flutter (iOS/Android) kết nối chung REST API & `BoardHub` SignalR.<br>• Lưu trữ phiên làm việc an toàn (`flutter_secure_storage`) & duyệt đề xuất AI trên di động. | [`03-roadmap.md#giai-đoạn-17-ứng-dụng-di-động-đa-nền-tảng-flutter--chưa-bắt-đầu`](03-roadmap.md) | ⏳ **DỰ KIẾN** |
+| **Phân đoạn 6** | **Stateless MCP Server có Giải trình (Giai đoạn 16.1 → 16.4)**<br>• Streamable HTTP `POST /mcp` (`ModelContextProtocol.AspNetCore`, `Stateless = true`), Workspace Bearer Token (`SHA-256`) + Live Role Check + RateLimiter + Audit Log.<br>• 14 Tools (Read, `pgvector` RAG, ONNX Cascade Triage, Strict Propose, Async ReAct Trigger), 5 Resources, 3 Prompts & UI quản trị 4-IDE Copy Config. | [`09-stateless-mcp-server-design.md`](09-stateless-mcp-server-design.md)<br>[`tasks/phase-16-0-stateless-mcp-server-master-plan.md`](tasks/phase-16-0-stateless-mcp-server-master-plan.md)<br>[`report/phase-16-stateless-mcp-server-test-report.md`](report/phase-16-stateless-mcp-server-test-report.md) | ✅ **HOÀN THÀNH** |
+| **Phân đoạn 7** | **Kiểm thử Hệ thống, Hoàn thiện Tính năng & Vòng Sơ loại (Giai đoạn 17)**<br>• ~7 ngày kiểm thử thực tế, rà soát/sửa lỗi và nâng độ hoàn thiện toàn hệ thống.<br>• ~2 ngày đóng gói nội dung dự thi (`2.2`–`2.6`), 5 ảnh minh họa & Video Demo nộp vòng sơ loại Bảng D *(chi tiết cập nhật dần qua từng phiên)*. | [`tasks/phase-17-system-qa-polish-and-preliminary-submission.md`](tasks/phase-17-system-qa-polish-and-preliminary-submission.md) | 🟡 **ĐANG MỞ** |
+| **Phân đoạn 8** | **Mở rộng Ứng dụng Di động Đa nền tảng với Flutter (Giai đoạn 18)**<br>• Ứng dụng Flutter (iOS/Android) kết nối chung REST API & `BoardHub` SignalR.<br>• Lưu trữ phiên làm việc an toàn (`flutter_secure_storage`) & duyệt đề xuất AI trên di động. | [`03-roadmap.md#giai-đoạn-18-ứng-dụng-di-động-đa-nền-tảng-flutter--chưa-bắt-đầu`](03-roadmap.md) | ⏳ **DỰ KIẾN** |
 
 ---
 
@@ -239,7 +245,7 @@ Trong giai đoạn chuyển đổi sang Đồ án Học thuật (Giai đoạn 14
 3. **Các Thuật toán Đánh giá Rủi ro và Sức khỏe Dự án Tất định, Kiểm chứng được:**
    Toàn bộ các phép đo cốt lõi (`DeadlineRiskRules`, `ProjectHealth.Compute`, `ConfidenceRouting`, `ReportAggregator.BuildProgressSeries`) được thiết kế dưới dạng **hàm thuần (pure functions)** không phụ thuộc trạng thái ngoại vi, cho phép kiểm thử đơn vị độc lập và giải thích minh bạch từng điểm số trước hội đồng.
 4. **Hồ sơ Thực nghiệm Chuẩn mực & Vận hành Thực tế trên Đám mây:**
-   Hệ thống không dừng ở mô hình thử nghiệm cục bộ mà đã vận hành thực tế tại `app.teamnexus.cloud` / `api.teamnexus.cloud`, được bảo chứng bởi **2.145 bài kiểm thử tự động** (`1.346` Backend + `799` Frontend), **16 migration EF Core** không trôi dạt lược đồ và hệ thống tài liệu kỹ thuật đồng bộ.
+   Hệ thống không dừng ở mô hình thử nghiệm cục bộ mà đã vận hành thực tế tại `app.teamnexus.cloud` / `api.teamnexus.cloud`, được bảo chứng bởi **2.410 bài kiểm thử tự động** (`1.572` Backend + `838` Frontend), **17 migration EF Core** không trôi dạt lược đồ và hệ thống tài liệu kỹ thuật đồng bộ.
 
 ---
 
@@ -247,8 +253,8 @@ Trong giai đoạn chuyển đổi sang Đồ án Học thuật (Giai đoạn 14
 
 | Mã | Rủi ro nhận diện | Mức độ | Biện pháp kiểm soát đã thực thi |
 |:-:|---|:-:|---|
-| **R1** | **Mơ hồ giữa khối lượng dự án cá nhân cũ và khối lượng đồ án mới** | 🔴 Cao | Phân định tường minh tại Mục 3 kèm bảng đối chiếu số đo định lượng tại Mục 2.1 (`+866` BE tests, `+291` FE tests, `+6` migrations, `+10` bảng mới trong giai đoạn học thuật). |
+| **R1** | **Mơ hồ giữa khối lượng dự án cá nhân cũ và khối lượng đồ án mới** | 🔴 Cao | Phân định tường minh tại Mục 3 kèm bảng đối chiếu số đo định lượng tại Mục 2.1 (`+1.092` BE tests, `+330` FE tests, `+7` migrations, `+12` bảng mới trong giai đoạn học thuật). |
 | **R2** | **Chi phí và độ trễ API AI/Tìm kiếm vượt ngưỡng kiểm soát** | 🟡 Vừa | Áp dụng Guardrail cứng (`15` tool-calls / `5` phút / `50.000` tokens), tiền kiểm lịch sử chat (`MaxHistoryChars`), dùng Jev `noul` làm bộ lọc trước khi gọi DeepSeek, và hỗ trợ đầy đủ **Deterministic Offline Fakes** (`FakeAiProvider`, `FakeJevDecisionProvider`, `FakeEmbeddingProvider`) khi chạy kiểm thử. |
 | **R3** | **Rủi ro bảo mật từ tích hợp bên thứ ba (Webhook giả mạo, SSRF, lộ khóa bí mật)** | 🟡 Vừa | Xác thực chữ ký `HMAC-SHA256` thời gian hằng, kiểm tra chống phát lại qua `delivery_id`, chặn SSRF bằng `WebhookUrlValidator`, mã hóa bí mật ở trạng thái nghỉ bằng `IDataProtectionProvider` và chỉ hiển thị khóa thô đúng một lần khi khởi tạo/xoay vòng. |
-| **R4** | **Trôi dạt hợp đồng dữ liệu khi mở rộng sang ứng dụng Mobile (Giai đoạn 17)** | 🟡 Vừa | Áp dụng quy tắc bất biến **Append-Only DTO Contract** (chỉ thêm trường mới có giá trị mặc định ở cuối record) và giữ nguyên giao thức SignalR `BoardHub`. |
+| **R4** | **Trôi dạt hợp đồng dữ liệu khi mở rộng sang ứng dụng Mobile (Giai đoạn 18)** | 🟡 Vừa | Áp dụng quy tắc bất biến **Append-Only DTO Contract** (chỉ thêm trường mới có giá trị mặc định ở cuối record) và giữ nguyên giao thức SignalR `BoardHub`. |
 | **R5** | **Hạ tầng đám mây gặp sự cố mạng hoặc Cold Start khi trình diễn trực tiếp** | 🟢 Thấp | Hệ thống hỗ trợ khởi chạy cục bộ hoàn chỉnh qua Docker (`pgvector/pgvector:pg18`) với chế độ Offline Fakes tất định, đồng thời giao diện Web có cơ chế tự động kết nối lại (auto-reconnect) và thông báo trạng thái rõ ràng bằng tiếng Việt. |

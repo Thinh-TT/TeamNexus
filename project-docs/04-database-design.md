@@ -1,6 +1,6 @@
 # TeamNexus – Tài liệu Thiết kế Cơ sở Dữ liệu (Database Design)
 
-> Tài liệu đặc tả toàn bộ kiến trúc cơ sở dữ liệu PostgreSQL 18 (`pgvector`) của hệ thống **TeamNexus**, phản ánh chính xác trạng thái hiện hành qua **17 EF Core migrations** (**37 bảng vật lý**: 29 bảng nghiệp vụ + 7 bảng ASP.NET Core Identity + 1 bảng hạ tầng `data_protection_keys`).
+> Tài liệu đặc tả toàn bộ kiến trúc cơ sở dữ liệu PostgreSQL 18 (`pgvector`) của hệ thống **TeamNexus**, phản ánh chính xác trạng thái hiện hành qua **18 EF Core migrations** (**39 bảng vật lý**: 31 bảng nghiệp vụ + 7 bảng ASP.NET Core Identity + 1 bảng hạ tầng `data_protection_keys`).
 
 ---
 
@@ -456,6 +456,38 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 
 > **Ghi chú Query Filter:** hai bảng trên **không** khai báo navigation bắt buộc tới `Workspace` (cùng tiền lệ `workspace_webhook_endpoints`), nên không sinh cảnh báo `EF10622` và không cần global query filter. Việc ẩn dữ liệu của workspace đã xóa mềm diễn ra ở tầng service: `McpAuthValidator` kiểm tra Live Membership (query filter của `workspace_members` đã ẩn membership của workspace bị xóa mềm ⇒ `403`), còn các endpoint quản trị đi qua `IWorkspaceAccess.RequireManagerAsync` (⇒ `404`).
 
+### 3.9. Phân hệ Unified AI Agent Chat Đa Ngữ Cảnh (Giai đoạn 17 — Migration #18)
+
+#### `agent_chat_conversations` (Phiên hội thoại Trợ lý AI kiểu Rovo riêng tư theo từng người dùng)
+| Cột | Kiểu | Null | Ràng buộc / Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | `uuid` | — | PK | Định danh cuộc hội thoại |
+| `user_id` | `uuid` | — | FK → `users` (Restrict) | Chủ sở hữu hội thoại — cô lập tuyệt đối theo từng người dùng |
+| `scope_type` | `varchar(24)` | — | CHECK `IN ('Global', 'Workspace', 'Board')` | Tầng ngữ cảnh của hội thoại |
+| `workspace_id` | `uuid` | null | FK → `workspaces` (Restrict), CHECK theo `scope_type` | `NULL` khi `Global`; bắt buộc `NOT NULL` khi `Workspace` hoặc `Board` |
+| `board_id` | `uuid` | null | FK → `boards` (Restrict), CHECK theo `scope_type` | `NULL` khi `Global`/`Workspace`; bắt buộc `NOT NULL` khi `Board` |
+| `title` | `varchar(200)` | — | Default `'Cuộc trò chuyện mới'` | Tiêu đề hiển thị trong menu Lịch sử |
+| `persona_key` | `varchar(32)` | — | Default `'general'` | Chuyên gia AI đang chọn cho phiên |
+| `last_message_at` | `timestamptz` | — | IX `(user_id, last_message_at DESC, id DESC)` | Mốc thời gian lượt nhắn cuối cùng (phục vụ sắp xếp & retention) |
+| `created_at` / `updated_at` | `timestamptz` | — | | Thời điểm tạo và cập nhật |
+
+> **Ràng buộc `ck_agent_chat_conversations_scope`:** Đảm bảo 3 trạng thái sạch tuyệt đối: `('Global' AND workspace_id IS NULL AND board_id IS NULL) OR ('Workspace' AND workspace_id IS NOT NULL AND board_id IS NULL) OR ('Board' AND workspace_id IS NOT NULL AND board_id IS NOT NULL)`. Hai bảng dùng quan hệ **FK-only** (không khai báo navigation property tới `Workspace`/`Board`) nên không phát sinh cảnh báo `EF10622`.
+
+#### `agent_chat_turns` (Lượt hội thoại + dấu vết Tool Calling & Thẻ Phê duyệt Inline)
+| Cột | Kiểu | Null | Ràng buộc / Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | `uuid` | — | PK | Định danh lượt nhắn |
+| `conversation_id` | `uuid` | — | FK → `agent_chat_conversations` (Cascade), IX `(conversation_id, created_at DESC, id DESC)` | Hội thoại cha (xóa hội thoại tự xóa các lượt con) |
+| `user_id` | `uuid` | null | FK → `users` (Restrict) | Người gửi lượt nhắn |
+| `role` | `varchar(16)` | — | CHECK `IN ('User', 'Assistant')` | Vai trò lượt nhắn (`AgentChatRole`) |
+| `content` | `text` | — | | Nội dung Markdown phản hồi hoặc câu hỏi |
+| `persona_key` | `varchar(32)` | null | | Persona đã dùng ở lượt phản hồi này |
+| `attachments` | `jsonb` | null | | Danh sách tối đa 8 thẻ đính kèm `[{ "taskId", "title" }]` |
+| `tool_trace` | `jsonb` | null | | Chuỗi các tool call đã chạy kèm trạng thái và tóm tắt kết quả |
+| `action_cards` | `jsonb` | null | | Danh sách đề xuất Accountability (`ai_action_log_id`) tạo trong lượt để hydrate trạng thái live (`Pending`/`Approved`/`Rejected`/`Undone`) |
+| `prompt_tokens` / `completion_tokens` | `integer` | null | | Thống kê token thực tế của lượt trả lời |
+| `created_at` / `updated_at` | `timestamptz` | — | IX `(created_at)` | Thời điểm tạo (phục vụ retention) và cập nhật |
+
 ---
 
 ## 4. Tổng hợp Enum & Ràng buộc Giá trị Hợp lệ
@@ -475,7 +507,8 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 | **`AgentOutputKind`** | `agent_runs.output_kind` | `Comment`, `Attachment` | `CHECK` constraint |
 | **`InvitationStatus`** | `workspace_invitations.status` | `Pending`, `Accepted`, `Cancelled`, `Expired` | `CHECK` constraint |
 | **`EmailMessageStatus`** | `email_messages.status` | `Queued`, `Sent`, `Failed` | `CHECK` constraint |
-| **`AgentChatRole`** | `agent_chat_messages.role` | `User`, `Assistant` | `CHECK` constraint |
+| **`AgentChatRole`** | `agent_chat_messages.role`, `agent_chat_turns.role` | `User`, `Assistant` | `CHECK` constraint |
+| **`AgentChatScopeType`** | `agent_chat_conversations.scope_type` | `Global`, `Workspace`, `Board` | `CHECK` constraint (`ck_agent_chat_conversations_scope_type` & `_scope`) |
 | **`TaxonomyKind`** | `workspace_taxonomies.kind` | `domain`, `work_type` | `CHECK` constraint |
 | **`KnowledgeDocumentStatus`** | `workspace_knowledge_documents.status` | `pending`, `ready`, `failed`, `deleted` | `CHECK` constraint |
 | **`WebhookProvider`** | `workspace_webhook_endpoints.provider` | `slack`, `discord` | `CHECK` constraint |
@@ -518,12 +551,16 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 | `workspace_mcp_tokens` | `(workspace_id, created_at DESC)` | IX | Trang quản trị token: liệt kê mới nhất trước |
 | `mcp_audit_logs` | `(workspace_id, created_at DESC, id DESC)` | IX (Keyset) | Phân trang keyset trang Nhật ký MCP (không dùng `OFFSET` trên bảng append-only) |
 | `mcp_audit_logs` | `(created_at)` | IX | Xóa theo lô của `McpAuditRetentionRunner` (cửa sổ 90 ngày) |
+| `agent_chat_conversations` | `(user_id, last_message_at DESC, id DESC)` | IX (`ix_agent_chat_conversations_user_recent`) | Danh sách hội thoại gần đây của từng người dùng |
+| `agent_chat_conversations` | `(user_id, scope_type, workspace_id, board_id, last_message_at DESC)` | IX (`ix_agent_chat_conversations_user_scope`) | Lọc nhanh hội thoại theo đúng ngữ cảnh `Global` / `Workspace` / `Board` |
+| `agent_chat_turns` | `(conversation_id, created_at DESC, id DESC)` | IX (`ix_agent_chat_turns_conversation_created`) | Nạp lịch sử các lượt nhắn trong hội thoại theo thứ tự thời gian |
+| `agent_chat_turns` | `(created_at)` | IX (`ix_agent_chat_turns_created`) | Truy vấn & dọn dẹp theo mốc thời gian |
 
 ---
 
 ## 6. Lịch sử Chuỗi Migration (`TeamNexus.Persistence/Migrations`)
 
-Toàn bộ lịch sử tiến hóa schema được quản lý qua **17 migrations** tuyến tính (`dotnet ef migrations has-pending-model-changes` = sạch 100%):
+Toàn bộ lịch sử tiến hóa schema được quản lý qua **18 migrations** tuyến tính (`dotnet ef migrations has-pending-model-changes` = sạch 100%):
 
 | # | Tên Migration | Giai đoạn | Nội dung Thay đổi Schema |
 | :---: | :--- | :---: | :--- |
@@ -544,6 +581,7 @@ Toàn bộ lịch sử tiến hóa schema được quản lý qua **17 migration
 | **15** | `Phase15ExternalIntegrations` | 15 | Bổ sung 6 bảng tích hợp ngoài, 4 cột mở rộng (`is_system`, `next_task_number`, `is_in_review`, `task_number`), backfill `TN-123` & seed `GitHub Bot` |
 | **16** | `Phase15DataProtectionKeyRing` | 15 | Bổ sung bảng hạ tầng `data_protection_keys` lưu trữ bền vững vòng khóa Data Protection |
 | **17** | `Phase16StatelessMcpServer` | 16.1 | Bổ sung `workspace_mcp_tokens` (hash `SHA-256`, 4 scopes jsonb) & `mcp_audit_logs` (nhật ký append-only) cho Stateless MCP Server |
+| **18** | `Phase17UnifiedAgentChat` | 17 | Bổ sung `agent_chat_conversations` & `agent_chat_turns` (3 tầng ngữ cảnh `Global`/`Workspace`/`Board`, `jsonb` `attachments`/`tool_trace`/`action_cards`) |
 
 ---
 

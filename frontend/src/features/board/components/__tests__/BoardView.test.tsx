@@ -206,11 +206,12 @@ describe('BoardView', () => {
     expect(screen.getByText('Write Documentation')).toBeInTheDocument()
   })
 
-  it('renders AI Smart Setup inside Trợ lý AI dropdown and opens the modal on click', async () => {
+  it('renders AI Smart Setup inside Công cụ AI dropdown and opens the modal on click', async () => {
     renderComponent()
 
     const aiDropdownBtn = screen.getByTestId('board-ai-assistant-dropdown')
     expect(aiDropdownBtn).toBeInTheDocument()
+    expect(aiDropdownBtn).toHaveTextContent('Công cụ AI')
     fireEvent.click(aiDropdownBtn)
 
     const aiBtn = await screen.findByText('AI Smart Setup')
@@ -221,7 +222,7 @@ describe('BoardView', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders Lịch sử AI inside Trợ lý AI dropdown and opens the history drawer on click', async () => {
+  it('renders Lịch sử AI inside Công cụ AI dropdown and opens the history drawer on click', async () => {
     const mockPendingLogs: AiActionLog[] = [
       {
         id: 'log-1',
@@ -262,7 +263,7 @@ describe('BoardView', () => {
     })
   })
 
-  it('renders Cảnh báo AI with unread count inside Trợ lý AI dropdown and opens notification drawer on click', async () => {
+  it('omits duplicate Cảnh báo AI from Công cụ AI dropdown and opens notification drawer via bell button', async () => {
     renderComponent()
 
     await waitFor(() => {
@@ -272,8 +273,10 @@ describe('BoardView', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('board-ai-assistant-dropdown'))
-    const notifItem = await screen.findByText('Cảnh báo AI')
-    fireEvent.click(notifItem)
+    await screen.findByText('AI Smart Setup')
+    expect(screen.queryByText('Cảnh báo AI')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('board-notification-bell-btn'))
 
     await waitFor(() => {
       expect(screen.getByText('Cảnh báo AI Observer')).toBeInTheDocument()
@@ -304,7 +307,7 @@ describe('BoardView', () => {
     expect(screen.queryByRole('button', { name: /Cài đặt/i })).not.toBeInTheDocument()
   })
 
-  it('hides AI Observer in Trợ lý AI dropdown when user is only a Member', async () => {
+  it('hides AI Observer in Công cụ AI dropdown when user is only a Member', async () => {
     vi.mocked(httpClient.get).mockImplementation(async (url: string) => {
       if (url === '/workspaces') {
         return {

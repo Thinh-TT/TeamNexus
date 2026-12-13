@@ -38,6 +38,7 @@ import type { CreateWorkspaceRequest, WorkspaceSummary } from '../../workspace/t
 import { notificationApi } from '../../ai/services/notificationApi'
 import type { NotificationResponse } from '../../ai/types/notification.types'
 import { NotificationDrawer } from '../../ai/components/NotificationDrawer'
+import { GlobalAiAssistantHost } from '../../ai/components/unified/GlobalAiAssistantHost'
 import { AppHeader } from '../../../shared/components/AppHeader'
 
 dayjs.extend(relativeTime)
@@ -113,7 +114,8 @@ export const DashboardPage: React.FC = () => {
     <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <AppHeader workspaceId={primaryWorkspaceId} />
 
-      <Content style={{ padding: '36px 24px 56px', maxWidth: 960, margin: '0 auto', width: '100%' }}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, alignItems: 'flex-start' }}>
+        <Content style={{ flex: 1, minWidth: 0, padding: '36px 24px 56px', maxWidth: 960, margin: '0 auto', width: '100%' }}>
         <Flex vertical gap={28}>
           {/* Flat Calm Page Header */}
           <Flex justify="space-between" align="flex-end" wrap="wrap" gap={16}>
@@ -639,7 +641,10 @@ export const DashboardPage: React.FC = () => {
             </Row>
           </div>
         </Flex>
-      </Content>
+        </Content>
+
+        <GlobalAiAssistantHost mode="global" />
+      </div>
 
       <WorkspaceCreateModal
         open={createOpen}

@@ -100,6 +100,47 @@ public sealed class AgentChatRetentionRunner
                 effective.RetentionDays);
         }
 
-        return deletedTotal;
+        // Phase 17: prune stale unified conversations (cascade-deletes turns).
+        var deletedConversations = 0;
+
+        while (!ct.IsCancellationRequested)
+        {
+            var conversationIds = await _db.AgentChatConversations
+                .AsNoTracking()
+                .Where(c => c.LastMessageAt < cutoff)
+                .OrderBy(c => c.LastMessageAt)
+                .ThenBy(c => c.Id)
+                .Take(effective.RetentionBatchSize)
+                .Select(c => c.Id)
+                .ToListAsync(ct);
+
+            if (conversationIds.Count == 0)
+            {
+                break;
+            }
+
+            var deleted = await _db.AgentChatConversations
+                .Where(c => conversationIds.Contains(c.Id))
+                .ExecuteDeleteAsync(ct);
+
+            deletedConversations += deleted;
+
+            if (conversationIds.Count < effective.RetentionBatchSize)
+            {
+                break;
+            }
+        }
+
+        if (deletedConversations > 0)
+        {
+            _logger.LogInformation(
+                "Agent chat retention removed {Count} unified conversation(s) older than {Cutoff} "
+                + "(RetentionDays={Days}).",
+                deletedConversations,
+                cutoff,
+                effective.RetentionDays);
+        }
+
+        return deletedTotal + deletedConversations;
     }
 }

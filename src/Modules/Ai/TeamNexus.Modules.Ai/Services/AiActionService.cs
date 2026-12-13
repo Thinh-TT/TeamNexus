@@ -1388,6 +1388,7 @@ public sealed class AiActionService : IAiActionService
         }
 
         string? source = null;
+        string? sourceLabel = null;
         string? tokenName = null;
         string? clientName = null;
 
@@ -1403,6 +1404,9 @@ public sealed class AiActionService : IAiActionService
                 case "source":
                     source = property.Value.GetString();
                     break;
+                case "sourcelabel":
+                    sourceLabel = property.Value.GetString();
+                    break;
                 case "tokenname":
                     tokenName = property.Value.GetString();
                     break;
@@ -1412,18 +1416,27 @@ public sealed class AiActionService : IAiActionService
             }
         }
 
-        if (!string.Equals(source, "mcp", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(source, "mcp", StringComparison.OrdinalIgnoreCase))
         {
-            return (null, null);
+            var label = !string.IsNullOrWhiteSpace(tokenName)
+                ? tokenName.Trim()
+                : !string.IsNullOrWhiteSpace(clientName)
+                    ? clientName.Trim()
+                    : "MCP Client";
+
+            return ("mcp", label);
         }
 
-        var label = !string.IsNullOrWhiteSpace(tokenName)
-            ? tokenName.Trim()
-            : !string.IsNullOrWhiteSpace(clientName)
-                ? clientName.Trim()
-                : "MCP Client";
+        if (string.Equals(source, "agent_chat", StringComparison.OrdinalIgnoreCase))
+        {
+            var label = !string.IsNullOrWhiteSpace(sourceLabel)
+                ? sourceLabel.Trim()
+                : "AI Agent Chat";
 
-        return ("mcp", label);
+            return ("agent_chat", label);
+        }
+
+        return (null, null);
     }
 
     public static AiActionLogDetailResponse BuildDetailResponse(

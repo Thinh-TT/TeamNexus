@@ -4,18 +4,16 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BoardView } from '../BoardView'
 import { aiActionApi } from '../../../ai/services/aiActionApi'
-import { agentChatApi } from '../../../ai/services/agentChatApi'
+import { unifiedAgentChatApi } from '../../../ai/services/unifiedAgentChatApi'
+import { useAiAssistantStore } from '../../../ai/store/useAiAssistantStore'
 import { notificationApi } from '../../../ai/services/notificationApi'
 import { observerApi } from '../../../ai/services/observerApi'
 import { httpClient } from '../../../../shared/api'
 import type { BoardResponse, ColumnResponse, TaskResponse } from '../../types/board.types'
 
 /**
- * Phase 14.5 §B — the board's AI Agent Chat entry point (AGENTCHAT-FE-1…4).
- *
- * <p>Kept in its own file rather than appended to `BoardView.test.tsx`: that suite's mock set is large and
- * its 11 tests assert Kanban behaviour on mount, so adding a chat feature there would put the two under the
- * same fixtures for no benefit. This file mocks only what the panel actually calls.</p>
+ * Phase 14.5–17 — Unified Board AI Agent Chat entry points, Floating Glass Dock,
+ * Windows-style Popup, Side Panel, and legacy FAB removal.
  */
 
 const mockBoard: BoardResponse = {
@@ -101,27 +99,55 @@ vi.mock('../../../ai/services/observerApi', () => ({
   observerApi: { listObserverRuns: vi.fn() },
 }))
 
-vi.mock('../../../ai/services/agentChatApi', () => ({
-  agentChatApi: {
-    getSession: vi.fn(),
-    listMessages: vi.fn(),
+vi.mock('../../../ai/services/unifiedAgentChatApi', () => ({
+  unifiedAgentChatApi: {
+    bootstrap: vi.fn(),
+    listConversations: vi.fn(),
+    createConversation: vi.fn(),
+    getTurns: vi.fn(),
+    renameConversation: vi.fn(),
+    deleteConversation: vi.fn(),
+    saveComment: vi.fn(),
     stream: vi.fn(),
-    saveAnswer: vi.fn(),
-    submitProposal: vi.fn(),
   },
 }))
 
-const mockedAgentChat = vi.mocked(agentChatApi)
+const mockedUnifiedApi = vi.mocked(unifiedAgentChatApi)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useAiAssistantStore.setState({
+    isOpen: false,
+    surfaceMode: 'side',
+    panelMode: 'compact',
+    customWidth: null,
+    activeConversationByScope: {},
+    attachmentsByBoard: {},
+    pendingPrompt: null,
+  })
   vi.mocked(aiActionApi.listAiActions).mockResolvedValue([])
   vi.mocked(observerApi.listObserverRuns).mockResolvedValue([])
   vi.mocked(notificationApi.listNotifications).mockResolvedValue({ unreadCount: 0, items: [] })
   vi.mocked(httpClient.get).mockResolvedValue({ data: [] })
 
-  mockedAgentChat.getSession.mockResolvedValue({ boardId: 'board-1', hasMessages: false, model: 'deepseek-chat' })
-  mockedAgentChat.listMessages.mockResolvedValue([])
+  mockedUnifiedApi.bootstrap.mockResolvedValue({
+    enabled: true,
+    model: 'deepseek-chat',
+    personas: [{ key: 'general', displayName: 'TeamNexus Agent' }],
+    defaultPersona: 'general',
+    scopeType: 'Board',
+    scopeLabel: 'Sprint 2 Board',
+    workspaceId: 'ws-1',
+    workspaceName: 'Workspace 1',
+    boardId: 'board-1',
+    boardName: 'Sprint 2 Board',
+    canApproveInScope: true,
+    starterPrompts: [],
+    recentConversations: [],
+  })
+  mockedUnifiedApi.listConversations.mockResolvedValue([])
+  mockedUnifiedApi.getTurns.mockResolvedValue([])
+  mockedUnifiedApi.stream.mockResolvedValue()
 })
 
 const renderComponent = () =>
@@ -132,45 +158,49 @@ const renderComponent = () =>
   )
 
 describe('BoardView — AI Agent Chat', () => {
-  it('AGENTCHAT_FE1_showsTheFloatingButtonAndKeepsTheBoardUsable', () => {
+  it('AGENTCHAT_FE1_removesLegacyFabAndShowsFloatingDockBarWithKanbanIntact', () => {
     renderComponent()
 
-    expect(screen.getByTestId('agent-chat-fab')).toBeInTheDocument()
-    // The Kanban itself is untouched: the chat is an addition, not a replacement.
+    expect(screen.queryByTestId('agent-chat-fab')).not.toBeInTheDocument()
+    expect(screen.getByTestId('ai-floating-dock-bar')).toBeInTheDocument()
+    expect(screen.getByTestId('board-ask-ai-btn')).toBeInTheDocument()
     expect(screen.getByText('Sprint 2 Board')).toBeInTheDocument()
     expect(screen.getByText('Thẻ cần kéo')).toBeInTheDocument()
   })
 
-  it('AGENTCHAT_FE2_opensAndClosesThePanelWithoutMovingAnyCard', async () => {
+  it('AGENTCHAT_FE2_opensAndClosesUnifiedSidePanelWithoutMovingAnyCard', async () => {
     renderComponent()
 
-    fireEvent.click(screen.getByTestId('agent-chat-fab'))
+    fireEvent.click(screen.getByTestId('board-ask-ai-btn'))
 
-    // The transcript is loaded from the server on open — that is what makes the board conversation survive
-    // a reload.
-    await waitFor(() => expect(mockedAgentChat.getSession).toHaveBeenCalledWith('board-1'))
+    await waitFor(() =>
+      expect(mockedUnifiedApi.bootstrap).toHaveBeenCalledWith(
+        expect.objectContaining({ scopeType: 'Board', workspaceId: 'ws-1', boardId: 'board-1' })
+      )
+    )
 
-    expect(await screen.findByTestId('agent-chat-panel')).toBeInTheDocument()
-    expect(screen.getByTestId('agent-chat-attach-list')).toBeInTheDocument()
-
-    // Opening a chat must never count as a drag: the card stays exactly where it was.
+    expect(await screen.findByTestId('unified-agent-chat-panel')).toBeInTheDocument()
+    expect(screen.queryByTestId('ai-floating-dock-bar')).not.toBeInTheDocument()
+    expect(screen.getByTestId('agent-chat-attach-picker-button')).toBeInTheDocument()
     expect(moveTask).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByTestId('agent-chat-fab'))
+    fireEvent.click(screen.getByTestId('board-ask-ai-btn'))
 
-    await waitFor(() => expect(screen.queryByTestId('agent-chat-panel')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByTestId('unified-agent-chat-panel')).not.toBeInTheDocument())
+    expect(screen.getByTestId('ai-floating-dock-bar')).toBeInTheDocument()
     expect(moveTask).not.toHaveBeenCalled()
   })
 
   it('AGENTCHAT_FE3_thePanelClosesThroughItsOwnButton', async () => {
     renderComponent()
 
-    fireEvent.click(screen.getByTestId('agent-chat-fab'))
-    await screen.findByTestId('agent-chat-panel')
+    fireEvent.click(screen.getByTestId('board-ask-ai-btn'))
+    await screen.findByTestId('unified-agent-chat-panel')
 
     fireEvent.click(screen.getByTestId('agent-chat-close'))
 
-    await waitFor(() => expect(screen.queryByTestId('agent-chat-panel')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByTestId('unified-agent-chat-panel')).not.toBeInTheDocument())
+    expect(screen.getByTestId('ai-floating-dock-bar')).toBeInTheDocument()
   })
 
   it('AGENTCHAT_FE4_thePendingActionBadgeIsFetchedOncePerBoard', async () => {
@@ -179,39 +209,29 @@ describe('BoardView — AI Agent Chat', () => {
     renderComponent()
 
     await waitFor(() => expect(vi.mocked(aiActionApi.listAiActions)).toHaveBeenCalled())
-
-    // Phase 14.5 A2.3: the duplicate inline fetch was removed, so the mount path calls the endpoint once.
-    // Two round trips for one badge number was the bug; this assertion is what keeps it fixed.
     expect(vi.mocked(aiActionApi.listAiActions)).toHaveBeenCalledTimes(1)
   })
 
-  it('AGENTCHAT_FE5_sends a card to the chat from its "…" menu, without dragging it', async () => {
+  it('AGENTCHAT_FE5_sends a card to unified chat from its "…" menu, without dragging it', async () => {
     renderComponent()
 
-    // Phase 14.6 §A1: the card's own menu is the second way in. The panel is not open yet, so this also proves
-    // the action OPENS the chat rather than only working once it is already visible.
-    expect(screen.queryByTestId('agent-chat-panel')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('unified-agent-chat-panel')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('task-card-menu-task-1'))
     fireEvent.click(await screen.findByText('Gửi vào AI Chat'))
 
-    expect(await screen.findByTestId('agent-chat-panel')).toBeInTheDocument()
+    expect(await screen.findByTestId('unified-agent-chat-panel')).toBeInTheDocument()
     expect(await screen.findByTestId('agent-chat-attachment-task-1')).toBeInTheDocument()
-
-    // Attaching is not moving: the card must still be in its column, and no write may have been issued.
     expect(moveTask).not.toHaveBeenCalled()
   })
 
-  it('AGENTCHAT_FE6_offers the board picker with the same attachment representation as a drop', async () => {
+  it('AGENTCHAT_FE6_offers the board picker with unified store attachment', async () => {
     renderComponent()
 
-    fireEvent.click(screen.getByTestId('agent-chat-fab'))
-    await screen.findByTestId('agent-chat-panel')
+    fireEvent.click(screen.getByTestId('board-ask-ai-btn'))
+    await screen.findByTestId('unified-agent-chat-panel')
 
     fireEvent.click(screen.getByTestId('agent-chat-attach-picker-button'))
-
-    // Every card of the board is offered, even though the board's own search box is empty and the column
-    // fixture holds exactly one card.
     expect(await screen.findByTestId('agent-chat-picker-option-task-1')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('agent-chat-picker-option-task-1'))
@@ -220,22 +240,32 @@ describe('BoardView — AI Agent Chat', () => {
     expect(moveTask).not.toHaveBeenCalled()
   })
 
-  it('AGENTCHAT_FE7_keepsFixedFabWrapperAndNonShrinkingResizerToPreventLayoutShift', async () => {
+  it('AGENTCHAT_FE7_submitsFromFloatingDockToOpenPopupAndSwitchesCleanlyToSidePanel', async () => {
     renderComponent()
 
-    const fab = screen.getByTestId('agent-chat-fab')
-    const fabWrapper = fab.closest('div[style*="position: fixed"]') as HTMLElement | null
-    expect(fabWrapper).not.toBeNull()
-    expect(fabWrapper?.style.width).toBe('52px')
-    expect(fabWrapper?.style.height).toBe('52px')
-    expect(fabWrapper?.style.pointerEvents).toBe('auto')
+    const dockInput = screen.getByTestId('ai-floating-dock-input')
+    fireEvent.change(dockInput, { target: { value: 'Kiểm tra tiến độ cột Đang làm' } })
+    fireEvent.keyDown(dockInput, { key: 'Enter', shiftKey: false })
 
-    fireEvent.click(fab)
-    await screen.findByTestId('agent-chat-panel')
+    expect(await screen.findByTestId('ai-popup-shell')).toBeInTheDocument()
+    const panel = await screen.findByTestId('unified-agent-chat-panel')
+    expect(panel).toHaveAttribute('data-variant', 'popup')
 
-    expect(fabWrapper?.style.width).toBe('52px')
-    expect(fabWrapper?.style.opacity).toBe('0')
-    expect(fabWrapper?.style.pointerEvents).toBe('none')
+    await waitFor(() =>
+      expect(mockedUnifiedApi.stream).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scopeType: 'Board',
+          boardId: 'board-1',
+          message: 'Kiểm tra tiến độ cột Đang làm',
+        }),
+        expect.anything()
+      )
+    )
+
+    fireEvent.click(screen.getByTestId('unified-chat-switch-surface'))
+
+    await waitFor(() => expect(screen.queryByTestId('ai-popup-shell')).not.toBeInTheDocument())
+    expect(screen.getByTestId('unified-agent-chat-panel')).toHaveAttribute('data-variant', 'side')
 
     const resizer = screen.getByTestId('agent-chat-resizer')
     expect(resizer.style.flexShrink).toBe('0')

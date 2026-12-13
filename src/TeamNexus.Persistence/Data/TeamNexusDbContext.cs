@@ -61,6 +61,11 @@ public class TeamNexusDbContext
     // without another migration.
     public DbSet<AgentChatMessage> AgentChatMessages => Set<AgentChatMessage>();
 
+    // Phase 17: Unified Multi-Scope Rovo-Style AI Agent Chat (Global / Workspace / Board)
+    public DbSet<AgentChatConversation> AgentChatConversations => Set<AgentChatConversation>();
+
+    public DbSet<AgentChatTurn> AgentChatTurns => Set<AgentChatTurn>();
+
     // Giai đoạn 14.7 §A2: the fixed per-workspace vocabulary Jev answers `Choice` questions against.
     public DbSet<WorkspaceTaxonomy> WorkspaceTaxonomies => Set<WorkspaceTaxonomy>();
 

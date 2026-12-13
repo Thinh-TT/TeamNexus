@@ -24,7 +24,7 @@ namespace TeamNexus.Modules.Ai.Services;
 /// exception message.
 /// </para>
 /// </summary>
-public sealed class DeepSeekAiProvider : IAiProvider, IAiToolCallingProvider, IAiStreamingProvider
+public sealed class DeepSeekAiProvider : IAiProvider, IAiToolCallingProvider, IAiStreamingProvider, IAiToolStreamingProvider
 {
     /// <summary>Error bodies are truncated before they reach a client/log (no full HTML dumps).</summary>
     private const int ErrorBodyLimit = 500;
@@ -342,6 +342,297 @@ public sealed class DeepSeekAiProvider : IAiProvider, IAiToolCallingProvider, IA
                     }
                 }
             }
+        }
+    }
+
+    // ---- Phase 17: streaming chat with tool calling -------------------------
+
+    public async IAsyncEnumerable<AiToolStreamChunk> StreamChatAsync(
+        AiChatRequest request,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        ValidateChatRequest(request);
+
+        var messages = new List<ChatMessage>
+        {
+            new("system", request.SystemPrompt),
+        };
+
+        foreach (var message in request.Messages)
+        {
+            messages.Add(new ChatMessage(
+                message.Role,
+                message.Content,
+                message.ToolCallId,
+                message.Name,
+                message.ToolCalls is { Count: > 0 }
+                    ? message.ToolCalls
+                        .Select(t => new ChatToolCall(t.Id, "function", new ChatToolCallFunction(t.Name, t.ArgumentsJson)))
+                        .ToList()
+                    : null));
+        }
+
+        var payload = new ChatRequest(
+            _options.Model,
+            messages,
+            request.Temperature,
+            request.MaxTokens,
+            null,
+            request.Tools.Count == 0
+                ? null
+                : [.. request.Tools.Select(t => new ChatTool("function", new ChatFunction(t.Name, t.Description, ParseSchema(t.ParametersJsonSchema))))],
+            request.Tools.Count == 0 ? null : "auto",
+            Stream: true);
+
+        _logger.LogDebug(
+            "DeepSeek tool-stream request: model={Model}, messages={MessageCount}, tools={ToolCount}, maxTokens={MaxTokens}.",
+            _options.Model,
+            messages.Count,
+            request.Tools.Count,
+            request.MaxTokens);
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, BuildUri())
+        {
+            Content = new StringContent(
+                JsonSerializer.Serialize(payload, RequestJson),
+                Encoding.UTF8,
+                "application/json"),
+        };
+        httpRequest.Headers.TryAddWithoutValidation("Authorization", $"Bearer {_options.ApiKey}");
+        httpRequest.Headers.TryAddWithoutValidation("Accept", "text/event-stream");
+
+        HttpResponseMessage response;
+        try
+        {
+            var client = _httpClientFactory.CreateClient(AiModule.HttpClientName);
+            response = await client.SendAsync(
+                httpRequest,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new AiProviderException(
+                $"DeepSeek không phản hồi trong {_options.TimeoutSeconds}s (timeout).");
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new AiProviderException($"Không gọi được DeepSeek: {ex.Message}");
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await SafeReadBodyAsync(response, ct);
+
+                _logger.LogWarning(
+                    "DeepSeek tool-stream trả về lỗi HTTP {StatusCode} (model={Model}).",
+                    (int)response.StatusCode,
+                    _options.Model);
+
+                throw new AiProviderException(
+                    $"DeepSeek trả về {(int)response.StatusCode} {ReasonPhrase(response.StatusCode)}: {Truncate(body, ErrorBodyLimit)}");
+            }
+
+            var stream = await OpenStreamAsync(response, ct);
+
+            await using (stream)
+            {
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                var accumulator = new ToolCallStreamAccumulator();
+
+                while (true)
+                {
+                    var line = await ReadLineAsync(reader, ct);
+                    if (line is null)
+                    {
+                        yield return accumulator.BuildFinalChunk();
+                        yield break;
+                    }
+
+                    var parsed = ParseToolStreamLine(line);
+                    if (parsed is null)
+                    {
+                        continue;
+                    }
+
+                    if (parsed.IsTerminator)
+                    {
+                        yield return accumulator.BuildFinalChunk();
+                        yield break;
+                    }
+
+                    if (parsed.PromptTokens.HasValue)
+                    {
+                        accumulator.PromptTokens = parsed.PromptTokens;
+                    }
+
+                    if (parsed.CompletionTokens.HasValue)
+                    {
+                        accumulator.CompletionTokens = parsed.CompletionTokens;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(parsed.FinishReason))
+                    {
+                        accumulator.FinishReason = parsed.FinishReason;
+                    }
+
+                    if (parsed.ToolCalls is { Count: > 0 })
+                    {
+                        foreach (var tc in parsed.ToolCalls)
+                        {
+                            accumulator.AddDelta(tc);
+                        }
+                    }
+
+                    if (parsed.TextDelta is { Length: > 0 } delta)
+                    {
+                        yield return new AiToolStreamChunk(
+                            delta,
+                            CompletedToolCalls: null,
+                            accumulator.PromptTokens,
+                            accumulator.CompletionTokens,
+                            accumulator.FinishReason,
+                            Done: false);
+                    }
+                }
+            }
+        }
+    }
+
+    public static ParsedToolStreamEvent? ParseToolStreamLine(string line)
+    {
+        var trimmed = line.Trim();
+        if (trimmed.Length == 0 || trimmed.StartsWith(':'))
+        {
+            return null;
+        }
+
+        if (!trimmed.StartsWith("data:", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var payload = trimmed["data:".Length..].Trim();
+        if (payload.Length == 0)
+        {
+            return null;
+        }
+
+        if (string.Equals(payload, "[DONE]", StringComparison.Ordinal))
+        {
+            return new ParsedToolStreamEvent(true, null, null, null, null, null);
+        }
+
+        DeepSeekStreamResponse? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<DeepSeekStreamResponse>(payload, ResponseJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (parsed is null)
+        {
+            return null;
+        }
+
+        var choice = parsed.Choices?.FirstOrDefault();
+
+        return new ParsedToolStreamEvent(
+            IsTerminator: false,
+            TextDelta: choice?.Delta?.Content,
+            ToolCalls: choice?.Delta?.ToolCalls,
+            FinishReason: choice?.FinishReason,
+            PromptTokens: parsed.Usage?.PromptTokens,
+            CompletionTokens: parsed.Usage?.CompletionTokens);
+    }
+
+    public sealed record ParsedToolStreamEvent(
+        bool IsTerminator,
+        string? TextDelta,
+        IReadOnlyList<DeepSeekStreamToolCallDelta>? ToolCalls,
+        string? FinishReason,
+        int? PromptTokens,
+        int? CompletionTokens);
+
+    public sealed class ToolCallStreamAccumulator
+    {
+        private sealed class PendingCall
+        {
+            public string Id { get; set; } = string.Empty;
+            public StringBuilder Name { get; } = new();
+            public StringBuilder Arguments { get; } = new();
+        }
+
+        private readonly SortedDictionary<int, PendingCall> _calls = [];
+
+        public int? PromptTokens { get; set; }
+        public int? CompletionTokens { get; set; }
+        public string? FinishReason { get; set; }
+
+        public void AddDelta(DeepSeekStreamToolCallDelta delta)
+        {
+            if (!_calls.TryGetValue(delta.Index, out var entry))
+            {
+                entry = new PendingCall();
+                _calls[delta.Index] = entry;
+            }
+
+            if (!string.IsNullOrEmpty(delta.Id))
+            {
+                entry.Id = delta.Id;
+            }
+
+            if (!string.IsNullOrEmpty(delta.Function?.Name))
+            {
+                entry.Name.Append(delta.Function.Name);
+            }
+
+            if (!string.IsNullOrEmpty(delta.Function?.Arguments))
+            {
+                entry.Arguments.Append(delta.Function.Arguments);
+            }
+        }
+
+        public AiToolStreamChunk BuildFinalChunk()
+        {
+            var assembled = new List<AiToolInvocation>(_calls.Count);
+
+            foreach (var pair in _calls)
+            {
+                var name = pair.Value.Name.ToString().Trim();
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                var args = pair.Value.Arguments.ToString();
+                if (string.IsNullOrWhiteSpace(args))
+                {
+                    args = "{}";
+                }
+
+                var callId = string.IsNullOrWhiteSpace(pair.Value.Id)
+                    ? $"call_{pair.Key}"
+                    : pair.Value.Id;
+
+                assembled.Add(new AiToolInvocation(callId, name, args));
+            }
+
+            var finishReason = FinishReason
+                ?? (assembled.Count > 0 ? "tool_calls" : "stop");
+
+            return new AiToolStreamChunk(
+                TextDelta: null,
+                CompletedToolCalls: assembled.Count > 0 ? assembled : null,
+                PromptTokens: PromptTokens,
+                CompletionTokens: CompletionTokens,
+                FinishReason: finishReason,
+                Done: true);
         }
     }
 
@@ -701,5 +992,17 @@ public sealed class DeepSeekAiProvider : IAiProvider, IAiToolCallingProvider, IA
         DeepSeekStreamDelta? Delta,
         [property: JsonPropertyName("finish_reason")] string? FinishReason);
 
-    private sealed record DeepSeekStreamDelta(string? Content);
+    private sealed record DeepSeekStreamDelta(
+        string? Content,
+        [property: JsonPropertyName("tool_calls")] List<DeepSeekStreamToolCallDelta>? ToolCalls = null);
+
+    public sealed record DeepSeekStreamToolCallDelta(
+        int Index,
+        string? Id,
+        string? Type,
+        DeepSeekStreamToolCallFunctionDelta? Function);
+
+    public sealed record DeepSeekStreamToolCallFunctionDelta(
+        string? Name,
+        string? Arguments);
 }

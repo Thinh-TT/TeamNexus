@@ -32,6 +32,7 @@ import {
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/useAuthStore'
+import { GlobalAiAssistantHost } from '../../ai/components/unified/GlobalAiAssistantHost'
 import { AppHeader } from '../../../shared/components/AppHeader'
 import { isSafeHref } from '../../board/utils/markdown'
 import { profileApi } from '../services/profileApi'
@@ -196,11 +197,13 @@ export const ProfilePage: React.FC = () => {
     <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
       <AppHeader />
 
-      <Content className="tn-page-container" style={{ maxWidth: 940 }}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, alignItems: 'flex-start' }}>
+        <Content className="tn-page-container" style={{ flex: 1, minWidth: 0, maxWidth: 940 }}>
         <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 20 }}>
           <Flex align="center" gap={12}>
             <Button
               icon={<ArrowLeftOutlined />}
+              aria-label="Quay lại Workspace"
               onClick={() =>
                 navigate(
                   workspaces.length > 0
@@ -337,6 +340,7 @@ export const ProfilePage: React.FC = () => {
                         type="primary"
                         htmlType="submit"
                         icon={<SaveOutlined />}
+                        aria-label="Lưu thay đổi"
                         loading={saving}
                         style={{ marginTop: 8 }}
                       >
@@ -393,6 +397,7 @@ export const ProfilePage: React.FC = () => {
                               <Button
                                 key="open"
                                 type="link"
+                                aria-label="Vào bảng việc"
                                 onClick={() => navigate(`/workspaces/${ws.id}/boards`)}
                               >
                                 Vào bảng việc
@@ -403,7 +408,13 @@ export const ProfilePage: React.FC = () => {
                                   title="Chủ sở hữu không thể rời workspace. Bạn cần chuyển quyền sở hữu tại Cài đặt trước."
                                 >
                                   <span>
-                                    <Button danger type="text" disabled icon={<LogoutOutlined />}>
+                                    <Button
+                                      danger
+                                      type="text"
+                                      disabled
+                                      aria-label="Rời"
+                                      icon={<LogoutOutlined />}
+                                    >
                                       Rời
                                     </Button>
                                   </span>
@@ -415,10 +426,16 @@ export const ProfilePage: React.FC = () => {
                                   description={`Bạn có chắc chắn muốn rời khỏi ${ws.name}?`}
                                   okText="Xác nhận"
                                   cancelText="Huỷ"
-                                  okButtonProps={{ danger: true }}
+                                  okButtonProps={{ danger: true, 'aria-label': 'Xác nhận' }}
+                                  cancelButtonProps={{ 'aria-label': 'Huỷ' }}
                                   onConfirm={() => handleLeaveWorkspace(ws.id)}
                                 >
-                                  <Button danger type="text" icon={<LogoutOutlined />}>
+                                  <Button
+                                    danger
+                                    type="text"
+                                    aria-label="Rời"
+                                    icon={<LogoutOutlined />}
+                                  >
                                     Rời
                                   </Button>
                                 </Popconfirm>
@@ -517,7 +534,10 @@ export const ProfilePage: React.FC = () => {
             ]}
           />
         </Card>
-      </Content>
+        </Content>
+
+        <GlobalAiAssistantHost mode="global" />
+      </div>
     </Layout>
   )
 }

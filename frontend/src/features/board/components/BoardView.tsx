@@ -39,6 +39,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  message,
 } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
@@ -52,8 +53,18 @@ import type {
   UpdateColumnRequest,
 } from '../types/board.types'
 import { SmartSetupModal } from '../../ai/components/SmartSetupModal'
-import { AgentChatFab } from '../../ai/components/AgentChatFab'
-import { AgentChatPanel, AGENT_CHAT_DROPZONE_ID } from '../../ai/components/AgentChatPanel'
+import { AGENT_CHAT_DROPZONE_ID } from '../../ai/components/AgentChatPanel'
+import { AiPopupShell } from '../../ai/components/unified/AiPopupShell'
+import {
+  AGENT_CHAT_DOCK_DROPZONE_ID,
+  FloatingAiDockBar,
+} from '../../ai/components/unified/FloatingAiDockBar'
+import { UnifiedAgentChatPanel } from '../../ai/components/unified/UnifiedAgentChatPanel'
+import {
+  COMPACT_PANEL_WIDTH,
+  WIDE_PANEL_WIDTH,
+  useAiAssistantStore,
+} from '../../ai/store/useAiAssistantStore'
 import { AiActionHistoryDrawer } from '../../ai/components/AiActionHistoryDrawer'
 import { NotificationDrawer } from '../../ai/components/NotificationDrawer'
 import { ObserverRunsDrawer } from '../../ai/components/ObserverRunsDrawer'
@@ -220,89 +231,63 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
   const [observerRunsOpen, setObserverRunsOpen] = useState(false)
 
   /**
-   * AI Agent Chat (Phase 14.5 §B): a docked panel, not a Drawer.
-   *
-   * The feature's defining interaction is dragging a card out of a column and into the chat, so the panel
-   * has to be part of the layout — an overlay would sit on top of the very cards the user is trying to
-   * drag, and dnd-kit would have no stable measurable target underneath it.
+   * Unified AI Agent Chat (Phase 17): switches cleanly between Floating Bottom Dock (when closed),
+   * Windows-style Popup, and docked right Side Panel inside <DndContext> so drag-and-drop works seamlessly.
    */
-  const [agentChatOpen, setAgentChatOpen] = useState(false)
-  /**
-   * Panel width. The spec asks for "about a quarter of the board", which is only meaningful for the board
-   * the user is actually looking at — so the default is a fraction of the measured canvas and the user can
-   * drag the divider. Clamped so the panel can never swallow the board or collapse to nothing.
-   */
-  const [agentChatWidth, setAgentChatWidth] = useState(360)
-  const [agentChatAttachRequest, setAgentChatAttachRequest] = useState<{
-    token: number
-    task: { taskId: string; title: string }
-  } | null>(null)
-  const [agentChatAttachedCount, setAgentChatAttachedCount] = useState(0)
+  const rovoOpen = useAiAssistantStore((s) => s.isOpen)
+  const surfaceMode = useAiAssistantStore((s) => s.surfaceMode)
+  const rovoPanelMode = useAiAssistantStore((s) => s.panelMode)
+  const rovoCustomWidth = useAiAssistantStore((s) => s.customWidth)
+  const setRovoCustomWidth = useAiAssistantStore((s) => s.setCustomWidth)
+  const openRovoSide = useAiAssistantStore((s) => s.openSide)
+  const closeRovo = useAiAssistantStore((s) => s.close)
+  const attachBoardTask = useAiAssistantStore((s) => s.attachBoardTask)
 
-  const canvasRef = useRef<HTMLDivElement | null>(null)
-
-  // Kept in a ref so `openAgentChat` can tell "open it" from "it is already open" without re-creating the
-  // callback (and therefore without re-rendering the Kanban canvas) on every open/close.
-  const agentChatOpenRef = useRef(false)
+  const rovoOpenRef = useRef(false)
 
   const AGENT_CHAT_MIN_WIDTH = 320
-  const AGENT_CHAT_MAX_WIDTH = 560
+  const AGENT_CHAT_MAX_WIDTH = 680
 
   useEffect(() => {
-    agentChatOpenRef.current = agentChatOpen
-  }, [agentChatOpen])
-
-  // "One quarter of the board, within reason": measured on first open rather than guessed from the window,
-  // because the board canvas is not the whole window (the header and the app shell take their share).
-  const openAgentChat = useCallback(() => {
-    // Already open ⇒ keep the width the user dragged to. Recomputing it here would silently undo their
-    // resize every time a card is attached, which is exactly the kind of friction Phase 14.6 §A1 removes.
-    if (agentChatOpenRef.current) {
-      return
-    }
-
-    const canvasWidth = canvasRef.current?.clientWidth ?? window.innerWidth
-
-    setAgentChatWidth(
-      Math.round(
-        Math.max(AGENT_CHAT_MIN_WIDTH, Math.min(canvasWidth / 4, AGENT_CHAT_MAX_WIDTH))
-      )
-    )
-    setAgentChatOpen(true)
-  }, [])
+    rovoOpenRef.current = rovoOpen
+  }, [rovoOpen])
 
   /**
-   * Phase 14.6 §A1: a card's "…" menu can send it straight into the chat. Shares the drop path's mechanism
-   * (`attachRequest` + a token that changes every time) so the panel cannot tell the two routes apart — and
-   * a second request for a card already attached still produces the "already attached" feedback.
+   * Phase 14.6 §A1 & Phase 17: a card's "…" menu sends it straight into the Unified AI Agent Chat
+   * and opens the side panel if closed (preserving Popup if already open in popup mode).
    */
   const sendTaskToAgentChat = useCallback(
     (task: TaskResponse) => {
-      openAgentChat()
-      setAgentChatAttachRequest((prev) => ({
-        token: (prev?.token ?? 0) + 1,
-        task: { taskId: task.id, title: task.title },
-      }))
+      if (!boardId) return
+      const refusal = attachBoardTask(boardId, { taskId: task.id, title: task.title })
+      if (refusal) {
+        message.warning(refusal)
+      }
+      if (!rovoOpenRef.current) {
+        openRovoSide()
+      }
     },
-    [openAgentChat]
+    [attachBoardTask, boardId, openRovoSide]
   )
 
-  /** Resizes the panel from the divider the user drags. Never below the minimum, never past the maximum. */
+  /** Resizes the docked right panel from the divider the user drags. */
   const handleAgentChatResizeStart = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       event.preventDefault()
 
       const startX = event.clientX
-      const startWidth = agentChatWidth
+      const startWidth =
+        rovoCustomWidth ?? (rovoPanelMode === 'wide' ? WIDE_PANEL_WIDTH : COMPACT_PANEL_WIDTH)
       let rafId: number | null = null
       let latestClientX = startX
 
       const flushWidth = () => {
         rafId = null
         const next = startWidth - (latestClientX - startX)
-        setAgentChatWidth(
-          Math.round(Math.max(AGENT_CHAT_MIN_WIDTH, Math.min(next, AGENT_CHAT_MAX_WIDTH)))
+        const clamped = Math.round(
+          Math.max(AGENT_CHAT_MIN_WIDTH, Math.min(next, AGENT_CHAT_MAX_WIDTH))
         )
+        setRovoCustomWidth(clamped)
       }
 
       const onMove = (moveEvent: PointerEvent) => {
@@ -324,7 +309,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
     },
-    [agentChatWidth]
+    [rovoCustomWidth, rovoPanelMode, setRovoCustomWidth]
   )
 
   const [pendingAiActionCount, setPendingAiActionCount] = useState<number>(0)
@@ -379,24 +364,22 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
   )
 
   /**
-   * Custom collision detection (Phase 14.5 / 14.6 fix): prioritize the Agent Chat dropzone
-   * when pointer is inside it, otherwise fallback to closestCorners for Kanban columns and cards.
+   * Custom collision detection (Phase 14.5 / Phase 17): prioritize the open AI Chat dropzone
+   * or the bottom Floating AI Dock dropzone when pointer is inside either target.
    */
   const boardCollisionDetection: CollisionDetection = useCallback(
     (args) => {
-      if (agentChatOpen) {
-        const pointerCollisions = pointerWithin(args)
-        const chatCollision = pointerCollisions.find(
-          (c) => c.id === AGENT_CHAT_DROPZONE_ID
-        )
-        if (chatCollision) {
-          return [chatCollision]
-        }
+      const pointerCollisions = pointerWithin(args)
+      const chatCollision = pointerCollisions.find(
+        (c) => c.id === AGENT_CHAT_DROPZONE_ID || c.id === AGENT_CHAT_DOCK_DROPZONE_ID
+      )
+      if (chatCollision) {
+        return [chatCollision]
       }
 
       return closestCorners(args)
     },
-    [agentChatOpen]
+    []
   )
 
   // Filter tasks per column based on search & priority
@@ -463,6 +446,17 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
    */
   const allBoardTasks = useMemo(() => Object.values(tasksByColumn).flat(), [tasksByColumn])
 
+  const handleChatTaskKeyClick = useCallback(
+    (taskKey: string) => {
+      const num = Number(taskKey.replace(/^TN-/i, ''))
+      const matched = allBoardTasks.find((t) => t.taskNumber === num)
+      if (matched) {
+        setActiveTask(matched)
+      }
+    },
+    [allBoardTasks, setActiveTask]
+  )
+
   // ---- Drag & Drop Event Handlers ----
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event
@@ -491,19 +485,16 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     // to the "over a column/task" branches, fail to find a target column, and silently do nothing — the
     // card would appear to vanish. The task's own column is never touched, so a drag that ends here is a
     // pure no-op on the board.
-    if (overId === AGENT_CHAT_DROPZONE_ID) {
+    if (overId === AGENT_CHAT_DOCK_DROPZONE_ID || overId === AGENT_CHAT_DROPZONE_ID) {
       const dragged = Object.values(tasksByColumn)
         .flat()
         .find((t) => t.id === activeId)
 
-      if (dragged) {
-        openAgentChat()
-        setAgentChatAttachRequest((prev) => ({
-          token: (prev?.token ?? 0) + 1,
-          // Only the id and the title are needed; the server reads the live task, so the copy here is for
-          // the pill only.
-          task: { taskId: dragged.id, title: dragged.title },
-        }))
+      if (dragged && boardId) {
+        const refusal = attachBoardTask(boardId, { taskId: dragged.id, title: dragged.title })
+        if (refusal) {
+          message.warning(refusal)
+        }
       }
 
       return
@@ -649,23 +640,6 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                         ]
                       : []),
                     {
-                      key: 'ai-notifications',
-                      icon: (
-                        <BellOutlined
-                          style={{ color: unreadNotificationCount > 0 ? '#c9372c' : '#615d59' }}
-                        />
-                      ),
-                      label: (
-                        <Flex align="center" justify="space-between" gap={12}>
-                          <span>Cảnh báo AI</span>
-                          {unreadNotificationCount > 0 && (
-                            <Badge count={unreadNotificationCount} size="small" />
-                          )}
-                        </Flex>
-                      ),
-                      onClick: () => setNotificationOpen(true),
-                    },
-                    {
                       key: 'ai-history',
                       icon: (
                         <HistoryOutlined
@@ -701,11 +675,40 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                     fontSize: 13,
                   }}
                 >
-                  Trợ lý AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
+                  Công cụ AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
                 </Button>
               </Dropdown>
               </Badge>
             </span>
+
+            <Tooltip title="Mở Trợ lý AI Rovo (Alt+A)">
+              <Button
+                icon={<RobotOutlined style={{ color: rovoOpen ? '#ffffff' : '#4f46e5' }} />}
+                onClick={() => (rovoOpen ? closeRovo() : openRovoSide())}
+                data-testid="board-ask-ai-btn"
+                style={
+                  rovoOpen
+                    ? {
+                        backgroundColor: '#4f46e5',
+                        borderColor: '#4f46e5',
+                        color: '#ffffff',
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        fontSize: 13,
+                      }
+                    : {
+                        backgroundColor: '#eef2ff',
+                        borderColor: '#c7d2fe',
+                        color: '#3730a3',
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        fontSize: 13,
+                      }
+                }
+              >
+                Hỏi AI
+              </Button>
+            </Tooltip>
 
             {/* View switch (Giai đoạn 13 §1): "Bảng Kanban" (mặc định) ⇄ "Lịch theo hạn chót". */}
             <Segmented
@@ -814,137 +817,162 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         </Flex>
       </div>
 
-      {viewMode === 'calendar' ? (
-        <TaskCalendar
-          workspaceId={workspaceId}
-          boardId={boardId}
-          tasks={allFilteredTasks}
-          columns={columns}
-          onTaskClick={(task) => setActiveTask(task)}
-        />
-      ) : (
-      /* Main Kanban Canvas with DndContext, plus the docked AI Agent Chat (Phase 14.5 §B).
-         One flex row: the canvas flexes, the panel keeps its width. This is what makes "drag a card into
-         the chat" possible at all — the cards stay visible and draggable while the drop target is docked. */
-      <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={boardCollisionDetection}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragEnd={handleDragEnd}
-        >
-          <div
-            ref={canvasRef}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              padding: '20px 24px',
-              overflowX: 'auto',
-              overflowY: 'hidden',
-              display: 'flex',
-              gap: 16,
-              alignItems: 'flex-start',
-            }}
-          >
-            {columns.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                tasks={filteredTasksByColumn[column.id] || []}
-                workspaceMembers={workspaceMembers}
-                onTaskClick={(task) => setActiveTask(task)}
-                onEditColumn={(col) => {
-                  setEditingColumn(col)
-                  setColumnModalOpen(true)
-                }}
-                onDeleteColumn={deleteColumn}
-                onCreateTask={createTask}
-                onSendToAiChat={sendTaskToAgentChat}
-              />
-            ))}
-
-            {/* "+ Thêm cột" Ghost Button at the end of columns */}
-            <div
-              style={{
-                minWidth: 248,
-                width: 248,
-                borderRadius: 10,
-                border: '1px dashed rgba(0, 0, 0, 0.14)',
-                padding: '10px 12px',
-                textAlign: 'center',
-                backgroundColor: 'transparent',
-                cursor: 'pointer',
-                transition: 'border-color 0.16s ease, background-color 0.16s ease',
-              }}
-              onClick={() => {
-                setEditingColumn(null)
-                setColumnModalOpen(true)
-              }}
-            >
-              <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
-                <PlusOutlined style={{ fontSize: 12 }} />
-                <span>Thêm cột mới</span>
-              </Flex>
-            </div>
-          </div>
-
-          {/* Docked AI Agent Chat (Phase 14.5 §B). Mounted only while open: that is what makes the panel load
-              the stored transcript on open (and re-load when the board changes) instead of on every board view. */}
-          {agentChatOpen && (
-            <>
-              {/* Resize handle: a 6px column the user drags to widen or narrow the panel. */}
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="Kéo để đổi kích thước AI Agent Chat"
-                data-testid="agent-chat-resizer"
-                onPointerDown={handleAgentChatResizeStart}
-                style={{
-                  width: 6,
-                  flexShrink: 0,
-                  cursor: 'col-resize',
-                  backgroundColor: 'transparent',
-                  userSelect: 'none',
-                  touchAction: 'none',
-                }}
-              />
-              <AgentChatPanel
+      {(() => {
+        const renderBoardAiSurfaces = (dropzoneEnabled: boolean) => (
+          <>
+            {!rovoOpen && (
+              <FloatingAiDockBar
+                scopeType="Board"
+                workspaceId={workspaceId}
                 boardId={boardId}
+                enableDropzone={dropzoneEnabled}
+                isDraggingTask={dropzoneEnabled && Boolean(activeDragTask)}
+              />
+            )}
+
+            {rovoOpen && surfaceMode === 'side' && (
+              <>
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Kéo để đổi kích thước AI Agent Chat"
+                  data-testid="agent-chat-resizer"
+                  onPointerDown={handleAgentChatResizeStart}
+                  style={{
+                    width: 6,
+                    flexShrink: 0,
+                    cursor: 'col-resize',
+                    backgroundColor: 'transparent',
+                    userSelect: 'none',
+                    touchAction: 'none',
+                  }}
+                />
+                <UnifiedAgentChatPanel
+                  variant="side"
+                  scopeType="Board"
+                  workspaceId={workspaceId}
+                  boardId={boardId}
+                  width={rovoCustomWidth ?? (rovoPanelMode === 'wide' ? WIDE_PANEL_WIDTH : COMPACT_PANEL_WIDTH)}
+                  onClose={closeRovo}
+                  enableDropzone={dropzoneEnabled}
+                  boardTasks={allBoardTasks}
+                  onTaskKeyClick={handleChatTaskKeyClick}
+                />
+              </>
+            )}
+
+            {rovoOpen && surfaceMode === 'popup' && (
+              <AiPopupShell onClose={closeRovo}>
+                <UnifiedAgentChatPanel
+                  variant="popup"
+                  scopeType="Board"
+                  workspaceId={workspaceId}
+                  boardId={boardId}
+                  width={760}
+                  onClose={closeRovo}
+                  enableDropzone={dropzoneEnabled}
+                  boardTasks={allBoardTasks}
+                  onTaskKeyClick={handleChatTaskKeyClick}
+                />
+              </AiPopupShell>
+            )}
+          </>
+        )
+
+        return viewMode === 'calendar' ? (
+          <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
+            <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+              <TaskCalendar
+                workspaceId={workspaceId}
+                boardId={boardId}
+                tasks={allFilteredTasks}
                 columns={columns}
-                width={agentChatWidth}
-                onClose={() => setAgentChatOpen(false)}
-                attachRequest={agentChatAttachRequest}
-                onAttachmentsChange={setAgentChatAttachedCount}
-                // Phase 14.6 §A1: the picker searches EVERY card of the board, not just the ones the board's own
-                // search box currently shows — "which card do I mean?" is a different question, and inheriting
-                // that filter would hide cards exactly when the user goes looking for them.
-                tasks={allBoardTasks}
+                onTaskClick={(task) => setActiveTask(task)}
               />
-            </>
-          )}
+            </div>
+            {renderBoardAiSurfaces(false)}
+          </div>
+        ) : (
+          <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={boardCollisionDetection}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragEnd={handleDragEnd}
+            >
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '20px 24px',
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
+                  display: 'flex',
+                  gap: 16,
+                  alignItems: 'flex-start',
+                }}
+              >
+                {columns.map((column) => (
+                  <KanbanColumn
+                    key={column.id}
+                    column={column}
+                    tasks={filteredTasksByColumn[column.id] || []}
+                    workspaceMembers={workspaceMembers}
+                    onTaskClick={(task) => setActiveTask(task)}
+                    onEditColumn={(col) => {
+                      setEditingColumn(col)
+                      setColumnModalOpen(true)
+                    }}
+                    onDeleteColumn={deleteColumn}
+                    onCreateTask={createTask}
+                    onSendToAiChat={sendTaskToAgentChat}
+                  />
+                ))}
 
-          {/* Drag Overlay for smooth card pickup ghost preview */}
-          <DragOverlay>
-            {activeDragTask ? (
-              <TaskCard
-                task={activeDragTask}
-                isDoneColumn={
-                  columns.find((c) => c.id === activeDragTask.columnId)?.isDone
-                }
-                isDragOverlay
-              />
-            ) : null}
-          </DragOverlay>
-        </DndContext>
-      </div>
-      )}
+                {/* "+ Thêm cột" Ghost Button at the end of columns */}
+                <div
+                  style={{
+                    minWidth: 248,
+                    width: 248,
+                    borderRadius: 10,
+                    border: '1px dashed rgba(0, 0, 0, 0.14)',
+                    padding: '10px 12px',
+                    textAlign: 'center',
+                    backgroundColor: 'transparent',
+                    cursor: 'pointer',
+                    transition: 'border-color 0.16s ease, background-color 0.16s ease',
+                  }}
+                  onClick={() => {
+                    setEditingColumn(null)
+                    setColumnModalOpen(true)
+                  }}
+                >
+                  <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
+                    <PlusOutlined style={{ fontSize: 12 }} />
+                    <span>Thêm cột mới</span>
+                  </Flex>
+                </div>
+              </div>
 
-      <AgentChatFab
-        open={agentChatOpen}
-        attachedCount={agentChatAttachedCount}
-        onToggle={() => (agentChatOpen ? setAgentChatOpen(false) : openAgentChat())}
-      />
+              {renderBoardAiSurfaces(true)}
+
+              {/* Drag Overlay for smooth card pickup ghost preview */}
+              <DragOverlay>
+                {activeDragTask ? (
+                  <TaskCard
+                    task={activeDragTask}
+                    isDoneColumn={
+                      columns.find((c) => c.id === activeDragTask.columnId)?.isDone
+                    }
+                    isDragOverlay
+                  />
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          </div>
+        )
+      })()}
 
       {/* Modals & Drawers */}
       <TaskDetailModal
