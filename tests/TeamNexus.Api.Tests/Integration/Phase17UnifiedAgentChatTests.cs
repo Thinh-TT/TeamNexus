@@ -235,15 +235,16 @@ public sealed class Phase17UnifiedAgentChatTests : IClassFixture<DatabaseFixture
         var deleteOther = await adminClient.DeleteAsync($"/api/agent-chat/conversations/{convId}");
         Assert.Equal(HttpStatusCode.NotFound, deleteOther.StatusCode);
 
-        // Member can rename & delete own conversation
+        // Member can rename & delete own conversation (re-issue cookie jar for member after admin client call)
+        using var memberClientAgain = await scenario.AsUserAsync(member);
         var renameReq = new HttpRequestMessage(HttpMethod.Patch, $"/api/agent-chat/conversations/{convId}")
         {
             Content = JsonContent.Create(new { title = "Phiên đã đổi tên" }),
         };
-        var renameRes = await memberClient.SendAsync(renameReq);
+        var renameRes = await memberClientAgain.SendAsync(renameReq);
         Assert.Equal(HttpStatusCode.OK, renameRes.StatusCode);
 
-        var delRes = await memberClient.DeleteAsync($"/api/agent-chat/conversations/{convId}");
+        var delRes = await memberClientAgain.DeleteAsync($"/api/agent-chat/conversations/{convId}");
         Assert.Equal(HttpStatusCode.NoContent, delRes.StatusCode);
     }
 
