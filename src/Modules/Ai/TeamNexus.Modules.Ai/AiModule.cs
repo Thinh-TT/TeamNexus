@@ -15,6 +15,7 @@ using TeamNexus.Modules.Ai.Options;
 using TeamNexus.Modules.Ai.Services;
 using TeamNexus.Modules.Ai.Services.Agent;
 using TeamNexus.Modules.Ai.Services.Agent.Agents;
+using TeamNexus.Modules.Ai.Services.AgentChat;
 using TeamNexus.Modules.Ai.Services.Appliers;
 using TeamNexus.Modules.Ai.Services.Email;
 using TeamNexus.Modules.Ai.Services.Integrations;
@@ -339,6 +340,16 @@ public static class AiModule
                 : ActivatorUtilities.CreateInstance<FakeAiProvider>(provider);
         });
 
+        // Fourth port (Phase 17): streaming + OpenAI-compatible tool calling for Unified Agent Chat.
+        services.AddSingleton<IAiToolStreamingProvider>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<DeepSeekOptions>>().Value;
+
+            return options.HasApiKey
+                ? ActivatorUtilities.CreateInstance<DeepSeekAiProvider>(provider)
+                : ActivatorUtilities.CreateInstance<FakeAiProvider>(provider);
+        });
+
         services.AddScoped<IAiChatService, AiChatService>();
 
         // ---- AI Board Template (Phase 14 §4, decision D12) ----------------------
@@ -357,6 +368,11 @@ public static class AiModule
             .Bind(configuration.GetSection(AgentChatOptions.SectionName));
 
         services.AddScoped<IAgentChatService, AgentChatService>();
+
+        // Phase 17: Unified Multi-Scope Rovo-Style AI Agent Chat (Global / Workspace / Board)
+        services.AddScoped<GlobalPortfolioReader>();
+        services.AddScoped<UnifiedChatToolExecutor>();
+        services.AddScoped<IUnifiedAgentChatService, UnifiedAgentChatService>();
 
         // The two new AI write actions of this phase. Registered next to every other applier so
         // AiActionService stays the single gateway — one class + one line is the whole cost (D-per-phase
@@ -596,6 +612,8 @@ public static class AiModule
         endpoints.MapBoardTemplateEndpoints();
         // Phase 14.5 §B: the board-scoped AI Agent Chat (own budget, stored transcript, proposals).
         endpoints.MapAgentChatEndpoints();
+        // Phase 17: Unified Multi-Scope Rovo-style AI Agent Chat.
+        endpoints.MapUnifiedAgentChatEndpoints();
         // Giai đoạn 14.7 §A3/§A4: Jev-backed triage (no writes) and assignee dispatching (no writes).
         endpoints.MapTaskTriageEndpoints();
         // Giai đoạn 14.7 Track B §B3: the workspace knowledge base (writes go through Pending actions).

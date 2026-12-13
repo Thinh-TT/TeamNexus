@@ -145,3 +145,29 @@ public sealed record AiStreamChunk(
     int? PromptTokens,
     int? CompletionTokens,
     bool Done);
+
+/// <summary>
+/// Fourth AI port (Phase 17): streams an assistant round that ALSO supports OpenAI-compatible
+/// <b>function calling</b> (<c>tools</c> + <c>delta.tool_calls[]</c> + <c>delta.content</c>).
+/// Keeps <see cref="IAiStreamingProvider"/> untouched so Phase 14/14.5 Task/Board chats stay byte-identical.
+/// </summary>
+public interface IAiToolStreamingProvider
+{
+    IAsyncEnumerable<AiToolStreamChunk> StreamChatAsync(
+        AiChatRequest request,
+        CancellationToken ct = default);
+}
+
+/// <summary>
+/// One chunk emitted by <see cref="IAiToolStreamingProvider.StreamChatAsync"/>.
+/// During generation, <see cref="TextDelta"/> streams prose incrementally; on completion (<see cref="Done"/> = true),
+/// <see cref="CompletedToolCalls"/> contains any assembled tool invocations when <see cref="FinishReason"/> is
+/// <c>"tool_calls"</c> (or when tool call deltas were emitted).
+/// </summary>
+public sealed record AiToolStreamChunk(
+    string? TextDelta,
+    IReadOnlyList<AiToolInvocation>? CompletedToolCalls,
+    int? PromptTokens,
+    int? CompletionTokens,
+    string? FinishReason,
+    bool Done);

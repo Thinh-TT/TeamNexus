@@ -16,6 +16,7 @@ import {
 } from '@ant-design/icons'
 import { Button, Flex, Tooltip, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { GlobalAiAssistantHost } from '../../features/ai/components/unified/GlobalAiAssistantHost'
 import { workspaceApi } from '../../features/workspace/services/workspaceApi'
 import { WorkspaceContext } from '../context/WorkspaceContext'
 import { NexusLogo } from './NexusLogo'
@@ -436,6 +437,10 @@ export const WorkspaceShell: React.FC = () => {
           <Outlet />
         </WorkspaceContext.Provider>
       </div>
+
+      <WorkspaceContext.Provider value={{ workspaceId, workspaceName }}>
+        <GlobalAiAssistantHost mode="workspace" />
+      </WorkspaceContext.Provider>
     </div>
   )
 }

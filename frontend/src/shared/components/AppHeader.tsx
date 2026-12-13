@@ -1,12 +1,14 @@
 import React from 'react'
-import { Avatar, Dropdown, Flex, Layout, Space, Typography } from 'antd'
+import { Avatar, Button, Dropdown, Flex, Layout, Space, Typography } from 'antd'
 import type { MenuProps } from 'antd'
 import {
   DownOutlined,
   LogoutOutlined,
+  RobotOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAiAssistantStore } from '../../features/ai/store/useAiAssistantStore'
 import { useAuthStore } from '../../features/auth/store/useAuthStore'
 import { useCurrentWorkspace } from '../context/WorkspaceContext'
 import { NotificationBell } from './NotificationBell'
@@ -44,6 +46,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const location = useLocation()
   const { user, logout } = useAuthStore()
   const { workspaceName } = useCurrentWorkspace()
+  const aiOpen = useAiAssistantStore((s) => s.isOpen)
+  const openSideAi = useAiAssistantStore((s) => s.openSide)
+  const closeAi = useAiAssistantStore((s) => s.close)
 
   const isInsideWorkspaceRoute = Boolean(workspaceId) && location.pathname.startsWith('/workspaces/')
 
@@ -181,6 +186,38 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
       <Flex align="center" gap={10} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
         {children}
+
+        {user && (
+          <Button
+            size="small"
+            icon={<RobotOutlined style={{ color: aiOpen ? '#ffffff' : '#4f46e5' }} />}
+            onClick={() => (aiOpen ? closeAi() : openSideAi())}
+            title="Mở Trợ lý AI (Alt+A)"
+            aria-label="Hỏi AI"
+            data-testid="header-ask-ai-btn"
+            style={
+              aiOpen
+                ? {
+                    backgroundColor: '#4f46e5',
+                    borderColor: '#4f46e5',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    borderRadius: 6,
+                    whiteSpace: 'nowrap',
+                  }
+                : {
+                    backgroundColor: '#eef2ff',
+                    borderColor: '#c7d2fe',
+                    color: '#3730a3',
+                    fontWeight: 600,
+                    borderRadius: 6,
+                    whiteSpace: 'nowrap',
+                  }
+            }
+          >
+            Hỏi AI
+          </Button>
+        )}
 
         {showNotifications && <NotificationBell workspaceId={workspaceId} />}
 

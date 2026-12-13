@@ -55,6 +55,18 @@ const ACTION_LABELS: Record<string, string> = {
  * GitHub logs store `{ repo, prNumber | issueNumber, state }`; Smart Setup stores a board-description excerpt.
  */
 const describeActionBasis = (basis: AiActionBasis): string => {
+  if (typeof basis.source === 'string' && basis.source.toLowerCase() === 'agent_chat') {
+    const toolName =
+      typeof basis.toolName === 'string' && basis.toolName.trim().length > 0
+        ? basis.toolName.trim()
+        : 'tool'
+    const reason =
+      (typeof basis.rationale === 'string' && basis.rationale.trim()) ||
+      basis.descriptionExcerpt ||
+      ''
+    return `AI Agent Chat · ${toolName}${reason ? ` — ${reason}` : ''}`
+  }
+
   if (typeof basis.source === 'string' && basis.source.toLowerCase() === 'mcp') {
     const tokenName =
       typeof basis.tokenName === 'string' && basis.tokenName.trim().length > 0
@@ -177,6 +189,9 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
   const isMcpSource =
     log.source === 'mcp' ||
     (typeof basisForSource?.source === 'string' && basisForSource.source.toLowerCase() === 'mcp')
+  const isAgentChatSource =
+    log.source === 'agent_chat' ||
+    (typeof basisForSource?.source === 'string' && basisForSource.source.toLowerCase() === 'agent_chat')
   const resolvedSourceLabel =
     log.sourceLabel ||
     (typeof basisForSource?.tokenName === 'string' && basisForSource.tokenName.trim()) ||
@@ -257,6 +272,25 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
                   }}
                 >
                   MCP
+                </Tag>
+              </Tooltip>
+            )}
+            {isAgentChatSource && (
+              <Tooltip title={`Nguồn: ${log.sourceLabel || 'AI Agent Chat'}`}>
+                <Tag
+                  data-testid="ai-action-source-agent-chat"
+                  style={{
+                    color: '#4f46e5',
+                    borderColor: '#c7d2fe',
+                    backgroundColor: '#eef2ff',
+                    fontWeight: 700,
+                    borderRadius: 10,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    margin: 0,
+                  }}
+                >
+                  AI Chat
                 </Tag>
               </Tooltip>
             )}

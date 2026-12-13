@@ -120,6 +120,21 @@ public sealed class AgentChatOptions
     /// </summary>
     public string DefaultPersona { get; set; } = PersonaCatalog.GeneralKey;
 
+    /// <summary>Phase 17: max tool-calling LLM rounds per turn. Clamped 1..12.</summary>
+    public int MaxToolRoundsPerTurn { get; set; } = 6;
+
+    /// <summary>Phase 17: max individual tool invocations per turn. Clamped 1..25.</summary>
+    public int MaxToolCallsPerTurn { get; set; } = 12;
+
+    /// <summary>Phase 17: max Accountability proposals created within a single turn. Clamped 1..5.</summary>
+    public int MaxChatProposalsPerTurn { get; set; } = 3;
+
+    /// <summary>Phase 17: per-turn timeout for multi-round tool execution (seconds). Clamped 10..180.</summary>
+    public int TurnTimeoutSeconds { get; set; } = 90;
+
+    /// <summary>Phase 17: max serialized characters fed back to the LLM per tool call. Clamped 1000..24000.</summary>
+    public int MaxToolResultChars { get; set; } = 8_000;
+
     /// <summary>Clamped view of the options; every consumer reads this, never the raw properties.</summary>
     public AgentChatEffectiveOptions Effective => new(
         MaxHistoryMessages: Math.Clamp(MaxHistoryMessages, 2, 60),
@@ -142,7 +157,12 @@ public sealed class AgentChatOptions
         RetentionBatchSize: Math.Clamp(RetentionBatchSize, 100, 20_000),
         // Canonicalised, and resolved to `general` when unknown: this value is ALWAYS a usable key, so no
         // consumer needs its own fallback branch.
-        DefaultPersona: PersonaCatalog.Canonical(DefaultPersona) ?? PersonaCatalog.GeneralKey);
+        DefaultPersona: PersonaCatalog.Canonical(DefaultPersona) ?? PersonaCatalog.GeneralKey,
+        MaxToolRoundsPerTurn: Math.Clamp(MaxToolRoundsPerTurn, 1, 12),
+        MaxToolCallsPerTurn: Math.Clamp(MaxToolCallsPerTurn, 1, 25),
+        MaxChatProposalsPerTurn: Math.Clamp(MaxChatProposalsPerTurn, 1, 5),
+        TurnTimeoutSeconds: Math.Clamp(TurnTimeoutSeconds, 10, 180),
+        MaxToolResultChars: Math.Clamp(MaxToolResultChars, 1_000, 24_000));
 }
 
 /// <summary>
@@ -166,4 +186,9 @@ public sealed record AgentChatEffectiveOptions(
     int MaxProposalsPerAnswer,
     int RetentionDays,
     int RetentionBatchSize,
-    string DefaultPersona = PersonaCatalog.GeneralKey);
+    string DefaultPersona = PersonaCatalog.GeneralKey,
+    int MaxToolRoundsPerTurn = 6,
+    int MaxToolCallsPerTurn = 12,
+    int MaxChatProposalsPerTurn = 3,
+    int TurnTimeoutSeconds = 90,
+    int MaxToolResultChars = 8_000);
