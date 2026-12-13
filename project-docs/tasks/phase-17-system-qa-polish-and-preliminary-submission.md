@@ -14,6 +14,7 @@
 
 > *Danh sách phân hệ dự kiến rà soát (chỉ tiêu chi tiết, lỗi phát sinh và bản sửa sẽ được điền dần ở các phiên sau):*
 
+<<<<<<< HEAD
 | Hạng mục rà soát | Phạm vi kiểm tra dự kiến | Trạng thái | Ghi chú / Liên kết phiên | Quang trọng?(1 - 5) |
 | :--- | :--- | :---: | :--- | :--- |
 | **1. Auth, RBAC & Cold-start** | OAuth Google/GitHub, Cookie/CSRF, phân quyền Workspace, xử lý cold-start Render | ⏳ Chưa kiểm tra | *(Cập nhật sau)* | 1 |
@@ -23,6 +24,17 @@
 | **5. Tích hợp & Stateless MCP** | Slack/Discord Outbox, GitHub PR/Issue Webhooks (`TN-123`), `POST /mcp` (14 Tools / 5 Resources / 3 Prompts), Tab MCP UI | ⏳ Chưa kiểm tra | *(Cập nhật sau)* | 5 |
 | **6. Báo cáo, Email & Tìm kiếm** | Dashboard, Keyset Search, `@mention`, Burndown/Velocity, Xuất PDF/Excel, Daily Digest | ⏳ Chưa kiểm tra | *(Cập nhật sau)* | 3 |
 | **7. UI/UX & Trải nghiệm Sản phẩm** | Giao diện tiếng Việt, responsive, empty/error states, luồng demo mượt cho ban giám khảo | ⏳ Chưa kiểm tra | *(Cập nhật sau)* | 4 |
+=======
+| Hạng mục rà soát | Phạm vi kiểm tra dự kiến | Trạng thái | Ghi chú / Liên kết phiên |
+| :--- | :--- | :---: | :--- |
+| **1. Auth, RBAC & Cold-start** | OAuth Google/GitHub, Cookie/CSRF, phân quyền Workspace, xử lý cold-start Render | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **2. Kanban Core & Real-time** | CRUD Board/Column/Task/Comment, kéo-thả `@dnd-kit`, đồng bộ SignalR `BoardHub`, Calendar View | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **3. Hybrid AI, Personas & RAG** | Jev Auto-Triage / ONNX Cascade, Smart Assignee, Task/Board Chat SSE, 7 ReAct Tools, `pgvector` RAG | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **4. Accountability & Observer** | `Pending → Approve / Reject → Undo`, AI Observer, `AtRiskDeadline`, `RecoveryPlan`, `ProjectHealth` | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **5. Tích hợp & Stateless MCP** | Slack/Discord Outbox, GitHub PR/Issue Webhooks (`TN-123`), `POST /mcp` (14 Tools / 5 Resources / 3 Prompts), Tab MCP UI | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **6. Báo cáo, Email & Tìm kiếm** | Dashboard, Keyset Search, `@mention`, Burndown/Velocity, Xuất PDF/Excel, Daily Digest | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+| **7. UI/UX & Trải nghiệm Sản phẩm** | Giao diện tiếng Việt, responsive, empty/error states, luồng demo mượt cho ban giám khảo | ⏳ Chưa kiểm tra | *(Cập nhật sau)* |
+>>>>>>> 3913ecbd7c513cb965ff14f578f1fb8b4673794d
 
 ---
 
