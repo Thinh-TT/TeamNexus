@@ -23,8 +23,18 @@ public interface IAiActionService
     /// Records a Smart Setup proposal as a <c>Pending</c> action. Requires Manager/Admin (403),
     /// 404 for an unknown board, 400 on invalid input. Never writes tasks/labels.
     /// </summary>
+    /// <param name="basisJsonOverride">
+    /// Giai đoạn 16.3 — metadata bổ sung (nguồn MCP) được <b>merge</b> lên legacy basis tự dựng, nên các khoá
+    /// cũ (<c>descriptionExcerpt</c>, <c>descriptionLength</c>, <c>taskCount</c>…) vẫn còn cho UI hiện hành.
+    /// <c>null</c> (mặc định) giữ nguyên hành vi trước đây. Đặt SAU <paramref name="ct"/> để hai caller hiện
+    /// hữu truyền vị trí <c>(…, ct)</c> không bị đổi nghĩa.
+    /// </param>
     Task<AiActionLogResponse> RequestCreateSubtasksAsync(
-        Guid boardId, ConfirmSmartSetupRequest request, Guid userId, CancellationToken ct = default);
+        Guid boardId,
+        ConfirmSmartSetupRequest request,
+        Guid userId,
+        CancellationToken ct = default,
+        string? basisJsonOverride = null);
 
     /// <summary>Board-scoped action history, newest first, optionally filtered by status (Manager/Admin).</summary>
     Task<IReadOnlyList<AiActionLogResponse>> ListAsync(
@@ -229,7 +239,8 @@ public sealed class AiActionService : IAiActionService
         Guid boardId,
         ConfirmSmartSetupRequest request,
         Guid userId,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? basisJsonOverride = null)
     {
         var board = await _db.Boards
             .AsNoTracking()
@@ -250,7 +261,7 @@ public sealed class AiActionService : IAiActionService
             Action = AiActionTypes.CreateSubtasks,
             EntityType = AiEntityTypes.Board,
             EntityId = boardId,
-            Basis = BuildBasis(board, request, members.Count, columns.Count),
+            Basis = MergeBasis(BuildBasis(board, request, members.Count, columns.Count), basisJsonOverride),
             AfterSnapshot = BuildAfterSnapshotJson(request),
             Status = AiActionStatus.Pending,
             RequestedByUserId = userId,
@@ -1143,6 +1154,48 @@ public sealed class AiActionService : IAiActionService
             request with { Summary = CapLength(request.Summary, MaxSummaryLength) }, Json);
 
     /// <summary>
+    /// Giai đoạn 16.3 — merge metadata bổ sung (nguồn MCP) lên legacy basis.
+    /// <para>
+    /// <b>Vì sao merge chứ không thay thế:</b> basis của <c>CreateSubtasks</c> đã có các khoá mà UI hiện hành
+    /// đọc (<c>descriptionExcerpt</c>, <c>descriptionLength</c>, <c>taskCount</c>…). Ghi đè cả object bằng
+    /// basis MCP sẽ làm các màn hình cũ mất mô tả đầu vào. Khoá trùng thì metadata mới thắng; mọi khoá cũ
+    /// còn lại được giữ nguyên.
+    /// </para>
+    /// <c>null</c>/rỗng ⇒ trả nguyên legacy; override không phải JSON object ⇒ 400 (đây là lỗi lập trình của
+    /// producer, không phải dữ liệu người dùng).
+    /// </summary>
+    public static string MergeBasis(string legacyBasisJson, string? basisMetadataJson)
+    {
+        if (string.IsNullOrWhiteSpace(basisMetadataJson))
+        {
+            return legacyBasisJson;
+        }
+
+        var legacy = ParseJson(legacyBasisJson);
+        var metadata = ParseJson(basisMetadataJson);
+
+        if (legacy is not { ValueKind: JsonValueKind.Object } legacyRoot
+            || metadata is not { ValueKind: JsonValueKind.Object } metadataRoot)
+        {
+            throw new BadRequestException("Basis MCP không phải JSON object hợp lệ.");
+        }
+
+        var merged = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var property in legacyRoot.EnumerateObject())
+        {
+            merged[property.Name] = property.Value.Clone();
+        }
+
+        foreach (var property in metadataRoot.EnumerateObject())
+        {
+            merged[property.Name] = property.Value.Clone();
+        }
+
+        return JsonSerializer.Serialize(merged, Json);
+    }
+
+    /// <summary>
     /// jsonb <c>applied_snapshot</c>: what the applier actually wrote (Undo's basis). Phase 7 added
     /// the two nullable output ids; <c>createdTaskIds</c>/<c>createdLabelIds</c> keep their names and
     /// meaning so the Phase 4 <c>CreateSubtasks</c> undo path reads exactly what it always did.
@@ -1302,10 +1355,70 @@ public sealed class AiActionService : IAiActionService
 
     public static AiActionLogResponse BuildResponse(
         AiActionLog log, string? requestedByName, string? decidedByName = null)
-        => new(log.Id, log.Action, log.EntityType, log.EntityId, log.Status.ToString(),
+    {
+        var (source, sourceLabel) = ReadMcpSource(log.Basis);
+
+        return new(log.Id, log.Action, log.EntityType, log.EntityId, log.Status.ToString(),
             log.RequestedByUserId, requestedByName,
             log.DecidedByUserId, decidedByName, log.DecidedAt, log.DecisionNote,
-            CountTasks(log.AfterSnapshot), log.CreatedAt, log.UpdatedAt);
+            CountTasks(log.AfterSnapshot), log.CreatedAt, log.UpdatedAt,
+            source, sourceLabel);
+    }
+
+    /// <summary>
+    /// Giai đoạn 16.3 — trích nguồn MCP từ <c>basis_json</c> cho badge <c>[MCP]</c> trên UI.
+    /// <para>
+    /// <b>Phòng thủ tuyệt đối:</b> basis của mọi bản ghi cũ là JSON mở (có thể thiếu, hỏng, hoặc do nguồn
+    /// khác ghi) nên hàm này không bao giờ ném — trả <c>(null, null)</c> cho mọi trường hợp không phải MCP.
+    /// <c>SourceLabel</c> ưu tiên tên token (con người đặt), rồi tới client name, cuối cùng là nhãn chung.
+    /// </para>
+    /// </summary>
+    private static (string? Source, string? SourceLabel) ReadMcpSource(string? basisJson)
+    {
+        var parsed = ParseJson(basisJson);
+        if (parsed is not { ValueKind: JsonValueKind.Object } root)
+        {
+            return (null, null);
+        }
+
+        string? source = null;
+        string? tokenName = null;
+        string? clientName = null;
+
+        foreach (var property in root.EnumerateObject())
+        {
+            if (property.Value.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            switch (property.Name.ToLowerInvariant())
+            {
+                case "source":
+                    source = property.Value.GetString();
+                    break;
+                case "tokenname":
+                    tokenName = property.Value.GetString();
+                    break;
+                case "clientname":
+                    clientName = property.Value.GetString();
+                    break;
+            }
+        }
+
+        if (!string.Equals(source, "mcp", StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null);
+        }
+
+        var label = !string.IsNullOrWhiteSpace(tokenName)
+            ? tokenName.Trim()
+            : !string.IsNullOrWhiteSpace(clientName)
+                ? clientName.Trim()
+                : "MCP Client";
+
+        return ("mcp", label);
+    }
 
     public static AiActionLogDetailResponse BuildDetailResponse(
         AiActionLog log, string? requestedByName, string? decidedByName = null)

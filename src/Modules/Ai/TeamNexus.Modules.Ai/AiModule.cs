@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.Protocol;
 using TeamNexus.Modules.Ai.Endpoints;
 using TeamNexus.Modules.Ai.Options;
 using TeamNexus.Modules.Ai.Services;
@@ -467,8 +468,41 @@ public static class AiModule
         services.AddOptions<McpOptions>()
             .Bind(configuration.GetSection(McpOptions.SectionName));
 
+        // ---- MCP host: Streamable HTTP stateless (Giai đoạn 16.2 §T16.2.1) -----------------------
+        // Dispatcher JSON-RPC của SDK + 7 tool / 5 resource / 3 prompt của 16.2 (16.3 thêm 7 tool nữa).
+        // `Stateless = true` là bất biến của phase: mỗi POST là một request độc lập dùng
+        // HttpContext.RequestServices, không có Mcp-Session-Id và không có state trong RAM. Đây cũng là lý
+        // do `McpInvocationContext` (scoped) nhìn thấy đúng workspace/token của request hiện tại.
+        services.AddMcpServer(options =>
+            {
+                options.ServerInfo = new Implementation
+                {
+                    Name = "TeamNexus MCP Server",
+                    Version = "1.0.0",
+                };
+
+                // Định hướng cho mọi AI client: định danh thân thiện TN-123 và bất biến "đề xuất phải được
+                // Quản lý duyệt". Đặt ở initialize thay vì lặp lại trong từng tool description.
+                options.ServerInstructions =
+                    "TeamNexus là nền tảng quản lý công việc Kanban. Dùng mã thẻ dạng TN-123 (không phải UUID) "
+                    + "khi tham chiếu công việc. Mọi thay đổi dữ liệu phải gửi qua các tool propose_* và sẽ ở "
+                    + "trạng thái Pending cho tới khi Quản lý phê duyệt trên Web UI; token MCP không bao giờ tự "
+                    + "duyệt hoặc tự hoàn tác. Không yêu cầu hay sử dụng email thành viên.";
+
+                // Cross-cutting audit: filter này nạp rpc_method/target_name vào bối cảnh của request;
+                // McpBearerAuthMiddleware ghi một dòng mcp_audit_logs cho mỗi lượt gọi HTTP.
+                options.Filters.Message.IncomingFilters.Add(McpServerInstrumentation.AuditMessageFilter);
+            })
+            .WithHttpTransport(transport => transport.Stateless = true)
+            .WithToolsFromAssembly(typeof(AiModule).Assembly)
+            .WithResourcesFromAssembly(typeof(AiModule).Assembly)
+            .WithPromptsFromAssembly(typeof(AiModule).Assembly);
+
         // Scoped per request: middleware nạp bối cảnh, các tool 16.2/16.3 đọc lại để kiểm tra scope/role.
         services.AddScoped<McpInvocationContext>();
+        // Tầng đọc dùng chung cho tool + resource, và bộ phân giải TN-123/tên Bảng/Cột (scoped vì đọc DB).
+        services.AddScoped<McpEntityResolver>();
+        services.AddScoped<McpWorkspaceReader>();
         services.AddScoped<McpAuthValidator>();
         services.AddScoped<McpAuditWriter>();
         services.AddScoped<IWorkspaceMcpTokenService, WorkspaceMcpTokenService>();

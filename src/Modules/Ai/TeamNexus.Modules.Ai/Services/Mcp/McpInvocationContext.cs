@@ -51,6 +51,24 @@ public sealed class McpInvocationContext
     /// <summary>Mã lỗi ngắn gọn do tool/middleware set để nhật ký ghi được lý do thất bại.</summary>
     public string? LastErrorCode { get; set; }
 
+    /// <summary>
+    /// Kết quả nghiệp vụ của lượt gọi, do tầng tool set qua <see cref="McpToolRunner"/> (Giai đoạn 16.2).
+    /// <para>
+    /// <b>Vì sao cần:</b> lỗi tool trong MCP KHÔNG phải lỗi HTTP — server trả <c>200 OK</c> kèm
+    /// <c>CallToolResult.IsError = true</c>. Nếu không có trường này, nhật ký sẽ ghi "Succeeded" cho một
+    /// lượt gọi bị từ chối và bảng Audit Logs trên Web UI sẽ nói dối. Middleware dùng
+    /// <c>OutcomeStatus ?? MapStatus(http)</c>.
+    /// </para>
+    /// </summary>
+    public McpAuditStatus? OutcomeStatus { get; set; }
+
+    /// <summary>Đánh dấu lượt gọi thất bại kèm mã lỗi ngắn — gọi trước khi ném <c>McpException</c>.</summary>
+    public void Fail(McpAuditStatus status, string errorCode)
+    {
+        OutcomeStatus = status;
+        LastErrorCode = errorCode;
+    }
+
     public bool IsAuthenticated => TokenId.HasValue && WorkspaceId.HasValue && ActorUserId.HasValue;
 
     /// <summary>Nạp bối cảnh sau khi <c>McpAuthValidator</c> xác thực thành công (hoặc đủ để ghi nhật ký).</summary>

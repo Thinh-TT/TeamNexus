@@ -1,20 +1,21 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 
 namespace TeamNexus.Modules.Ai.Endpoints;
 
 /// <summary>
-/// Nhánh giao thức MCP tại <c>POST /mcp</c> (Giai đoạn 16.1 §6.1).
+/// Nhánh giao thức MCP tại <c>POST /mcp</c> (Giai đoạn 16.1 §6.1 → 16.2 §T16.2.1).
 /// <para>
-/// <b>Sub-phase 16.1 chỉ dựng "vỏ" của nhánh này.</b> Host Streamable HTTP thật
-/// (<c>ModelContextProtocol.AspNetCore</c>, <c>options.Stateless = true</c>) thuộc Sub-phase 16.2. Ở đây
-/// endpoint trả <c>501</c> để:
-/// <list type="bullet">
-///   <item>toàn bộ chuỗi guardrail (401/403/413/429/503) có một đích thật để kiểm thử end-to-end,</item>
-///   <item>16.2 chỉ phải thay <b>một</b> handler bằng <c>endpoints.MapMcp("/mcp")</c> mà không đụng
-///   <c>Program.cs</c> hay metadata rate limiter.</item>
-/// </list>
+/// Từ Sub-phase 16.2, endpoint này là host <b>Streamable HTTP stateless</b> thật do
+/// <c>ModelContextProtocol.AspNetCore</c> cung cấp (<c>options.Stateless = true</c> trong
+/// <c>AiModule</c>): không <c>Mcp-Session-Id</c>, không state trong RAM, mỗi POST là một request độc lập
+/// dùng <c>HttpContext.RequestServices</c>.
+/// </para>
+/// <para>
+/// <b>Không</b> đặt <c>.RequireAuthorization()</c> hay CSRF ở đây: xác thực Bearer token + Live Role được
+/// cưỡng chế bởi <c>McpBearerAuthMiddleware</c> chạy TRƯỚC endpoint (Program.cs), còn rate limiter dùng
+/// metadata gắn tại chỗ này.
 /// </para>
 /// </summary>
 public static class McpProtocolEndpoints
@@ -30,22 +31,12 @@ public static class McpProtocolEndpoints
 
     public static IEndpointRouteBuilder MapMcpProtocolEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        // Stateless Streamable HTTP: chỉ POST là bắt buộc. Không cookie, không CSRF filter, không
-        // .RequireAuthorization() — xác thực do McpBearerAuthMiddleware đảm nhiệm trước cả endpoint.
+        // `MapMcp` map các route Streamable HTTP của SDK; ở chế độ stateless chỉ POST được map (GET/DELETE
+        // là một phần của session — chính là thứ 16.2 chủ động không có).
         endpoints
-            .MapPost("/mcp", HandleAsync)
-            .WithTags("McpProtocol")
+            .MapMcp("/mcp")
             .RequireRateLimiting(RateLimitPolicyName);
 
         return endpoints;
     }
-
-    private static IResult HandleAsync()
-        => Results.Json(
-            new
-            {
-                error = "MCP host chưa được kích hoạt trên build này (Sub-phase 16.2 triển khai giao thức Streamable HTTP).",
-                errorCode = "NotImplemented",
-            },
-            statusCode: StatusCodes.Status501NotImplemented);
 }

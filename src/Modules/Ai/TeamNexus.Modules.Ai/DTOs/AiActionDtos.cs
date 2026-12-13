@@ -20,6 +20,13 @@ public sealed record ConfirmSmartSetupRequest(
 public sealed record RejectAiActionRequest(string? Note);
 
 /// <summary>Compact AI-action row for the board-scoped history list (Phase 4 §3.1).</summary>
+/// <param name="Source">
+/// Giai đoạn 16.3 — nguồn của đề xuất, trích từ <c>basis_json</c>: <c>"mcp"</c> khi đến từ AI client bên
+/// ngoài, <c>null</c> cho mọi nguồn nội bộ. <b>Append-Only</b>: hai trường này nằm ở CUỐI danh sách tham số
+/// với giá trị mặc định, nên mọi caller/test/ứng dụng Flutter (Giai đoạn 17) đọc 14 trường cũ vẫn compile
+/// và deserialize bình thường.
+/// </param>
+/// <param name="SourceLabel">Tên token MCP (hoặc client name) để UI hiển thị badge <c>[MCP]</c> kèm tooltip.</param>
 public sealed record AiActionLogResponse(
     Guid Id,
     string Action,
@@ -34,7 +41,9 @@ public sealed record AiActionLogResponse(
     string? DecisionNote,
     int TaskCount,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? Source = null,
+    string? SourceLabel = null);
 
 /// <summary>
 /// Full AI-action detail: the raw jsonb snapshots (parsed defensively — null when a value is

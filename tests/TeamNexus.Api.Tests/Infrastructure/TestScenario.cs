@@ -345,13 +345,20 @@ public sealed class TestScenario : IAsyncDisposable
     }
 
     /// <summary>Adds a task directly, so a suite can set up a precise starting state.</summary>
+    /// <param name="taskNumber">
+    /// Workspace-scoped key number (<c>TN-{taskNumber}</c>). Giai đoạn 16.2 cần thẻ có mã thật để kiểm chứng
+    /// phân giải <c>TN-123</c>; mặc định 0 giữ nguyên hành vi cũ cho mọi suite đã có.
+    /// </param>
+    /// <param name="description">Mô tả Markdown của thẻ; mặc định null.</param>
     public async Task<BoardTask> CreateTaskAsync(
         Board board,
         BoardColumn column,
         ApplicationUser createdBy,
         string title = "Task Test",
         Guid? assigneeId = null,
-        DateTimeOffset? dueDate = null)
+        DateTimeOffset? dueDate = null,
+        long taskNumber = 0,
+        string? description = null)
     {
         await using var db = NewDbContext();
 
@@ -361,10 +368,12 @@ public sealed class TestScenario : IAsyncDisposable
             BoardId = board.Id,
             ColumnId = column.Id,
             Title = title,
+            Description = description,
             Position = 0,
             CreatedBy = createdBy.Id,
             AssigneeId = assigneeId,
             DueDate = dueDate,
+            TaskNumber = taskNumber,
         };
 
         db.Tasks.Add(task);

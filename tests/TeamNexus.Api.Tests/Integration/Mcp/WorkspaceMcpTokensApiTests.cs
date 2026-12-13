@@ -275,7 +275,7 @@ public sealed class WorkspaceMcpTokensApiTests : IClassFixture<DatabaseFixture>
         using (var bearer = scenario.WithBearerToken(created.PlainToken))
         {
             var response = await McpTestHelpers.PostMcpAsync(bearer);
-            Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         await manager.PostJsonAsync($"{Base(workspace.Id)}/tokens/{created.Id}/revoke", new { });

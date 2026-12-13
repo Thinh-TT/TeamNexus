@@ -206,8 +206,9 @@ public sealed class McpAuthAndGuardrailsTests : IClassFixture<DatabaseFixture>
 
         using var bearer = scenario.WithBearerToken(token.PlainToken);
 
-        // Vẫn qua được guardrail: 501 là "host MCP chưa kích hoạt ở 16.1", không phải 401/403.
-        Assert.Equal(HttpStatusCode.NotImplemented, (await McpTestHelpers.PostMcpAsync(bearer)).StatusCode);
+        // Vẫn qua được guardrail và tới host MCP thật (200 + JSON-RPC result), không bị 401/403.
+        var response = await McpTestHelpers.PostMcpAsync(bearer);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // ---- happy path + audit -------------------------------------------------
@@ -226,9 +227,10 @@ public sealed class McpAuthAndGuardrailsTests : IClassFixture<DatabaseFixture>
 
         var response = await McpTestHelpers.PostMcpAsync(bearer);
 
-        // 16.1 chỉ dựng "vỏ" nhánh /mcp; host thật thuộc 16.2. Điều cần chứng minh là request ĐÃ đi qua
-        // toàn bộ guardrail và tới được endpoint.
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        // Giai đoạn 16.2: host MCP thật trả JSON-RPC 2.0 (200). Điều cần chứng minh là request ĐÃ đi qua
+        // toàn bộ guardrail và tới được SDK dispatcher.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        McpTestHelpers.Result(await McpTestHelpers.ReadJsonRpcAsync(response));
 
         await using var db = scenario.NewDbContext();
         var audit = await db.McpAuditLogs.SingleAsync();
@@ -238,9 +240,9 @@ public sealed class McpAuthAndGuardrailsTests : IClassFixture<DatabaseFixture>
         Assert.Equal("Cursor — Dev", audit.TokenNameSnapshot);
         Assert.Equal(manager.Id, audit.ActorUserId);
         Assert.Equal("Cursor/1.0", audit.ClientName);
-        Assert.Equal("http", audit.RpcMethod);
-        Assert.Equal(McpAuditStatus.Failed, audit.Status);
-        Assert.Equal("NotImplemented", audit.ErrorCode);
+        Assert.Equal("initialize", audit.RpcMethod);
+        Assert.Equal(McpAuditStatus.Succeeded, audit.Status);
+        Assert.Null(audit.ErrorCode);
         Assert.True(audit.LatencyMs >= 0);
         Assert.Null(audit.AiActionLogId);
     }
@@ -320,8 +322,8 @@ public sealed class McpAuthAndGuardrailsTests : IClassFixture<DatabaseFixture>
         var token = await McpTestHelpers.CreateTokenAsync(managerClient, workspace.Id);
         using var bearer = scenario.WithBearerToken(token.PlainToken);
 
-        Assert.Equal(HttpStatusCode.NotImplemented, (await McpTestHelpers.PostMcpAsync(bearer)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotImplemented, (await McpTestHelpers.PostMcpAsync(bearer)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await McpTestHelpers.PostMcpAsync(bearer)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await McpTestHelpers.PostMcpAsync(bearer)).StatusCode);
 
         var rejected = await McpTestHelpers.PostMcpAsync(bearer);
 
@@ -339,7 +341,7 @@ public sealed class McpAuthAndGuardrailsTests : IClassFixture<DatabaseFixture>
             .ToListAsync();
 
         Assert.Equal(
-            [McpAuditStatus.Failed, McpAuditStatus.Failed, McpAuditStatus.RateLimited],
+            [McpAuditStatus.Succeeded, McpAuditStatus.Succeeded, McpAuditStatus.RateLimited],
             statuses);
 
         var limited = await db.McpAuditLogs.SingleAsync(a => a.Status == McpAuditStatus.RateLimited);

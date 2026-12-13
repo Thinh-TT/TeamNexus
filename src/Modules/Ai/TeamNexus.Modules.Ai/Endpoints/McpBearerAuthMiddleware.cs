@@ -129,8 +129,10 @@ public sealed class McpBearerAuthMiddleware
         }
 
         // 5. Ghi nhật ký theo mã trạng thái cuối cùng — 429 do rate limiter set cũng đi qua đây.
+        //    Giai đoạn 16.2: lỗi tool trong MCP trả HTTP 200 + IsError, nên trạng thái NGHIỆP VỤ do tầng
+        //    tool set (OutcomeStatus) được ưu tiên; nếu không có thì mới suy ra từ HTTP status.
         var statusCode = http.Response.StatusCode;
-        var finalStatus = MapStatus(statusCode);
+        var finalStatus = invocation.OutcomeStatus ?? MapStatus(statusCode);
         invocation.LastErrorCode ??= DeriveErrorCode(finalStatus, statusCode);
 
         await RecordAuditAsync(clock, started, invocation, auditWriter, finalStatus, statusCode);
