@@ -136,6 +136,8 @@ public sealed class TestScenario : IAsyncDisposable
             // the audit page of the next suite would see rows written by a previous one (and the unique
             // token-hash index makes that failure look like a random constraint violation).
             "mcp_audit_logs", "workspace_mcp_tokens",
+            // Giai đoạn 17: Unified AI Agent Chat private conversations & turns.
+            "agent_chat_turns", "agent_chat_conversations",
             // TASK-DP-01: `data_protection_keys` is deliberately ABSENT. The shared test host uses the
             // PostgreSQL key ring, so truncating it would invalidate a key mid-run; its persistence is
             // covered by DataProtectionKeyRingPersistenceTests instead.

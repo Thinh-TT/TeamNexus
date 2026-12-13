@@ -442,7 +442,7 @@ public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStr
         if (userText.Contains("FAKE:UCHAT_PROPOSE_MOVE", StringComparison.Ordinal))
         {
             var taskKey = ExtractFirstTaskKey(userText) ?? ExtractFirstTaskKey(systemPrompt) ?? "TN-1";
-            var targetCol = ExtractColumnTarget(systemPrompt) ?? "Done";
+            var targetCol = ExtractColumnTarget(systemPrompt, userText) ?? "Done";
             return
             [
                 new AiToolInvocation(
@@ -644,7 +644,7 @@ public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStr
         return match.Success ? $"TN-{match.Groups[1].Value}" : null;
     }
 
-    private static string? ExtractColumnTarget(string systemPrompt)
+    private static string? ExtractColumnTarget(string systemPrompt, string userText)
     {
         const string marker = "- Cấu trúc cột của bảng";
         var idx = systemPrompt.IndexOf(marker, StringComparison.Ordinal);
@@ -653,6 +653,7 @@ public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStr
             return null;
         }
 
+        var columns = new List<string>();
         foreach (var raw in systemPrompt[idx..].Split('\n').Skip(1))
         {
             var trimmed = raw.Trim();
@@ -666,11 +667,20 @@ public sealed class FakeAiProvider : IAiProvider, IAiToolCallingProvider, IAiStr
             var colName = (parenIdx > 0 ? withoutBullet[..parenIdx] : withoutBullet).Trim();
             if (!string.IsNullOrEmpty(colName))
             {
-                return colName;
+                columns.Add(colName);
             }
         }
 
-        return null;
+        if (columns.Count == 0)
+        {
+            return null;
+        }
+
+        var explicitlyRequested = columns
+            .OrderByDescending(c => c.Length)
+            .FirstOrDefault(c => userText.Contains(c, StringComparison.OrdinalIgnoreCase));
+
+        return explicitlyRequested ?? columns[^1];
     }
 
     /// <summary>

@@ -948,10 +948,11 @@ public sealed class Phase147KnowledgeTests : IClassFixture<DatabaseFixture>
             var count = await ScalarLongAsync(connection,
                 "select count(*) from \"__EFMigrationsHistory\"");
 
-            // Seventeen applied migrations: Phase 15.1 added Phase15ExternalIntegrations (15),
-            // TASK-DP-01 added Phase15DataProtectionKeyRing (16), and Giai đoạn 16.1 added
-            // Phase16StatelessMcpServer (17 — workspace_mcp_tokens + mcp_audit_logs).
-            Assert.Equal(17, count);
+            // Eighteen applied migrations: Phase 15.1 added Phase15ExternalIntegrations (15),
+            // TASK-DP-01 added Phase15DataProtectionKeyRing (16), Giai đoạn 16.1 added
+            // Phase16StatelessMcpServer (17 — workspace_mcp_tokens + mcp_audit_logs), and Phase 17
+            // added Phase17UnifiedAgentChat (18 — agent_chat_conversations + agent_chat_turns).
+            Assert.Equal(18, count);
 
             // Read as one delimited scalar rather than a multi-row reader: `ExecuteScalar` is the shape every
             // other probe in this suite uses, and it keeps the assertion a single string comparison.
