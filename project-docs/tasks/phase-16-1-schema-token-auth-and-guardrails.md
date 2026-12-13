@@ -2,7 +2,7 @@
 
 > **Thuộc:** [Giai đoạn 16 — Stateless MCP Server có Giải trình](./phase-16-0-stateless-mcp-server-master-plan.md)
 > **Tham chiếu thiết kế:** [`09-stateless-mcp-server-design.md`](../09-stateless-mcp-server-design.md) §2.2, §3 (`3.1`–`3.3`), §5 (`5.1`–`5.2`), §6.2 & §7.1.
-> **Trạng thái:** ⏳ **CHƯA BẮT ĐẦU (`T16.1.1` → `T16.1.5`)**
+> **Trạng thái:** ✅ **HOÀN THÀNH (`T16.1.1` → `T16.1.5`)** — Migration #17 (`Phase16StatelessMcpServer`, `20261213061958`), 2 bảng mới (`37` bảng vật lý), 5 API quản trị token/audit, `McpBearerAuthMiddleware` (Live Membership & Role), body `128 KB`, RateLimiter per-token, `McpAuditWriter` & `McpAuditRetentionRunner`. Backend **1.454 tests PASS** (0 fail, 0 skip; +73 test mới: 43 Pure + 30 Integration).
 
 ---
 
@@ -157,14 +157,45 @@
 
 ## 4. Tiêu chí Nghiệm thu (Definition of Done — Sub-phase 16.1)
 
-- [ ] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`** (không có cảnh báo `EF10622`).
-- [ ] `dotnet ef migrations has-pending-model-changes --project src/TeamNexus.Persistence --startup-project src/TeamNexus.Api` sạch 100%.
-- [ ] Toàn bộ Pure tests mới (`McpTokenFormatTests`, `McpScopePolicyTests`) và Integration tests (`WorkspaceMcpTokensApiTests`, `McpAuthAndGuardrailsTests`) PASS 100% (0 Fail, 0 Skip) và không làm gãy bất kỳ test cũ nào.
+- [x] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`** (không có cảnh báo `EF10622`). *Đo thực tế: `0/0` khi chạy `-p:NuGetAudit=false`; chạy nguyên lệnh chỉ phát sinh `2 × NU1900` do máy thi hành không truy cập được `api.nuget.org` (lỗi môi trường, không phải warning mã nguồn — CI có mạng nên không gặp).*
+- [x] `dotnet ef migrations has-pending-model-changes --project src/TeamNexus.Persistence --startup-project src/TeamNexus.Api` sạch 100% (`No changes have been made to the model since the last migration`).
+- [x] Toàn bộ Pure tests mới (`McpTokenFormatTests`, `McpScopePolicyTests`) và Integration tests (`WorkspaceMcpTokensApiTests`, `McpAuthAndGuardrailsTests`) PASS 100% (0 Fail, 0 Skip) và không làm gãy bất kỳ test cũ nào.
+  *Đo thực tế: `43` Pure + `13` + `17` Integration MCP; full suite `1.454` PASS / `0` Fail / `0` Skip.*
 
 ---
 
-## 5. Nhật ký Thi hành (Điền sau khi hoàn tất 16.1)
+## 5. Nhật ký Thi hành (Đã hoàn tất 16.1)
 
-- **Key Decisions (`K`):** *(Chưa thi hành)*
-- **Intentional Deviations (`L`):** *(Chưa thi hành)*
-- **Bugs Caught (`BUG`):** *(Chưa thi hành)*
+### Key Decisions (`K`)
+
+- **K1 — Không khai báo navigation property cho 2 entity mới.** `WorkspaceMcpToken`/`McpAuditLog` chỉ giữ cột FK (`HasOne<Workspace>().WithMany()`, `HasOne<ApplicationUser>().WithMany()`), đúng tiền lệ `WorkspaceWebhookEndpoint`. Vì `Workspace` có global query filter `deleted_at == null`, một navigation bắt buộc không filter sẽ sinh `EF10622` và phá cổng `0 Warning`; cách này loại bỏ cả hai vấn đề mà không cần filter giả.
+- **K2 — `allowed_scopes` là `List<string>` map thẳng sang `jsonb`** (tiền lệ `WorkspaceMember.Skills`) + CHECK `jsonb_typeof(allowed_scopes) = 'array'`: một dòng hỏng không thể làm hỏng luồng xác thực.
+- **K3 — Live Role Check gộp 1 truy vấn** `workspace_members ⋈ users` với `IsSystem = false && member_type = 'human'`. Query filter sẵn có của `WorkspaceMember` tự ẩn membership của workspace đã xóa mềm ⇒ `403 ActorNoLongerMember` đúng đặc tả §3.2 (thay vì `401` khó chẩn đoán).
+- **K4 — Role gate cấp token**: `McpScopes.IsSatisfiedBy(role, allowed_scopes)` cưỡng chế ngay trong middleware (token có `execute_agent` ⇒ đòi `Manager+`). Nhân sự bị hạ quyền mất hiệu lực token ngay, không cần thu hồi thủ công.
+- **K5 — Audit tập trung 1 chỗ**: `McpBearerAuthMiddleware` đo latency bằng `TimeProvider` và ghi `mcp_audit_logs` khi unwind theo `Response.StatusCode` (2xx→`Succeeded`, 401/403→`Denied`, 400/413→`InvalidRequest`, 429→`RateLimited`, còn lại→`Failed`). Nhờ vậy `429` do `RateLimiter` set vẫn được ghi mà không cần hook `OnRejected` thứ hai (không ghi trùng). `401` không ghi DB: schema bắt buộc `workspace_id` + `actor_user_id` NOT NULL và token không hợp lệ không có chủ để quy trách nhiệm.
+- **K6 — `McpProtocolEndpoints.cs` dựng "vỏ" nhánh `/mcp` ngay ở 16.1** (`POST /mcp` trả `501` + `.RequireRateLimiting("McpPerToken")`) để toàn bộ guardrail có đích thật mà kiểm thử end-to-end; 16.2 chỉ thay handler bằng `endpoints.MapMcp("/mcp")`, không đụng `Program.cs`.
+- **K7 — RateLimiter theo endpoint metadata, không GlobalLimiter**: policy `"McpPerToken"` (FixedWindow 1 phút, `QueueLimit = 0`), partition key = `McpInvocationContext.TokenId` do middleware nạp trước; `app.UseRateLimiter()` đặt **sau** `UseMcpGuardrails()`. Endpoint khác không có policy ⇒ không bị giới hạn.
+- **K8 — `last_used_at` throttled bằng `ExecuteUpdateAsync`, fail-soft**: một write bảo trì không được biến một lượt gọi đọc hợp lệ thành `500`; ngưỡng throttle 60 s tránh khóa dòng DB khi client gọi liên tiếp.
+- **K9 — Retention dọn theo lô bằng select-ids → `ExecuteDeleteAsync`** (tiền lệ `AgentChatRetentionRunner`): provider không dịch được `ExecuteDelete` kèm `OrderBy/Take`, và select-ids giữ lô đúng biên.
+- **K10 — Giới hạn body phải được **cưỡng chế bằng đọc có chặn**, không chỉ so `ContentLength`** (xem BUG1).
+
+### Intentional Deviations (`L`)
+
+- **L1 — `McpOptions` có thêm 2 knob** `AuditRetentionIntervalMinutes` (1440) và `AuditRetentionStartupDelaySeconds` (300) ngoài 7 khóa của đặc tả §7.1: `BackgroundService` cần lịch chạy và test host phải ghim delay để sweep không đua với assertion.
+- **L2 — `McpAuthValidator` không join `Workspaces`** (khác câu chữ T16.1.4 bước 2) để giữ đúng hành vi "workspace bị xóa mềm ⇒ 403" của §3.2; xem K3.
+- **L3 — `/mcp` trả `501` ở 16.1** (host Streamable HTTP thật là phạm vi 16.2). Một test placeholder sẽ được 16.2 thay thế; các test guardrail `401/403/413/429/503` giữ nguyên kỳ vọng.
+- **L4 — Thêm `tests/TeamNexus.Api.Tests/Infrastructure/McpTestHelpers.cs`** ngoài danh sách file của task doc: hai suite MCP cùng cần "tạo token qua API rồi gọi `/mcp`", chép đôi sẽ làm contract `201 Created` lệch nhau ngay lần sửa DTO đầu tiên.
+- **L5 — Bắt buộc sửa `Phase147KnowledgeTests`**: test cũ assert `Assert.Equal(16, count)` trên `__EFMigrationsHistory`; Migration #17 đổi thành `17`. Đây là cập nhật do schema tăng, không phải nới lỏng gate.
+- **L6 — `TeamNexusApiFactory`/`DatabaseFixture` có thêm 3 knob test** (`McpEnabled`, `McpRateLimitPerMinute`, `McpMaxRequestBodyBytes`) theo đúng tiền lệ `AgentEnabled`/`AiChatEnabled`.
+- **L7 — Cập nhật trạng thái tối thiểu trong `03-roadmap.md`** (bảng tổng hợp dòng 16, tiêu đề §16, bullet 16.1): chỉ đánh dấu `16.1 ✅` + số đo migration/test; việc đồng bộ Đợt B đầy đủ (DoD, metric frontend, baseline CI) vẫn thuộc 16.4.
+
+### Bugs Caught (`BUG`)
+
+- **BUG1 — `413` không bao giờ kích hoạt với payload `140 KB`** (`McpAuthAndGuardrailsTests.PayloadOverThe128KBLimit_IsRejectedWith413_AndAudited` đỏ, trả `501`).
+  *Nguyên nhân:* `JsonContent` của `HttpClient` không tính được độ dài trước ⇒ request gửi **chunked** với `Content-Length = null`; phép so `Request.ContentLength > max` bị bỏ qua hoàn toàn (và `IHttpMaxRequestBodySizeFeature` không được TestServer cưỡng chế).
+  *Khắc phục:* `EnforceBodyLimitAsync` đọc body có chặn khi `ContentLength == null` (dừng ngay khi vượt ngưỡng, buffer tối đa `max + 1`), rồi trả body qua `MemoryStream` + set lại `ContentLength`; body hỏng ⇒ `400`. Giữ `IHttpMaxRequestBodySizeFeature` làm lớp phòng thủ thứ hai cho Kestrel.
+- **BUG2 — `429` thiếu header `Retry-After`** (`RateLimit_IsPerToken_AndAnswers429_WithRetryAfter` đỏ; response 429 có **rỗng** header).
+  *Nguyên nhân:* `RateLimitingMiddleware` chỉ gắn `Retry-After` khi lease cung cấp metadata; với policy FixedWindow hiện tại metadata không có mặt ⇒ client không biết chờ bao lâu và quay lại ngay.
+  *Khắc phục:* khai báo `options.OnRejected` tường minh — đọc `MetadataName.RetryAfter` nếu có, fallback đúng **một cửa sổ** (`McpProtocolEndpoints.RateLimitWindow = 1 phút`, dùng chung hằng với policy để header và bộ đếm không lệch nhau) và set `429`.
+- **BUG3 — `CS0165` trong test** (`actionId` gán bên trong lambda `WithDbContextAsync`): khởi tạo `Guid.Empty` trước khi dùng; lỗi biên dịch thuần tuý của mã kiểm thử.
+- **Ghi chú vận hành:** môi trường thi hành không truy cập được `api.nuget.org` ⇒ 2 warning `NU1900` khi restore (không phải warning mã nguồn; `-p:NuGetAudit=false` cho `0/0`). PostgreSQL local bản native **không có `pgvector`**, nên gate "0 Skip" chỉ đạt được sau khi dựng `pgvector/pgvector:pg18` ở cổng 5433 và trỏ `TEAMNEXUS_TEST_DB` vào đó.

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using TeamNexus.Api.Configuration;
 using TeamNexus.Modules.Ai;
+using TeamNexus.Modules.Ai.Endpoints;
 using TeamNexus.Modules.Auth;
 using TeamNexus.Modules.Auth.Endpoints;
 using TeamNexus.Modules.Board;
@@ -123,6 +124,14 @@ app.UseCors("WebFrontend");
 // Auth: JWT bearer (access token from HttpOnly cookie) + authorization policies.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// ---- Stateless MCP Server (Giai đoạn 16.1) ---------------------------
+// Nhánh `/mcp` có biên xác thực RIÊNG và tách hẳn khỏi `/api/*`: chỉ header `Authorization: Bearer
+// tnx_mcp_...` được chấp nhận (không bao giờ fallback JWT cookie ⇒ không có bề mặt CSRF), body bị chặn ở
+// 128 KB (413), và mọi lượt gọi được ghi `mcp_audit_logs`. `UseRateLimiter` phải đứng SAU middleware này
+// để partition theo `token_id` đã xác thực; nó chỉ tác động endpoint có metadata `RequireRateLimiting`.
+app.UseMcpGuardrails();
+app.UseRateLimiter();
 
 // ---- Health ----------------------------------------------------------
 // Workspace endpoints (list/detail/rename/ownership/delete/activity) moved into the Board module

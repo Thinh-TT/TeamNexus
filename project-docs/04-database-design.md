@@ -1,6 +1,6 @@
 # TeamNexus – Tài liệu Thiết kế Cơ sở Dữ liệu (Database Design)
 
-> Tài liệu đặc tả toàn bộ kiến trúc cơ sở dữ liệu PostgreSQL 18 (`pgvector`) của hệ thống **TeamNexus**, phản ánh chính xác trạng thái hiện hành qua **16 EF Core migrations** (**35 bảng vật lý**: 27 bảng nghiệp vụ + 7 bảng ASP.NET Core Identity + 1 bảng hạ tầng `data_protection_keys`).
+> Tài liệu đặc tả toàn bộ kiến trúc cơ sở dữ liệu PostgreSQL 18 (`pgvector`) của hệ thống **TeamNexus**, phản ánh chính xác trạng thái hiện hành qua **17 EF Core migrations** (**37 bảng vật lý**: 29 bảng nghiệp vụ + 7 bảng ASP.NET Core Identity + 1 bảng hạ tầng `data_protection_keys`).
 
 ---
 
@@ -419,6 +419,43 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 #### `data_protection_keys` (Bảng hạ tầng lưu trữ vòng khóa ASP.NET Core Data Protection — Migration #16)
 - Gồm `id` (`integer` identity PK), `friendly_name` (`text`), `xml` (`text`). Được quản lý bởi `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` để bảo toàn vòng khóa giải mã `secret_ciphertext` qua các đợt khởi động lại container.
 
+### 3.8. Phân hệ Stateless MCP Server (Giai đoạn 16.1 — Migration #17)
+
+#### `workspace_mcp_tokens` (API Token cấp Workspace cho Stateless MCP)
+| Cột | Kiểu | Null | Ràng buộc / Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | `uuid` | — | PK | Định danh token |
+| `workspace_id` | `uuid` | — | FK → `workspaces` (Cascade), IX `(workspace_id, created_at DESC)` | Token bị khóa cứng trong đúng 1 không gian làm việc |
+| `created_by_user_id` | `uuid` | — | FK → `users` (Restrict) | Chủ sở hữu token; quyền thực tế của người này được kiểm tra lại **ở mỗi request** (Live Membership & Role) |
+| `name` | `varchar(100)` | — | | Tên gợi nhớ (`"Cursor — Dev Backend"`) |
+| `token_prefix` | `varchar(24)` | — | | Tiền tố nhận diện (`tnx_mcp_7f3a9c12`) — thứ duy nhất ngoài hash được trả về UI |
+| `token_hash` | `varchar(64)` | — | UQ `uq_workspace_mcp_tokens_hash` | `SHA-256` hex của plaintext token; **không bao giờ** lưu plaintext hay mã hóa hai chiều |
+| `allowed_scopes` | `jsonb` | — | CHECK `jsonb_typeof(...) = 'array'` | 4 scope canonical: `read`, `triage`, `propose`, `execute_agent` |
+| `expires_at` | `timestamptz` | null | | Hạn dùng (`NULL` = không hết hạn); luôn chuẩn hóa UTC |
+| `last_used_at` | `timestamptz` | null | | Cập nhật **throttled** (mặc định ≥ 60 s/lần) để tránh khóa dòng DB khi client gọi nhiều tool liên tiếp |
+| `revoked_at` | `timestamptz` | null | | `NOT NULL` = đã thu hồi, có hiệu lực tức thời |
+| `revoked_by_user_id` | `uuid` | null | FK → `users` (SetNull) | Quản lý đã bấm thu hồi |
+| `created_at` / `updated_at` | `timestamptz` | — | | Thời điểm tạo và cập nhật |
+
+#### `mcp_audit_logs` (Nhật ký append-only của mọi lượt gọi `/mcp` đã xác thực)
+| Cột | Kiểu | Null | Ràng buộc / Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | `uuid` | — | PK | Định danh lượt gọi |
+| `workspace_id` | `uuid` | — | FK → `workspaces` (Cascade), IX keyset `(workspace_id, created_at DESC, id DESC)` | Không gian làm việc của token |
+| `token_id` | `uuid` | null | FK → `workspace_mcp_tokens` (SetNull) | Token đã dùng; `NULL` khi token bị xóa khỏi danh sách |
+| `token_name_snapshot` | `varchar(100)` | — | | Bản sao tên token — giữ nguyên kiểm toán kể cả sau khi token bị xóa |
+| `actor_user_id` | `uuid` | — | FK → `users` (Restrict) | Chủ sở hữu token (actor chịu trách nhiệm) |
+| `rpc_method` | `varchar(64)` | — | | `tools/call`, `resources/read`, `prompts/get` (ở 16.1 là `http` vì host MCP chưa kích hoạt) |
+| `target_name` | `varchar(128)` | null | | Tên tool / URI resource / tên prompt |
+| `client_name` | `varchar(100)` | null | | `X-MCP-Client-Name` hoặc `User-Agent` đã cắt gọn |
+| `status` | `varchar(24)` | — | CHECK `IN ('Succeeded','Denied','InvalidRequest','RateLimited','Failed')` | Kết quả lượt gọi |
+| `error_code` | `varchar(64)` | null | | Mã lỗi ngắn (`ScopeDenied`, `ActorNoLongerMember`, `RateLimited`, `PayloadTooLarge`, …) |
+| `latency_ms` | `integer` | — | CHECK `latency_ms >= 0` | Độ trễ đo tại middleware |
+| `ai_action_log_id` | `uuid` | null | FK → `ai_action_logs` (SetNull) | Đề xuất `Pending` mà lượt gọi sinh ra (Giai đoạn 16.3) |
+| `created_at` | `timestamptz` | — | IX `(created_at)` | Thời điểm gọi; index này phục vụ tiến trình dọn dẹp 90 ngày |
+
+> **Ghi chú Query Filter:** hai bảng trên **không** khai báo navigation bắt buộc tới `Workspace` (cùng tiền lệ `workspace_webhook_endpoints`), nên không sinh cảnh báo `EF10622` và không cần global query filter. Việc ẩn dữ liệu của workspace đã xóa mềm diễn ra ở tầng service: `McpAuthValidator` kiểm tra Live Membership (query filter của `workspace_members` đã ẩn membership của workspace bị xóa mềm ⇒ `403`), còn các endpoint quản trị đi qua `IWorkspaceAccess.RequireManagerAsync` (⇒ `404`).
+
 ---
 
 ## 4. Tổng hợp Enum & Ràng buộc Giá trị Hợp lệ
@@ -446,6 +483,8 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 | **`GitHubDeliveryStatus`** | `github_webhook_deliveries.status` | `Processed`, `Ignored`, `Failed` | `CHECK` constraint |
 | **`ExternalLinkType`** | `task_external_links.link_type` | `pull_request`, `issue` | `CHECK` constraint |
 | **`ExternalLinkState`** | `task_external_links.state` | `draft`, `open`, `merged`, `closed` | `CHECK` constraint |
+| **`McpAuditStatus`** | `mcp_audit_logs.status` | `Succeeded`, `Denied`, `InvalidRequest`, `RateLimited`, `Failed` | `CHECK` constraint |
+| **`McpScope`** | `workspace_mcp_tokens.allowed_scopes` (jsonb array) | `read`, `triage`, `propose`, `execute_agent` | `jsonb_typeof(...) = 'array'` + validator `McpScopes.NormalizeAndValidate` |
 
 ---
 
@@ -475,12 +514,16 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 | `webhook_delivery_outbox` | `(status, next_attempt_at)` / `(endpoint_id, dedupe_key)` | IX / UQ | Tiến trình Outbox lấy bản tin đến hạn gửi và chống tạo trùng |
 | `github_webhook_deliveries` | `(integration_id, delivery_id)` | UQ | Chống phát lại (anti-replay) sự kiện GitHub theo `X-GitHub-Delivery` |
 | `task_external_links` | `(task_id, provider, link_type, external_id)` | UQ | Chống gắn trùng liên kết PR/Issue trên cùng một thẻ |
+| `workspace_mcp_tokens` | `token_hash` | UQ | Xác thực Bearer token trên mỗi request `/mcp` trong $O(\log n)$ và chống trùng tuyệt đối (256-bit entropy) |
+| `workspace_mcp_tokens` | `(workspace_id, created_at DESC)` | IX | Trang quản trị token: liệt kê mới nhất trước |
+| `mcp_audit_logs` | `(workspace_id, created_at DESC, id DESC)` | IX (Keyset) | Phân trang keyset trang Nhật ký MCP (không dùng `OFFSET` trên bảng append-only) |
+| `mcp_audit_logs` | `(created_at)` | IX | Xóa theo lô của `McpAuditRetentionRunner` (cửa sổ 90 ngày) |
 
 ---
 
 ## 6. Lịch sử Chuỗi Migration (`TeamNexus.Persistence/Migrations`)
 
-Toàn bộ lịch sử tiến hóa schema được quản lý qua **16 migrations** tuyến tính (`dotnet ef migrations has-pending-model-changes` = sạch 100%):
+Toàn bộ lịch sử tiến hóa schema được quản lý qua **17 migrations** tuyến tính (`dotnet ef migrations has-pending-model-changes` = sạch 100%):
 
 | # | Tên Migration | Giai đoạn | Nội dung Thay đổi Schema |
 | :---: | :--- | :---: | :--- |
@@ -500,6 +543,7 @@ Toàn bộ lịch sử tiến hóa schema được quản lý qua **16 migration
 | **14** | `Phase147KnowledgeBase` | 14.7B | Kích hoạt `CREATE EXTENSION vector;` + bổ sung `workspace_knowledge_documents` & `workspace_knowledge_chunks` |
 | **15** | `Phase15ExternalIntegrations` | 15 | Bổ sung 6 bảng tích hợp ngoài, 4 cột mở rộng (`is_system`, `next_task_number`, `is_in_review`, `task_number`), backfill `TN-123` & seed `GitHub Bot` |
 | **16** | `Phase15DataProtectionKeyRing` | 15 | Bổ sung bảng hạ tầng `data_protection_keys` lưu trữ bền vững vòng khóa Data Protection |
+| **17** | `Phase16StatelessMcpServer` | 16.1 | Bổ sung `workspace_mcp_tokens` (hash `SHA-256`, 4 scopes jsonb) & `mcp_audit_logs` (nhật ký append-only) cho Stateless MCP Server |
 
 ---
 
