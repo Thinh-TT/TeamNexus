@@ -2,7 +2,7 @@
 
 > Tài liệu theo dõi tiến độ tổng thể và các tiêu chí hoàn thành (Definition of Done – DoD) qua từng giai đoạn của dự án **TeamNexus**.
 >
-> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `15.6 (✅)` → `16 (✅)` → `17 (⏳)`.
+> **Thứ tự lộ trình:** `1 (✅)` → `2 (✅)` → `3 (✅)` → `4 (✅)` → `5 (✅)` → `6 (✅)` → `7 (✅)` → `8 (✅)` → `9 (✅)` → `10 (✅)` → `11 (✅)` → `12 (✅)` → `13 (✅)` → `14 (✅)` → `14.5 (✅)` → `14.6 (✅)` → `14.7 (✅)` → `15 (✅)` → `15.6 (✅)` → `16 (✅)` → `17 (🟡)` → `18 (⏳)`.
 
 ---
 
@@ -30,7 +30,8 @@
 | **15** | Tích hợp Hệ sinh thái Bên ngoài (Slack, Discord, GitHub) | ✅ Hoàn thành | 16 | 1.346 | 799 |
 | **15.6** | Tối ưu Chi phí AI: Model Cascading & Knowledge Distillation (ONNX v2) | ✅ Hoàn thành | 16 | 1.381 *(701 Pure)* | 803 |
 | **16** | Stateless MCP Server có Giải trình (Streamable HTTP) | ✅ Hoàn thành *(16.1 ✅ · 16.2 ✅ · 16.3 ✅ · 16.4 ✅)* | 17 | 1.572 *(823 Pure)* | 838 *(132 files)* |
-| **17** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
+| **17** | Kiểm thử Hệ thống, Hoàn thiện Tính năng & Chuẩn bị Vòng Sơ loại | 🟡 Đang mở *(khung sơ bộ — cập nhật dần)* | — | — | — |
+| **18** | Ứng dụng Di động Đa nền tảng (Flutter) | ⏳ Chưa bắt đầu | — | — | — |
 
 ---
 
@@ -340,7 +341,21 @@ Mở rộng TeamNexus thành nền tảng **Agentic AI hai chiều (AI-Native & 
 
 ---
 
-## Giai đoạn 17: Ứng dụng Di động Đa nền tảng (Flutter) — ⏳ CHƯA BẮT ĐẦU
+## Giai đoạn 17: Kiểm thử Hệ thống, Hoàn thiện Tính năng & Chuẩn bị Vòng Sơ loại — 🟡 ĐANG MỞ
+
+Giai đoạn rà soát chất lượng tổng thể kéo dài ~9 ngày trước hạn nộp hồ sơ vòng sơ loại (**HUTECH IT Got Talent — Bảng D**), tách làm 2 chặng: **~7 ngày kiểm thử thực tế, phát hiện/sửa lỗi và hoàn thiện độ mượt tính năng** trên toàn hệ thống, và **~2 ngày cuối đóng gói nội dung, ảnh chụp màn hình & Video Demo** nộp vòng sơ loại.
+
+> **Trạng thái tài liệu:** Chưa chốt danh sách đầu việc chi tiết; các hạng mục kiểm tra, lỗi phát hiện và thay đổi chỉnh sửa sẽ được cập nhật dần qua từng phiên làm việc.
+
+**Khung mục tiêu dự kiến (sẽ chi tiết hóa theo từng phiên):**
+- [ ] **Chặng 1 (~7 ngày) — QA toàn hệ thống & Hoàn thiện tính năng:** Kiểm thử E2E/thủ công toàn bộ phân hệ lõi (Auth/RBAC, Kanban/SignalR, Hybrid AI/Jev/ONNX/RAG, Accountability, Observer/Reports, Slack/Discord/GitHub, Stateless MCP), rà soát UI/UX và hiệu năng/cold-start để nâng tối đa độ ổn định.
+- [ ] **Chặng 2 (~2 ngày) — Chuẩn bị nội dung nộp vòng sơ loại:** Hoàn thiện 6 mục hồ sơ dự thi (`2.2`–`2.6`), chọn lọc `5` ảnh minh họa (`2.7`) và quay dựng liên kết Video Demo sản phẩm.
+
+> **Hồ sơ khung & nhật ký cập nhật dần:** [`tasks/phase-17-system-qa-polish-and-preliminary-submission.md`](tasks/phase-17-system-qa-polish-and-preliminary-submission.md).
+
+---
+
+## Giai đoạn 18: Ứng dụng Di động Đa nền tảng (Flutter) — ⏳ CHƯA BẮT ĐẦU
 
 Xây dựng ứng dụng di động đa nền tảng (iOS & Android) bằng **Flutter** tái sử dụng chung toàn bộ hệ thống REST API và hợp đồng DTO append-only hiện có, tích hợp `signalr_netcore` để đồng bộ thời gian thực và kiểm thử trên thiết bị thật.
 

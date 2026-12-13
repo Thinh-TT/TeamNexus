@@ -60,7 +60,7 @@
 - **Quản lý trạng thái & Kéo-thả:** Zustand cho trạng thái bảng Kanban/phiên đăng nhập, `@dnd-kit/core` + `@dnd-kit/sortable` cho thao tác kéo-thả thẻ trên bảng và kéo thẻ thả trực tiếp vào khung AI Agent Chat.
 - **Giao tiếp API & SSE Streaming:** Axios (`httpClient` tự động đính kèm cookie và header `X-XSRF-TOKEN`) cho REST API; sử dụng `fetch` + `ReadableStream` + `TextDecoder` cho các luồng SSE `POST` (do `EventSource` mặc định của trình duyệt không hỗ trợ phương thức `POST` và header CSRF).
 
-### 2.7. Ứng dụng Di động (Mobile — Giai đoạn 17)
+### 2.7. Ứng dụng Di động (Mobile — Giai đoạn 18)
 - **Công nghệ:** Flutter 3.x / Dart 3.x, giao diện Material 3, tái sử dụng chung toàn bộ hệ thống REST API và hợp đồng DTO append-only với bản Web.
 - **Lưu ý kỹ thuật:** Sử dụng `signalr_netcore` để đồng bộ thời gian thực với `BoardHub` và `flutter_secure_storage` (KeyStore / Keychain) để bảo vệ phiên đăng nhập trên thiết bị di động.
 

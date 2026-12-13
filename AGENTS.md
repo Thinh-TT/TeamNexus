@@ -33,7 +33,7 @@ TeamNexus/
 ### Core Documentation Index (`project-docs/`)
 - [`01-system-specification.md`](project-docs/01-system-specification.md): System boundaries & functional requirements across phases.
 - [`02-tech-stack-decisions.md`](project-docs/02-tech-stack-decisions.md): Architectural Decision Records (ADRs) & infrastructure constraints.
-- [`03-roadmap.md`](project-docs/03-roadmap.md): Master roadmap (Phases 1 → 17) with verified metrics and deviation summaries.
+- [`03-roadmap.md`](project-docs/03-roadmap.md): Master roadmap (Phases 1 → 18) with verified metrics and deviation summaries.
 - [`04-database-design.md`](project-docs/04-database-design.md): PostgreSQL ERD, table schemas, index strategies, and migration history.
 - [`05-academic-project-transition.md`](project-docs/05-academic-project-transition.md): Academic project transition overview, inherited baseline vs. new AI/ecosystem contributions.
 - [`06-adjust-and-upgrade-with-jev.md`](project-docs/06-adjust-and-upgrade-with-jev.md): Hybrid AI architecture (TypeSafe Jev 1.13 System-1 + DeepSeek System-2).
@@ -93,7 +93,7 @@ TeamNexus/
 - **Subtask Delegation Snapshot:** Appliers that delegate task creation to `CreateSubtasksApplier` (such as `RecoveryPlanApplier` for `SplitSubtasks`) must copy `createdTaskIds` to their own `applied_snapshot` so `UndoAsync` can soft-delete the created tasks.
 
 ### 3.4. Append-Only DTO Contract Rule
-- Existing response/request positional records (`TaskResponse`, `ColumnResponse`, `BoardResponse`, `DashboardResponse`, `WorkspaceMemberResponse`, `AiActionLogResponse`, `ExternalAlertMessage`) are locked contracts shared with tests and the upcoming Phase 17 Flutter mobile app.
+- Existing response/request positional records (`TaskResponse`, `ColumnResponse`, `BoardResponse`, `DashboardResponse`, `WorkspaceMemberResponse`, `AiActionLogResponse`, `ExternalAlertMessage`) are locked contracts shared with tests and the upcoming Phase 18 Flutter mobile app.
 - **Never rename, remove, or reorder existing positional parameters.** Always append new fields at the very end with default values (e.g., `long TaskNumber = 0, IReadOnlyList<TaskExternalLinkSummaryResponse>? ExternalLinks = null`).
 
 ### 3.5. Hybrid AI (Jev 1.13 System-1 + DeepSeek System-2) & Security Guards
