@@ -287,4 +287,66 @@ describe('useAiActions', () => {
     expect(result.current.error).toContain('no longer Pending')
     expect(aiActionApi.listAiActions).toHaveBeenCalledTimes(1)
   })
+
+  it('tracks processingLogId only while an action is in-flight and clears it afterward', async () => {
+    let resolveApprove!: (value: AiActionLogDetail) => void
+    const pendingPromise = new Promise<AiActionLogDetail>((resolve) => {
+      resolveApprove = resolve
+    })
+
+    const mockLog: AiActionLog = {
+      id: 'log-1',
+      action: 'CreateSubtasks',
+      entityType: 'Board',
+      entityId: 'board-1',
+      status: 'Pending',
+      requestedByUserId: 'u1',
+      requestedByName: 'User 1',
+      decidedByUserId: null,
+      decidedByName: null,
+      decidedAt: null,
+      decisionNote: null,
+      taskCount: 1,
+      createdAt: '2026-09-10T08:00:00Z',
+      updatedAt: '2026-09-10T08:00:00Z',
+    }
+
+    vi.mocked(aiActionApi.listAiActions).mockResolvedValueOnce([mockLog])
+    vi.mocked(aiActionApi.approveAiAction).mockReturnValueOnce(pendingPromise)
+
+    const { result } = renderHook(() =>
+      useAiActions({ boardId: 'board-1' })
+    )
+
+    await act(async () => {
+      await result.current.reload()
+    })
+
+    expect(result.current.processingLogId).toBeNull()
+
+    let approveCall!: Promise<AiActionLogDetail | null>
+    act(() => {
+      approveCall = result.current.approve('log-1')
+    })
+
+    expect(result.current.processingLogId).toBe('log-1')
+
+    await act(async () => {
+      resolveApprove({
+        ...mockLog,
+        status: 'Approved',
+        decidedByUserId: 'u2',
+        decidedByName: 'Manager',
+        decidedAt: '2026-09-10T08:05:00Z',
+        basis: null,
+        beforeSnapshot: null,
+        afterSnapshot: null,
+        appliedSnapshot: null,
+        createdTaskIds: [],
+      })
+      await approveCall
+    })
+
+    expect(result.current.processingLogId).toBeNull()
+  })
 })

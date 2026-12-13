@@ -3,7 +3,7 @@
 > **Thuộc:** [Giai đoạn 16 — Stateless MCP Server có Giải trình](./phase-16-0-stateless-mcp-server-master-plan.md)
 > **Tham chiếu thiết kế:** [`09-stateless-mcp-server-design.md`](../09-stateless-mcp-server-design.md) §2.4, §4.1, §4.2 (Nhóm A & B), §4.3 & §4.4.
 > **Tiền đề:** Sub-phase `16.1` đã hoàn tất (Migration #17, Bearer Auth, `McpInvocationContext`, RateLimiter, `McpAuditWriter`).
-> **Trạng thái:** ⏳ **CHƯA BẮT ĐẦU (`T16.2.1` → `T16.2.5`)**
+> **Trạng thái:** ✅ **HOÀN THÀNH (`T16.2.1` → `T16.2.5`)** — `ModelContextProtocol.AspNetCore` **2.4.1** (`Stateless = true`, `MapMcp("/mcp")`), `McpEntityResolver` (`TN-123` + tên Bảng/Cột), `McpPayloadSanitizer`, **7 tool** (5 read/RAG + 2 hybrid triage), **5 resource** (4 direct + 1 template), **3 prompt**, audit JSON-RPC tập trung (`rpc_method`/`target_name`/`OutcomeStatus`). Backend **1.522 tests PASS** (0 fail, 0 skip; +68 test mới: 51 Pure + 17 Integration).
 
 ---
 
@@ -134,14 +134,47 @@
 
 ## 4. Tiêu chí Nghiệm thu (Definition of Done — Sub-phase 16.2)
 
-- [ ] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`**.
-- [ ] `POST /mcp` phản hồi chuẩn Streamable HTTP JSON-RPC 2.0 (tương thích MCP Inspector) với 0 session state trong RAM.
-- [ ] Toàn bộ Pure & Integration tests của `16.1` + `16.2` + toàn bộ bộ test nền trước đó đều PASS 100% (0 Fail, 0 Skip).
+- [x] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`**. *Đo thực tế: `0/0` với `-p:NuGetAudit=false`; `dotnet restore` có mạng phát sinh `NU1902/NU1903` của các gói **đã có từ trước** (`Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.10, `Microsoft.Bcl.Cryptography` 10.0.2) — không liên quan 16.2 và không chặn CI (`dotnet build --no-restore`).*
+- [x] `POST /mcp` phản hồi chuẩn Streamable HTTP JSON-RPC 2.0 (tương thích MCP Inspector) với 0 session state trong RAM. *Test `Initialize_IsStateless_AndAdvertisesTheServer` assert `serverInfo.name` + **không** có header `Mcp-Session-Id`.*
+- [x] Toàn bộ Pure & Integration tests của `16.1` + `16.2` + toàn bộ bộ test nền trước đó đều PASS 100% (0 Fail, 0 Skip). *Đo thực tế: **1.522 PASS** / 0 Fail / 0 Skip (`795` Pure, `727` Integration); MCP-only: `94` Pure + `47` Integration.*
 
 ---
 
-## 5. Nhật ký Thi hành (Điền sau khi hoàn tất 16.2)
+## 5. Nhật ký Thi hành (Đã hoàn tất 16.2)
 
-- **Key Decisions (`K`):** *(Chưa thi hành)*
-- **Intentional Deviations (`L`):** *(Chưa thi hành)*
-- **Bugs Caught (`BUG`):** *(Chưa thi hành)*
+### Key Decisions (`K`)
+
+- **K1 — Ghim `ModelContextProtocol.AspNetCore` `2.4.1`** (stable mới nhất, target `net10.0`; kéo theo `ModelContextProtocol` 2.4.1 + `Microsoft.Extensions.AI.Abstractions` 10.11.0). Không thêm package nào khác.
+- **K2 — Tool/Resource/Prompt là class `static`, DI qua method parameter** (`McpInvocationContext`, `McpWorkspaceReader`, `ITaskTriageService`, `TeamNexusDbContext`, `ILoggerFactory`, `CancellationToken`). SDK tài liệu hoá: "any parameter that can be satisfied by the IServiceProvider … will be resolved from the IServiceProvider rather than from the argument collection"; đồng thời tránh hẳn lỗi constructor-DI của `[McpServerToolType]` (issue #234).
+- **K3 — Tool trả `string` JSON tự serialize** (`McpJson`, camelCase + bỏ null) thay vì POCO để SDK serialize: hợp đồng wire không phụ thuộc phiên bản SDK và mọi field đi ra đều nằm trong DTO tường minh (không thể vô tình lộ navigation/`UserId` mới).
+- **K4 — Audit JSON-RPC tập trung** tại `McpServerOptions.Filters.Message.IncomingFilters` (`McpServerInstrumentation.AuditMessageFilter`): đọc `JsonRpcRequest.Method` + `Params["name"|"uri"]` (JsonNode) nạp `rpc_method`/`target_name`; `McpBearerAuthMiddleware` vẫn là nơi **duy nhất** ghi `mcp_audit_logs` (1 dòng/HTTP request).
+- **K5 — `McpInvocationContext.OutcomeStatus`**: lỗi tool là HTTP 200 + `IsError`, nên trạng thái nghiệp vụ do tầng tool set và middleware dùng `OutcomeStatus ?? MapStatus(http)`; nhật ký ghi đúng `Denied`/`InvalidRequest`/`Failed` thay vì luôn "Succeeded".
+- **K6 — `McpToolRunner`**: map `BoardModuleException.StatusCode` → trạng thái + mã lỗi (401/403→`Denied`, 404/400/409→`InvalidRequest`, 502→`Failed/ProviderError`, 503→`Failed/FeatureDisabled`), giữ `ScopeDenied`/`InsufficientRole` đã set; lỗi lạ → `Failed/InternalError` + message generic (không lộ connection string/stack); `McpException` và `OperationCanceledException` passthrough.
+- **K7 — Scope gate**: 5 read tool + 5 resource + 3 prompt → `EnsureScope(read)`; 2 triage tool → `EnsureScope(triage)`.
+- **K8 — Resolver**: `TN-<n>` phân giải qua `BoardTask.TaskNumber` + `Board.WorkspaceId` (unique trong workspace, không cần join `task_numbers`); GUID fallback; bảng/cột theo GUID hoặc tên (`lower(name) = lower(@p)` — tương đương `ILike` nhưng không bị wildcard); thành viên theo `persona_key`/GUID/display name, **không email**; lỗi kèm danh sách gợi ý.
+- **K9 — RAG graceful**: `topK` clamp `1..8`; **không gọi embedding** khi workspace chưa có tài liệu `Ready` (trả `notice`); `EmbeddingProviderException` → `Failed/ProviderError` với message sạch.
+- **K10 — Sanitizer**: che email/`tnx_mcp_…`/`Bearer …`; cắt mô tả 4.000, comment 800, chunk 1.500, title 200 (tính cả `…`); idempotent; giữ dấu tiếng Việt.
+- **K11 — `McpWorkspaceReader` dùng chung** cho tool **và** resource (boards/overview/task/search/knowledge/summary/documents/pending) ⇒ hai kênh không thể trả hai sự thật khác nhau.
+- **K12 — Prompt có builder thuần** (`BuildSprintHealthAudit`/`BuildTriageAndPlan`/`BuildInvestigateTask`) để Pure test kiểm chứng nội dung; attribute method chỉ gate scope + trả message.
+
+### Intentional Deviations (`L`)
+
+- **L1 — Không dùng `structuredContent`**: tool trả JSON trong `TextContent` (K3) để ổn định wire và bảo đảm redaction; 16.3 sẽ theo đúng khuôn này.
+- **L2 — `McpProtocolEndpoints.cs` đã tồn tại từ 16.1**: 16.2 chỉ thay placeholder `501` bằng `MapMcp("/mcp")` (+ `RequireRateLimiting`), không tạo file mới và **không sửa `Program.cs`**.
+- **L3 — Thêm 4 file hạ tầng ngoài danh sách task doc**: `McpJson`, `McpToolRunner`, `McpWorkspaceReader`, `McpServerInstrumentation` — gom guardrail/serialize/audit/đọc dùng chung để mọi entry point (kể cả 16.3) không phải copy-paste.
+- **L4 — Test infra**: `McpTestHelpers` thêm `CallJsonRpcAsync`/`ReadJsonRpcAsync` (parse cả JSON và `text/event-stream`)/`InitializeAsync`/`TextOf`/`IsToolError`; `TestScenario.CreateTaskAsync` thêm `taskNumber`/`description` (tham số tuỳ chọn, tương thích ngược).
+- **L5 — 7 assertion của 16.1 chuyển từ `501` sang `200`** (placeholder biến mất); audit kỳ vọng `RpcMethod="initialize"`, `Succeeded`, `ErrorCode=null`.
+- **L6 — Resource `ai-actions/pending` bao gồm cả đề xuất scope `Task`** (xem BUG1) — đúng ý "hàng chờ của Quản lý" thay vì chỉ đề xuất cấp Board/Workspace.
+- **L7 — `tools/list` assert đúng `7` tool**; 16.3 sẽ nâng thành `14` và cập nhật đúng một assertion.
+- **L8 — Môi trường**: `dotnet add package` ghi lại `project.assets.json` của riêng project Ai; build `--no-restore` cho ra `deps.json` cũ ở test project ⇒ runtime `FileNotFoundException: ModelContextProtocol.Core`, khiến fixture báo DB "unavailable" và **toàn bộ 17 test bị SKIP** (xem BUG3).
+
+### Bugs Caught (`BUG`)
+
+- **BUG1 — Resource `ai-actions/pending` trả rỗng dù hàng chờ có đề xuất** (`Resources_ReturnSummaryBoardsTaskKnowledgeAndPendingActions` đỏ: "Sequence contains no elements").
+  *Nguyên nhân:* predicate nhật ký chỉ gồm `entity_type = 'Board'` và `'Workspace'`; đề xuất của Agent/chat có `entity_type = 'Task'` nên bị bỏ sót — resource nói dối rằng không có gì chờ duyệt.
+  *Khắc phục:* thêm nhánh `Task` với `EXISTS` kiểm tra task thuộc board của workspace; map `taskKey` vẫn hoạt động nhờ `taskNumbers`.
+- **BUG2 — 3 test mới sai kỳ vọng, không phải lỗi sản phẩm**: `list_boards`/`boards` resource bị khóa theo workspace nên chỉ thấy 1 bảng (test kỳ vọng 2 — đã sửa thành `Single`), và `McpAuditLogs.SingleAsync()` trùng với dòng audit của `initialize` (đã lọc `TargetName == "triage_task_draft"`).
+- **BUG3 — Toàn bộ Integration suite SKIP sau khi thêm package** (`FileNotFoundException: Could not load file or assembly 'ModelContextProtocol.Core'`, fixture báo DB unavailable).
+  *Nguyên nhân:* build `--no-restore` với `deps.json` cũ của test project ⇒ assembly mới không được copy ra output; lỗi runtime bị fixture biến thành "skip" thay vì fail (đúng thiết kế D4 nhưng che mất nguyên nhân).
+  *Khắc phục:* chạy `dotnet restore TeamNexus.sln` đầy đủ trước khi build; ghi lại thành quy trình bắt buộc trong nhật ký.
+- **BUG4 — (môi trường, không phải mã)** `dotnet restore` có mạng làm lộ `NU1902/NU1903` của 2 gói **đã có từ trước** (Identity EF 10.0.10, Bcl.Cryptography 10.0.2). Không sửa trong 16.2 (ngoài phạm vi); khuyến nghị nâng patch ở một task phụ thuộc riêng để giữ gate `0 warning` khi chạy restore có audit.

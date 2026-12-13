@@ -84,6 +84,11 @@ public class TeamNexusDbContext
 
     public DbSet<TaskExternalLink> TaskExternalLinks => Set<TaskExternalLink>();
 
+    // Giai đoạn 16.1: workspace-scoped MCP API tokens (hash-only) + append-only call audit.
+    public DbSet<WorkspaceMcpToken> WorkspaceMcpTokens => Set<WorkspaceMcpToken>();
+
+    public DbSet<McpAuditLog> McpAuditLogs => Set<McpAuditLog>();
+
     // TASK-DP-01: durable DataProtection key ring. The framework repository reads/writes this set;
     // snake_case naming conventions map it to `data_protection_keys` (infrastructure table, no domain ERD).
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

@@ -14,7 +14,6 @@ import {
   Tag,
   Tooltip,
   Typography,
-  message,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -30,6 +29,7 @@ import {
 import dayjs from 'dayjs'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppHeader } from '../../../shared/components/AppHeader'
+import { useAntdMessage } from '../../../shared/hooks/useAntdMessage'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
 import { useKnowledgeDocuments } from '../hooks/useKnowledgeDocuments'
 import { KnowledgeDocumentForm } from './KnowledgeDocumentForm'
@@ -57,7 +57,11 @@ const getStatusTag = (status: KnowledgeDocumentStatus) => {
     )
 
   return (
-    <Tag color={KNOWLEDGE_STATUS_COLORS[status]} icon={icon} style={{ margin: 0 }}>
+    <Tag
+      color={KNOWLEDGE_STATUS_COLORS[status]}
+      icon={icon}
+      style={{ margin: 0, whiteSpace: 'nowrap', flexShrink: 0 }}
+    >
       {KNOWLEDGE_STATUS_LABELS[status]}
     </Tag>
   )
@@ -78,6 +82,7 @@ const getStatusTag = (status: KnowledgeDocumentStatus) => {
 export const KnowledgeBasePage: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>()
   const navigate = useNavigate()
+  const msg = useAntdMessage()
   const { isManagerOrAdmin } = useWorkspaceRole(workspaceId)
   const { documents, enabled, loading, error, refetch, create, remove, clearError } =
     useKnowledgeDocuments(workspaceId)
@@ -94,7 +99,7 @@ export const KnowledgeBasePage: React.FC = () => {
     }
 
     // Never "đã thêm tài liệu": the server answered with an action, and a Manager still has to approve it.
-    message.success('Đã gửi yêu cầu thêm tài liệu — chờ Manager duyệt trong Lịch sử AI')
+    msg.success('Đã gửi yêu cầu thêm tài liệu — chờ Manager duyệt trong Lịch sử AI')
     return true
   }
 
@@ -102,7 +107,7 @@ export const KnowledgeBasePage: React.FC = () => {
     const log = await remove(documentId)
 
     if (log) {
-      message.success('Đã gửi yêu cầu xoá tài liệu — chờ Manager duyệt trong Lịch sử AI')
+      msg.success('Đã gửi yêu cầu xoá tài liệu — chờ Manager duyệt trong Lịch sử AI')
     }
   }
 
@@ -111,8 +116,10 @@ export const KnowledgeBasePage: React.FC = () => {
       title: 'Tài liệu',
       dataIndex: 'title',
       key: 'title',
+      width: 260,
+      onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }),
       render: (title: string) => (
-        <Text strong style={{ fontSize: 13 }}>
+        <Text strong style={{ fontSize: 13, wordBreak: 'break-word', overflowWrap: 'break-word' }}>
           {title}
         </Text>
       ),
@@ -121,31 +128,43 @@ export const KnowledgeBasePage: React.FC = () => {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 150,
+      width: 145,
+      onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }),
       render: (status: KnowledgeDocumentStatus) => getStatusTag(status),
     },
     {
       title: 'Số đoạn',
       dataIndex: 'chunkCount',
       key: 'chunkCount',
-      width: 100,
+      width: 90,
       align: 'right',
+      onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }),
     },
     {
       title: 'Nguồn',
       dataIndex: 'sourceUrl',
       key: 'sourceUrl',
-      width: 220,
+      width: 150,
       render: (sourceUrl: string | null) =>
         sourceUrl ? (
-          <Typography.Link
-            href={sourceUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            style={{ fontSize: 12, wordBreak: 'break-all' }}
-          >
-            {sourceUrl}
-          </Typography.Link>
+          <Tooltip title={sourceUrl}>
+            <Typography.Link
+              href={sourceUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              style={{
+                fontSize: 12,
+                display: 'inline-block',
+                maxWidth: 130,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                verticalAlign: 'bottom',
+              }}
+            >
+              {sourceUrl}
+            </Typography.Link>
+          </Tooltip>
         ) : (
           <Text type="secondary">—</Text>
         ),
@@ -154,8 +173,13 @@ export const KnowledgeBasePage: React.FC = () => {
       title: 'Ngày tạo',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      width: 150,
-      render: (createdAt: string) => (createdAt ? dayjs(createdAt).format('DD/MM/YYYY HH:mm') : '—'),
+      width: 135,
+      onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }),
+      render: (createdAt: string) => (
+        <Text style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+          {createdAt ? dayjs(createdAt).format('DD/MM/YYYY HH:mm') : '—'}
+        </Text>
+      ),
     },
     {
       // The only place a failed ingest explains itself. For a healthy document there is nothing to say, so
@@ -163,10 +187,10 @@ export const KnowledgeBasePage: React.FC = () => {
       title: 'Lỗi',
       dataIndex: 'error',
       key: 'error',
-      width: 220,
+      width: 150,
       render: (docError: string | null, record) =>
         record.status === 'failed' && docError ? (
-          <Text type="danger" style={{ fontSize: 12 }}>
+          <Text type="danger" style={{ fontSize: 12, wordBreak: 'break-word' }}>
             {docError}
           </Text>
         ) : (
@@ -176,8 +200,10 @@ export const KnowledgeBasePage: React.FC = () => {
     {
       title: 'Hành động',
       key: 'actions',
-      width: 110,
+      width: 90,
       align: 'center',
+      fixed: 'right',
+      onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }),
       render: (_, record) => (
         <Tooltip
           title={
@@ -351,7 +377,7 @@ export const KnowledgeBasePage: React.FC = () => {
               rowKey="id"
               loading={loading}
               pagination={false}
-              tableLayout="auto"
+              scroll={{ x: 1020 }}
               locale={{
                 emptyText: !error ? (
                   <Empty

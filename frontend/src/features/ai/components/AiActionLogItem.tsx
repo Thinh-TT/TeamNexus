@@ -19,6 +19,7 @@ import {
   Popconfirm,
   Space,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd'
 import type {
@@ -44,14 +45,32 @@ const ACTION_LABELS: Record<string, string> = {
   MoveTaskToColumn: 'Di chuyển thẻ (AI đề xuất)',
   GitHubPrMoveTask: 'Tự động chuyển thẻ (GitHub PR)',
   GitHubIssueCreateTask: 'Tạo thẻ từ GitHub Issue',
+  PostComment: 'Đăng bình luận (AI đề xuất)',
+  PostAttachment: 'Đính kèm tài liệu (AI đề xuất)',
+  CreateKnowledgeDocument: 'Cập nhật Kho tri thức (RAG)',
 }
 
 /**
- * One-line explanation of why the action exists. Smart Setup stores a board-description excerpt; GitHub logs
- * store `{ repo, prNumber | issueNumber, state }` — reading only `descriptionExcerpt` rendered an empty
- * "Mô tả 0 ký tự" line for every GitHub action.
+ * One-line explanation of why the action exists. MCP proposals store `{ source: 'mcp', tokenName, toolName, rationale }`;
+ * GitHub logs store `{ repo, prNumber | issueNumber, state }`; Smart Setup stores a board-description excerpt.
  */
 const describeActionBasis = (basis: AiActionBasis): string => {
+  if (typeof basis.source === 'string' && basis.source.toLowerCase() === 'mcp') {
+    const tokenName =
+      typeof basis.tokenName === 'string' && basis.tokenName.trim().length > 0
+        ? basis.tokenName.trim()
+        : 'Client'
+    const toolName =
+      typeof basis.toolName === 'string' && basis.toolName.trim().length > 0
+        ? basis.toolName.trim()
+        : 'tool'
+    const reason =
+      (typeof basis.rationale === 'string' && basis.rationale.trim()) ||
+      basis.descriptionExcerpt ||
+      ''
+    return `MCP (${tokenName}) · ${toolName}${reason ? ` — ${reason}` : ''}`
+  }
+
   const repo = typeof basis.repo === 'string' && basis.repo.length > 0 ? basis.repo : null
   if (repo) {
     const reference =
@@ -80,11 +99,32 @@ const describeActionBasis = (basis: AiActionBasis): string => {
 
 interface AiActionLogItemProps {
   log: AiActionLog
+  initialDetail?: AiActionLogDetail | null
   onApprove: (logId: string) => Promise<unknown>
   onReject: (logId: string, note?: string | null) => Promise<unknown>
   onUndo: (logId: string) => Promise<unknown>
   onFetchDetail?: (logId: string) => Promise<AiActionLogDetail | null>
   isProcessing?: boolean
+}
+
+const getUndoConfirmDescription = (action: string): string => {
+  switch (action) {
+    case 'CreateBoardFromTemplate':
+      return 'Board và mọi thẻ trong đó sẽ bị ẩn khỏi không gian làm việc. Bạn có chắc chắn muốn hoàn tác?'
+    case 'UpdateTaskFields':
+      return 'Các trường của thẻ sẽ được khôi phục về giá trị trước khi áp dụng. Bạn có chắc chắn muốn hoàn tác?'
+    case 'MoveTaskToColumn':
+    case 'GitHubPrMoveTask':
+      return 'Thẻ công việc sẽ được chuyển trở lại cột trước đó. Bạn có chắc chắn muốn hoàn tác?'
+    case 'PostComment':
+      return 'Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
+    case 'PostAttachment':
+      return 'Tệp đính kèm do hành động này tạo sẽ bị xóa khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
+    case 'CreateKnowledgeDocument':
+      return 'Hành động sẽ được đánh dấu Đã hoàn tác (tài liệu tri thức đang chờ xử lý sẽ không bị xóa tự động). Bạn có chắc chắn muốn hoàn tác?'
+    default:
+      return 'Các thẻ công việc do hành động này tạo sẽ bị xóa mềm khỏi bảng. Bạn có chắc chắn muốn hoàn tác?'
+  }
 }
 
 const renderStatusTag = (status: AiActionStatus) => {
@@ -120,17 +160,28 @@ const renderStatusTag = (status: AiActionStatus) => {
 
 export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
   log,
+  initialDetail = null,
   onApprove,
   onReject,
   onUndo,
   onFetchDetail,
   isProcessing = false,
 }) => {
-  const [expanded, setExpanded] = useState(false)
-  const [detail, setDetail] = useState<AiActionLogDetail | null>(null)
+  const [expanded, setExpanded] = useState(Boolean(initialDetail))
+  const [detail, setDetail] = useState<AiActionLogDetail | null>(initialDetail)
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
+
+  const basisForSource = detail?.basis ?? (log as Partial<AiActionLogDetail>).basis ?? null
+  const isMcpSource =
+    log.source === 'mcp' ||
+    (typeof basisForSource?.source === 'string' && basisForSource.source.toLowerCase() === 'mcp')
+  const resolvedSourceLabel =
+    log.sourceLabel ||
+    (typeof basisForSource?.tokenName === 'string' && basisForSource.tokenName.trim()) ||
+    (typeof basisForSource?.clientName === 'string' && basisForSource.clientName.trim()) ||
+    'External MCP Client'
 
   const handleToggleExpand = async () => {
     const nextState = !expanded
@@ -185,11 +236,30 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
       <Flex vertical gap={10}>
         {/* Header row: Status tag, Action type, Task count, Expand icon */}
         <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
-          <Space size={8} align="center">
+          <Space size={8} align="center" wrap>
             {renderStatusTag(log.status)}
             <Text strong style={{ fontSize: 13.5 }}>
               {ACTION_LABELS[log.action] ?? log.action}
             </Text>
+            {isMcpSource && (
+              <Tooltip title={`Nguồn: ${resolvedSourceLabel}`}>
+                <Tag
+                  data-testid="ai-action-source-mcp"
+                  style={{
+                    color: '#7c3aed',
+                    borderColor: '#ddd6fe',
+                    backgroundColor: '#f5f3ff',
+                    fontWeight: 700,
+                    borderRadius: 10,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    margin: 0,
+                  }}
+                >
+                  MCP
+                </Tag>
+              </Tooltip>
+            )}
             {log.taskCount > 0 && (
               <Tag color="blue" style={{ borderRadius: 10 }}>
                 {log.taskCount} tasks
@@ -352,6 +422,142 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
                   </div>
                 )}
 
+                {/* Non-subtask proposal previews (Phase 16.4 Q2) */}
+                {detail.afterSnapshot &&
+                  (!detail.afterSnapshot.tasks || detail.afterSnapshot.tasks.length === 0) && (
+                    <>
+                      {log.action === 'UpdateTaskFields' && (
+                        <div
+                          data-testid="ai-action-preview-update"
+                          style={{
+                            padding: '8px 10px',
+                            backgroundColor: '#ffffff',
+                            borderRadius: 6,
+                            border: '1px solid #e2e8f0',
+                            fontSize: 12,
+                          }}
+                        >
+                          <Text strong style={{ fontSize: 12, color: '#475569' }}>
+                            Trường đề xuất cập nhật:
+                          </Text>
+                          <Flex vertical gap={4} style={{ marginTop: 4 }}>
+                            {detail.afterSnapshot.title !== undefined && (
+                              <div>
+                                <Text type="secondary">Tiêu đề: </Text>
+                                <Text strong>{detail.afterSnapshot.title || '(trống)'}</Text>
+                              </div>
+                            )}
+                            {detail.afterSnapshot.priority !== undefined && (
+                              <div>
+                                <Text type="secondary">Độ ưu tiên: </Text>
+                                <Tag style={{ margin: 0 }}>{detail.afterSnapshot.priority}</Tag>
+                              </div>
+                            )}
+                            {detail.afterSnapshot.dueDate !== undefined && (
+                              <div>
+                                <Text type="secondary">Hạn chót: </Text>
+                                <Text>
+                                  {detail.afterSnapshot.dueDate
+                                    ? formatDateTime(detail.afterSnapshot.dueDate)
+                                    : '(xóa hạn chót)'}
+                                </Text>
+                              </div>
+                            )}
+                            {detail.afterSnapshot.description !== undefined && (
+                              <div>
+                                <Text type="secondary">Mô tả: </Text>
+                                <Text>
+                                  {detail.afterSnapshot.description
+                                    ? detail.afterSnapshot.description.slice(0, 200)
+                                    : '(xóa mô tả)'}
+                                </Text>
+                              </div>
+                            )}
+                          </Flex>
+                        </div>
+                      )}
+
+                      {log.action === 'MoveTaskToColumn' && (
+                        <div
+                          data-testid="ai-action-preview-move"
+                          style={{
+                            padding: '8px 10px',
+                            backgroundColor: '#ffffff',
+                            borderRadius: 6,
+                            border: '1px solid #e2e8f0',
+                            fontSize: 12,
+                          }}
+                        >
+                          <Text type="secondary">Chuyển sang cột: </Text>
+                          <Text strong>
+                            {(typeof detail.basis?.targetColumnName === 'string' &&
+                              detail.basis.targetColumnName) ||
+                              detail.afterSnapshot.columnId ||
+                              '—'}
+                          </Text>
+                        </div>
+                      )}
+
+                      {log.action === 'PostComment' &&
+                        typeof detail.afterSnapshot.content === 'string' && (
+                          <div
+                            data-testid="ai-action-preview-comment"
+                            style={{
+                              padding: '8px 10px',
+                              backgroundColor: '#ffffff',
+                              borderRadius: 6,
+                              border: '1px solid #e2e8f0',
+                              fontSize: 12,
+                            }}
+                          >
+                            <Text strong style={{ fontSize: 12, color: '#475569' }}>
+                              Nội dung bình luận đề xuất:
+                            </Text>
+                            <Paragraph
+                              style={{
+                                margin: '4px 0 0',
+                                fontSize: 12,
+                                whiteSpace: 'pre-wrap',
+                              }}
+                              ellipsis={{ rows: 4 }}
+                            >
+                              {detail.afterSnapshot.content}
+                            </Paragraph>
+                          </div>
+                        )}
+
+                      {log.action === 'CreateKnowledgeDocument' &&
+                        typeof detail.afterSnapshot.title === 'string' && (
+                          <div
+                            data-testid="ai-action-preview-knowledge"
+                            style={{
+                              padding: '8px 10px',
+                              backgroundColor: '#ffffff',
+                              borderRadius: 6,
+                              border: '1px solid #e2e8f0',
+                              fontSize: 12,
+                            }}
+                          >
+                            <Text strong style={{ fontSize: 12, color: '#475569' }}>
+                              Tài liệu tri thức đề xuất:
+                            </Text>
+                            <div style={{ marginTop: 4 }}>
+                              <Text strong>{detail.afterSnapshot.title}</Text>
+                              {typeof detail.afterSnapshot.content === 'string' && (
+                                <Paragraph
+                                  type="secondary"
+                                  style={{ margin: '4px 0 0', fontSize: 11.5 }}
+                                  ellipsis={{ rows: 3 }}
+                                >
+                                  {detail.afterSnapshot.content}
+                                </Paragraph>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                    </>
+                  )}
+
                 {/* Warnings / Undo Warnings */}
                 {detail.appliedSnapshot?.warnings &&
                   detail.appliedSnapshot.warnings.length > 0 && (
@@ -433,11 +639,7 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
           <Flex justify="flex-end" style={{ marginTop: 4 }}>
             <Popconfirm
               title="Xác nhận hoàn tác"
-              description={
-                log.action === 'CreateBoardFromTemplate'
-                  ? 'Board và mọi thẻ trong đó sẽ bị ẩn khỏi không gian làm việc. Bạn có chắc chắn muốn hoàn tác?'
-                  : 'Các thẻ công việc do hành động này tạo sẽ bị xóa mềm khỏi bảng. Bạn có chắc chắn muốn hoàn tác?'
-              }
+              description={getUndoConfirmDescription(log.action)}
               onConfirm={handleUndo}
               okText="Hoàn tác"
               cancelText="Hủy"

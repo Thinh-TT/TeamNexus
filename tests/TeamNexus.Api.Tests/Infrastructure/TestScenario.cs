@@ -132,6 +132,10 @@ public sealed class TestScenario : IAsyncDisposable
             "workspace_knowledge_chunks", "workspace_knowledge_documents", "workspace_taxonomies",
             "task_external_links", "github_webhook_deliveries", "workspace_github_integrations",
             "webhook_delivery_outbox", "workspace_webhook_endpoints", "task_numbers",
+            // Giai đoạn 16.1: MCP tokens + append-only MCP call audit. Without these two the token list and
+            // the audit page of the next suite would see rows written by a previous one (and the unique
+            // token-hash index makes that failure look like a random constraint violation).
+            "mcp_audit_logs", "workspace_mcp_tokens",
             // TASK-DP-01: `data_protection_keys` is deliberately ABSENT. The shared test host uses the
             // PostgreSQL key ring, so truncating it would invalidate a key mid-run; its persistence is
             // covered by DataProtectionKeyRingPersistenceTests instead.
@@ -341,13 +345,20 @@ public sealed class TestScenario : IAsyncDisposable
     }
 
     /// <summary>Adds a task directly, so a suite can set up a precise starting state.</summary>
+    /// <param name="taskNumber">
+    /// Workspace-scoped key number (<c>TN-{taskNumber}</c>). Giai đoạn 16.2 cần thẻ có mã thật để kiểm chứng
+    /// phân giải <c>TN-123</c>; mặc định 0 giữ nguyên hành vi cũ cho mọi suite đã có.
+    /// </param>
+    /// <param name="description">Mô tả Markdown của thẻ; mặc định null.</param>
     public async Task<BoardTask> CreateTaskAsync(
         Board board,
         BoardColumn column,
         ApplicationUser createdBy,
         string title = "Task Test",
         Guid? assigneeId = null,
-        DateTimeOffset? dueDate = null)
+        DateTimeOffset? dueDate = null,
+        long taskNumber = 0,
+        string? description = null)
     {
         await using var db = NewDbContext();
 
@@ -357,10 +368,12 @@ public sealed class TestScenario : IAsyncDisposable
             BoardId = board.Id,
             ColumnId = column.Id,
             Title = title,
+            Description = description,
             Position = 0,
             CreatedBy = createdBy.Id,
             AssigneeId = assigneeId,
             DueDate = dueDate,
+            TaskNumber = taskNumber,
         };
 
         db.Tasks.Add(task);
@@ -447,6 +460,23 @@ public sealed class TestScenario : IAsyncDisposable
         var client = NewClient();
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", TestJwt.CreateExpired(user));
+
+        return Wrap(client);
+    }
+
+    /// <summary>
+    /// A cookie-less client presenting an MCP Bearer token (Giai đoạn 16.1).
+    /// <para>
+    /// Deliberately built on a clean session: <c>/mcp</c> must authenticate on the header ALONE, and a
+    /// scenario that carried the access cookie would prove the opposite of what the 401 assertions intend.
+    /// No antiforgery round-trip either — the MCP branch has no CSRF filter, so fetching one would only
+    /// pollute the cookie jar.
+    /// </para>
+    /// </summary>
+    public TestHttpClient WithBearerToken(string plainToken)
+    {
+        var client = NewClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", plainToken);
 
         return Wrap(client);
     }

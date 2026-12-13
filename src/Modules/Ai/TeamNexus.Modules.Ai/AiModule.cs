@@ -1,10 +1,15 @@
+using System.Globalization;
 using System.Net.Http;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.Protocol;
 using TeamNexus.Modules.Ai.Endpoints;
 using TeamNexus.Modules.Ai.Options;
 using TeamNexus.Modules.Ai.Services;
@@ -16,6 +21,7 @@ using TeamNexus.Modules.Ai.Services.Integrations;
 using TeamNexus.Modules.Ai.Services.Jev;
 using TeamNexus.Modules.Ai.Services.Jev.Local;
 using TeamNexus.Modules.Ai.Services.Knowledge;
+using TeamNexus.Modules.Ai.Services.Mcp;
 using TeamNexus.Modules.Board.Endpoints;
 using TeamNexus.Modules.Board.Services;
 using TeamNexus.Shared.Endpoints;
@@ -455,6 +461,110 @@ public static class AiModule
         // AddBoardModule in Program.cs to win the resolve, exactly like IActivityLogWriter / IAiAgentResolver.
         services.AddScoped<IWorkspaceKnowledgeStore, WorkspaceKnowledgeStore>();
 
+        // ---- Stateless MCP Server (Giai đoạn 16.1) ------------------------------
+        // Endpoint `/mcp` có biên xác thực RIÊNG: Bearer tnx_mcp_... (hash SHA-256 trong DB), không bao
+        // giờ fallback cookie, kèm Live Membership/Role check ở mỗi request. Nhánh quản trị token vẫn là
+        // REST cookie + CSRF + Manager+ như mọi endpoint workspace khác.
+        services.AddOptions<McpOptions>()
+            .Bind(configuration.GetSection(McpOptions.SectionName));
+
+        // ---- MCP host: Streamable HTTP stateless (Giai đoạn 16.2 §T16.2.1) -----------------------
+        // Dispatcher JSON-RPC của SDK + 7 tool / 5 resource / 3 prompt của 16.2 (16.3 thêm 7 tool nữa).
+        // `Stateless = true` là bất biến của phase: mỗi POST là một request độc lập dùng
+        // HttpContext.RequestServices, không có Mcp-Session-Id và không có state trong RAM. Đây cũng là lý
+        // do `McpInvocationContext` (scoped) nhìn thấy đúng workspace/token của request hiện tại.
+        services.AddMcpServer(options =>
+            {
+                options.ServerInfo = new Implementation
+                {
+                    Name = "TeamNexus MCP Server",
+                    Version = "1.0.0",
+                };
+
+                // Định hướng cho mọi AI client: định danh thân thiện TN-123 và bất biến "đề xuất phải được
+                // Quản lý duyệt". Đặt ở initialize thay vì lặp lại trong từng tool description.
+                options.ServerInstructions =
+                    "TeamNexus là nền tảng quản lý công việc Kanban. Dùng mã thẻ dạng TN-123 (không phải UUID) "
+                    + "khi tham chiếu công việc. Mọi thay đổi dữ liệu phải gửi qua các tool propose_* và sẽ ở "
+                    + "trạng thái Pending cho tới khi Quản lý phê duyệt trên Web UI; token MCP không bao giờ tự "
+                    + "duyệt hoặc tự hoàn tác. Không yêu cầu hay sử dụng email thành viên.";
+
+                // Cross-cutting audit: filter này nạp rpc_method/target_name vào bối cảnh của request;
+                // McpBearerAuthMiddleware ghi một dòng mcp_audit_logs cho mỗi lượt gọi HTTP.
+                options.Filters.Message.IncomingFilters.Add(McpServerInstrumentation.AuditMessageFilter);
+            })
+            .WithHttpTransport(transport => transport.Stateless = true)
+            .WithToolsFromAssembly(typeof(AiModule).Assembly)
+            .WithResourcesFromAssembly(typeof(AiModule).Assembly)
+            .WithPromptsFromAssembly(typeof(AiModule).Assembly);
+
+        // Scoped per request: middleware nạp bối cảnh, các tool 16.2/16.3 đọc lại để kiểm tra scope/role.
+        services.AddScoped<McpInvocationContext>();
+        // Tầng đọc dùng chung cho tool + resource, và bộ phân giải TN-123/tên Bảng/Cột (scoped vì đọc DB).
+        services.AddScoped<McpEntityResolver>();
+        services.AddScoped<McpWorkspaceReader>();
+        services.AddScoped<McpAuthValidator>();
+        services.AddScoped<McpAuditWriter>();
+        services.AddScoped<IWorkspaceMcpTokenService, WorkspaceMcpTokenService>();
+
+        // The sweep itself is scoped and directly callable from a test; the hosted service only decides WHEN.
+        services.AddScoped<McpAuditRetentionRunner>();
+        services.AddHostedService<McpAuditRetentionBackgroundService>();
+
+        // RateLimiter per-token (Giai đoạn 16.1 §3.3). Partition key is the token id the middleware just
+        // validated, so every workspace token gets its own budget and an unauthenticated request can never
+        // consume (or observe) somebody else's. Attribution for 429 is written to mcp_audit_logs by the
+        // middleware after UseRateLimiter rejects; OnRejected below exists ONLY to guarantee `Retry-After`.
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(McpProtocolEndpoints.RateLimitPolicyName, httpContext =>
+            {
+                var invocation = httpContext.RequestServices.GetService<McpInvocationContext>();
+                if (invocation?.TokenId is not { } tokenId)
+                {
+                    // Still a real policy (not an exception path): a rejected/absent token proceeds without
+                    // a partition instead of borrowing another token's budget.
+                    return RateLimitPartition.GetNoLimiter("mcp-unauthenticated");
+                }
+
+                var effective = httpContext.RequestServices
+                    .GetRequiredService<IOptions<McpOptions>>().Value.Effective;
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    tokenId.ToString("N"),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = effective.RateLimitPerMinute,
+                        Window = McpProtocolEndpoints.RateLimitWindow,
+                        QueueLimit = 0,
+                        AutoReplenishment = true,
+                    });
+            });
+
+            // `Retry-After` là một phần của hợp đồng 429: thiếu nó, một AI client chỉ biết "bị chặn" mà
+            // không biết chờ bao lâu rồi quay lại ngay và bị chặn tiếp. Middleware mặc định chỉ gắn header
+            // khi lease cung cấp metadata; ở đây header được bảo đảm, với fallback = đúng một cửa sổ.
+            options.OnRejected = (context, _) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+                    && retryAfter > TimeSpan.Zero)
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        ((int)McpProtocolEndpoints.RateLimitWindow.TotalSeconds)
+                        .ToString(CultureInfo.InvariantCulture);
+                }
+
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                return ValueTask.CompletedTask;
+            };
+        });
+
         // ---- Endpoint filters (resolved from DI) -----------------------------
         // DomainExceptionFilter (Board) maps BoardModuleException → { error, status }
         // (bao gồm AiProviderException 502); AntiforgeryValidationEndpointFilter (Shared)
@@ -495,6 +605,9 @@ public static class AiModule
         // Phase 15.3: inbound GitHub webhooks, secret rotation and PR automation.
         endpoints.MapWorkspaceGitHubIntegrationEndpoints();
         endpoints.MapGitHubWebhookEndpoints();
+        // Giai đoạn 16.1: quản trị MCP Token/Nhật ký + nhánh giao thức `POST /mcp` (host thật ở 16.2).
+        endpoints.MapMcpTokenEndpoints();
+        endpoints.MapMcpProtocolEndpoints();
 
         return endpoints;
     }
@@ -682,5 +795,23 @@ public static class AiModule
             embeddings.EffectiveModel,
             embeddings.Dimensions,
             embeddings.TimeoutSeconds);
+
+        // Stateless MCP Server (Giai đoạn 16.1). ONE line: the three values an operator must be able to
+        // confirm at a glance are "is /mcp on", "which URL do AI clients paste into their JSON config" and
+        // "how hard is it capped". Contains no secret (tokens live only as SHA-256 in the database).
+        var mcp = configuration.GetSection(McpOptions.SectionName).Get<McpOptions>()
+                  ?? new McpOptions();
+        var effectiveMcp = mcp.Effective;
+
+        logger.LogInformation(
+            "Ai module: MCP enabled={Enabled}, url={Url}, maxBodyKB={MaxBodyKB}, rateLimit={RateLimit}/min/token, "
+            + "auditRetentionDays={RetentionDays}, retentionInterval={Interval}, lastUsedThrottle={Throttle}s.",
+            mcp.Enabled,
+            mcp.PublicEndpointUrl,
+            effectiveMcp.MaxRequestBodyBytes / 1024,
+            effectiveMcp.RateLimitPerMinute,
+            effectiveMcp.AuditRetentionDays,
+            effectiveMcp.AuditRetentionInterval,
+            effectiveMcp.LastUsedThrottleSeconds);
     }
 }

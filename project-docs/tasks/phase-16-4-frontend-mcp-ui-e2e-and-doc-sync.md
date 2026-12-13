@@ -3,7 +3,7 @@
 > **Thuộc:** [Giai đoạn 16 — Stateless MCP Server có Giải trình](./phase-16-0-stateless-mcp-server-master-plan.md)
 > **Tham chiếu thiết kế:** [`09-stateless-mcp-server-design.md`](../09-stateless-mcp-server-design.md) §6.2, §6.3, §7.2 & §8.
 > **Tiền đề:** Sub-phase `16.1` → `16.3` đã hoàn tất 100% ở Backend (Migration #17, 5 API quản trị Token/Audit, `POST /mcp` đủ 14 Tools · 5 Resources · 3 Prompts, Append-Only `source`/`sourceLabel` trên `AiActionLogResponse`).
-> **Trạng thái:** ⏳ **CHƯA BẮT ĐẦU (`T16.4.1` → `T16.4.5`)**
+> **Trạng thái:** ✅ **HOÀN THÀNH (`T16.4.1` → `T16.4.5` + Hiệu chỉnh Review 16.1–16.3)** — Frontend **838 tests PASS** (`132` files, `+29` test mới), `oxlint` `0/0`, `tsc -b` `0`, `vite build` `0`; Backend **1.572 tests PASS** (`0` fail, `0` skip); Local E2E `/mcp` PASS; CI baselines & tài liệu Đợt B đã đồng bộ.
 
 ---
 
@@ -142,15 +142,32 @@
 
 ## 4. Tiêu chí Nghiệm thu (Definition of Done — Sub-phase 16.4)
 
-- [ ] Frontend `npm run lint` (`0/0`), `npx tsc -b` (`exit 0`), `npm test` (100% PASS, tăng `>= 20` test mới), `npm run build` (`exit 0`).
-- [ ] Backend `dotnet build` (`0/0`), `has-pending-model-changes` sạch, `dotnet test` toàn bộ PASS (`0 Fail`, `0 Skip`).
-- [ ] Kết nối thành công từ MCP Inspector / AI IDE ngoài vào `POST /mcp`, hoàn tất luồng `Propose → Approve → SignalR → Undo` và kiểm chứng hiển thị trên bảng `MCP Audit Logs` + badge `[MCP]`.
-- [ ] Hoàn tất đồng bộ tài liệu Đợt B (`01`, `03`, `04`, `README.md`, `ci-*.yml`) và ban hành `phase-16-stateless-mcp-server-test-report.md`.
+- [x] Frontend `npm run lint` (`0/0` trên `315` files), `npx tsc -b` (`exit 0`), `npm test` (**838 PASS / 0 FAIL / 132 files**, tăng **`+29`** test mới so với `809` tiền bàn giao), `npm run build` (`exit 0`, `2.30s`).
+- [x] Backend `dotnet build` (`0/0` với `-p:NuGetAudit=false`), `has-pending-model-changes` sạch, `dotnet test` toàn bộ PASS (**1.572 PASS / 0 Fail / 0 Skip**).
+- [x] Kiểm chứng E2E thực tế kết nối JSON-RPC 2.0 Streamable HTTP tới `POST http://localhost:5000/mcp` (`Stateless`, 0 `Mcp-Session-Id`, `14` tools / `5` resources / `3` prompts, `Propose → Approve → Undo` cho cả `CreateSubtasks` & `PostComment`, guardrails `401/ScopeDenied/413/429+Retry-After`, bảng Audit Logs cập nhật đủ 75 dòng & trạng thái `Undone`). *(Lưu ý môi trường: Chrome remote debugging `DevToolsActivePort` không bật sẵn trên máy chủ nên kiểm chứng trực quan DOM/tương tác chạy đầy đủ qua 12 test `McpServerSection.test.tsx` + 17 test `AiActionLogItem.test.tsx` trên Testing Library).*
+- [x] Hoàn tất đồng bộ tài liệu Đợt B (`01`, `03`, `04`, `README.md`, `ci-backend.yml`=`1572`, `ci-web.yml`=`838`) và ban hành [`project-docs/report/phase-16-stateless-mcp-server-test-report.md`](../report/phase-16-stateless-mcp-server-test-report.md).
 
 ---
 
-## 5. Nhật ký Thi hành (Điền sau khi hoàn tất 16.4)
+## 5. Nhật ký Thi hành (Đã hoàn tất 16.4 + Review 16.1–16.3)
 
-- **Key Decisions (`K`):** *(Chưa thi hành)*
-- **Intentional Deviations (`L`):** *(Chưa thi hành)*
-- **Bugs Caught (`BUG`):** *(Chưa thi hành)*
+### Key Decisions (`K`)
+
+- **K1 — Mở khóa có kiểm soát 4 điểm hiệu chỉnh Backend (`F1–F5a`, đã được Owner phê duyệt):** bổ sung nhánh `EntityType == "Task"` vào `AiActionService.ListAsync` & `ListForWorkspaceAsync` (`F1`), append `Source`/`SourceLabel` vào cuối `AiActionLogDetailResponse` (`F2`), cô lập `DbContext` trong `McpAuditWriter` qua `IServiceScopeFactory` (`F3`), thêm `Mcp:PublicEndpointUrl = http://localhost:5000/mcp` vào `appsettings.Development.json` + ghim production URL trong `TeamNexusApiFactory.ConfigureAppConfiguration` (`F4`), sửa typo mô tả tool `get_board_overview` (`F5a`). Không thêm migration nào.
+- **K2 — 4-IDE JSON Config chuẩn hóa (`mcpConfigSnippets.ts`):** Cursor & Antigravity dùng `mcpServers.teamnexus` (`url` + `headers`), VS Code Copilot dùng `servers.teamnexus` (`type: "http"`), Claude Desktop dùng cầu nối `npx -y mcp-remote ... --header ...`; mọi nền tảng đều xuất JSON hợp lệ 100% qua `JSON.stringify` và gửi `X-MCP-Client-Name`.
+- **K3 — Bộ lọc Audit Logs 6 trạng thái:** bổ sung rõ lựa chọn **`InvalidRequest` ("Yêu cầu không hợp lệ")** bên cạnh `Succeeded`, `Denied`, `RateLimited`, `Failed` và `ALL` để khớp 100% enum `McpAuditStatus` backend.
+- **K4 — Modal xem đề xuất inline + fallback 2 lớp cho badge `[MCP]`:** bấm *"Xem đề xuất"* trong Audit Logs mở Modal nội tuyến dùng lại `AiActionLogItem` (truyền `initialDetail` để tránh fetch trùng), đọc `source`/`sourceLabel` ưu tiên từ API và fallback sang `detail.basis.source`, giữ cứng màu Electric Violet `#7c3aed`.
+- **K5 — Nâng cấp `AiActionLogItem` theo quyết định Q2:** bổ sung 3 nhãn `PostComment`/`PostAttachment`/`CreateKnowledgeDocument`, preview gọn `afterSnapshot` cho `UpdateTaskFields`/`MoveTaskToColumn`/`PostComment`/`CreateKnowledgeDocument` và thông điệp Popconfirm Hoàn tác chính xác theo từng loại hành động (bảo toàn 100% test cũ).
+- **K6 — Vòng đời one-time secret an toàn:** `useWorkspaceMcp` chỉ giữ `oneTimeCreatedToken` trong React state, tự xoá khi đóng modal, khi đổi workspace hoặc khi rời Tab 3 (`enabled = false` trả `null`), không lưu storage hay log console.
+
+### Intentional Deviations (`L`)
+
+- **L1 — Sửa 6 file Backend sau bàn giao (có phê duyệt Q1):** thay vì đóng băng tuyệt đối Backend theo §0.3 bàn giao, Owner duyệt sửa `F1–F5a` để đóng khe hở thực tế (`propose_update_task`/`propose_move_task`/`propose_task_comment` trước đó không xuất hiện trong `AiActionHistoryDrawer` và `GET /api/ai-actions/{id}` thiếu `source`/`sourceLabel`).
+- **L2 — `04-database-design.md` chỉ tinh chỉnh 2 dòng mô tả nhỏ:** §3.8, 17 migrations và 37 bảng đã được đồng bộ từ 16.1; 16.4 chỉ cập nhật ghi chú cột `rpc_method` (bỏ câu "ở 16.1 là http") và liệt kê thêm `mcp_audit_logs` vào danh sách bảng append-only.
+- **L3 — Sub-limit `15 req/phút` cho `triage`/RAG (`09` §3.3):** giữ nguyên giới hạn `60 req/phút/token` chung + `10 lượt/giờ` cho `execute_agent` vì ONNX INT8 chạy cục bộ `<100ms, $0` và §7.1 không định nghĩa knob cấu hình riêng.
+- **L4 — Staging/Production E2E (`https://api.teamnexus.cloud/mcp`) & Chrome DevTools live attach:** thực hiện trọn vẹn E2E thực chiến trên Local Docker `pgvector/pgvector:pg18` (`http://localhost:5000/mcp`); Staging/Production sẽ chạy xác minh sau khi deploy bản build mới.
+
+### Bugs Caught (`BUG`)
+
+- **BUG1 — `TeamNexusApiFactory` đọc `appsettings.Development.json` ghi đè `Mcp:PublicEndpointUrl` (`WorkspaceMcpTokensApiTests` đỏ):** sau khi thêm `http://localhost:5000/mcp` cho local dev (`F4`), `WebApplicationFactory` chạy môi trường `Development` nên nhận URL local thay vì `https://api.teamnexus.cloud/mcp`. Khắc phục bằng `builder.ConfigureAppConfiguration` trong `TeamNexusApiFactory.cs` (chạy sau `appsettings.Development.json`).
+- **BUG2 — 2 cảnh báo `oxlint` `react(set-state-in-effect)`:** gọi `setOneTimeCreatedToken(null)` trực tiếp trong thân `useEffect` (`useWorkspaceMcp.ts`) và `setActiveClient('cursor')` trong `useEffect` (`McpTokenCreateModal.tsx`). Khắc phục bằng cách dẫn xuất `enabled ? oneTimeCreatedToken : null` (giữ cleanup effect) và reset `activeClient` trong `handleClose` → `oxlint` đạt **0 warning / 0 error**.

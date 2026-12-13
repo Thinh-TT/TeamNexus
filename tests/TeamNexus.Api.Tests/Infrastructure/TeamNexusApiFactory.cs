@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TeamNexus.Modules.Ai.Services;
@@ -227,6 +228,25 @@ public sealed class TeamNexusApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public string CookieSameSite { get; init; } = "Lax";
 
+    /// <summary>
+    /// Overrides <c>Mcp:Enabled</c> (Giai đoạn 16.1). Defaults to <c>true</c> — the production value — so
+    /// every ordinary scenario can exercise <c>/mcp</c>. The suite that proves the off switch answers 503
+    /// builds its own host with <c>false</c>.
+    /// </summary>
+    public bool McpEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Overrides <c>Mcp:RateLimitPerMinute</c>. The production default (60) would make a 429 assertion
+    /// require 61 real requests, so the rate-limit suite lowers this to 2 on its own host.
+    /// </summary>
+    public int McpRateLimitPerMinute { get; init; } = 60;
+
+    /// <summary>
+    /// Overrides <c>Mcp:MaxRequestBodyBytes</c>. Kept at the production 128 KB by default so the 413 suite
+    /// exercises the documented limit instead of a test-only one.
+    /// </summary>
+    public int McpMaxRequestBodyBytes { get; init; } = 131_072;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Belt and braces: even if the production app checked this, tests must not think they are in
@@ -339,9 +359,27 @@ public sealed class TeamNexusApiFactory : WebApplicationFactory<Program>
             services.AddHttpClient(TeamNexus.Modules.Ai.AiModule.ExternalWebhookHttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => ExternalWebhookHandler));
 
+        // Giai đoạn 16.1: every value is stated explicitly for the same reason the digest switches are —
+        // a developer's own appsettings/User Secrets must never decide how an integration suite behaves.
+        // The retention timer is pinned far into the future because the suites call
+        // `McpAuditRetentionRunner.PurgeExpiredAsync` directly, and a background sweep truncating the audit
+        // table mid-assertion would look like a lost-write bug.
+        builder.UseSetting("Mcp:Enabled", McpEnabled ? "true" : "false");
+        builder.UseSetting("Mcp:RateLimitPerMinute", McpRateLimitPerMinute.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("Mcp:MaxRequestBodyBytes", McpMaxRequestBodyBytes.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("Mcp:AuditRetentionStartupDelaySeconds", "3600");
+        // ConfigureAppConfiguration runs AFTER appsettings.Development.json, so integration suites always
+        // assert against the canonical production URL even though Development sets http://localhost:5000/mcp.
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Mcp:PublicEndpointUrl"] = "https://api.teamnexus.cloud/mcp",
+            });
+        });
+
         // Guardrails are exercised explicitly by the Agent suite; test runs must not depend on them.
-        builder.UseSetting("Agent:MaxToolCalls", "15");
-        builder.UseSetting("Agent:RunTimeoutSeconds", AgentRunTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting("Agent:MaxToolCalls", "15");        builder.UseSetting("Agent:RunTimeoutSeconds", AgentRunTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("Agent:MaxRunTokens", "50000");
         builder.UseSetting("Agent:MaxRunLlmCalls", "20");
 

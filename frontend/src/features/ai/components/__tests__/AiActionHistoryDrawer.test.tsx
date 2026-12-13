@@ -106,4 +106,80 @@ describe('AiActionHistoryDrawer', () => {
       ).toBeInTheDocument()
     })
   })
+
+  it('shows loading state only on the card being approved', async () => {
+    let resolveApprove!: (value: never) => void
+    const pendingApprove = new Promise<never>((resolve) => {
+      resolveApprove = resolve
+    })
+
+    const mockLogs: AiActionLog[] = [
+      {
+        id: 'log-1',
+        action: 'CreateSubtasks',
+        entityType: 'Board',
+        entityId: 'board-1',
+        status: 'Pending',
+        requestedByUserId: 'u1',
+        requestedByName: 'Thinh-TT',
+        decidedByUserId: null,
+        decidedByName: null,
+        decidedAt: null,
+        decisionNote: null,
+        taskCount: 1,
+        createdAt: '2026-09-10T08:00:00Z',
+        updatedAt: '2026-09-10T08:00:00Z',
+      },
+      {
+        id: 'log-2',
+        action: 'CreateSubtasks',
+        entityType: 'Board',
+        entityId: 'board-1',
+        status: 'Pending',
+        requestedByUserId: 'u1',
+        requestedByName: 'Thinh-TT',
+        decidedByUserId: null,
+        decidedByName: null,
+        decidedAt: null,
+        decisionNote: null,
+        taskCount: 2,
+        createdAt: '2026-09-10T08:01:00Z',
+        updatedAt: '2026-09-10T08:01:00Z',
+      },
+    ]
+
+    vi.mocked(aiActionApi.listAiActions).mockResolvedValueOnce(mockLogs)
+    vi.mocked(aiActionApi.approveAiAction).mockReturnValueOnce(pendingApprove)
+
+    render(
+      <AiActionHistoryDrawer
+        open={true}
+        onClose={vi.fn()}
+        boardId="board-1"
+      />
+    )
+
+    const approveButtons = await screen.findAllByRole('button', { name: /Duyệt & áp dụng/i })
+    expect(approveButtons).toHaveLength(2)
+
+    fireEvent.click(approveButtons[0])
+
+    await waitFor(() => {
+      expect(approveButtons[0]).toHaveClass('ant-btn-loading')
+      expect(approveButtons[1]).not.toHaveClass('ant-btn-loading')
+    })
+
+    resolveApprove({
+      ...mockLogs[0],
+      status: 'Approved',
+      decidedByUserId: 'u2',
+      decidedByName: 'Manager',
+      decidedAt: '2026-09-10T08:05:00Z',
+      basis: null,
+      beforeSnapshot: null,
+      afterSnapshot: null,
+      appliedSnapshot: null,
+      createdTaskIds: [],
+    } as never)
+  })
 })

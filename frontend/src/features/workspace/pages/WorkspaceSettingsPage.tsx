@@ -5,6 +5,7 @@ import {
   CalendarOutlined,
   EditOutlined,
   ProjectOutlined,
+  RobotOutlined,
   SettingOutlined,
   TeamOutlined,
   UserOutlined,
@@ -31,10 +32,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
 import { useWorkspaceMembers } from '../../board/hooks/useWorkspaceMembers'
 import { GitHubIntegrationSection } from '../components/GitHubIntegrationSection'
+import { McpServerSection } from '../components/McpServerSection'
 import { OutboundWebhooksSection } from '../components/OutboundWebhooksSection'
 import { WorkspaceSettingsModal } from '../components/WorkspaceSettingsModal'
 import { useWorkspaceDetail } from '../hooks/useWorkspaceDetail'
 import { useWorkspaceIntegrations } from '../hooks/useWorkspaceIntegrations'
+import { useWorkspaceMcp } from '../hooks/useWorkspaceMcp'
 import { AppHeader } from '../../../shared/components/AppHeader'
 
 const { Content } = Layout
@@ -47,8 +50,8 @@ export const WorkspaceSettingsPage: React.FC = () => {
   const { detail, loading: detailLoading, save, transfer, remove } = useWorkspaceDetail(workspaceId)
   const { members } = useWorkspaceMembers(workspaceId)
   const [modalOpen, setModalOpen] = useState(false)
-  // Declared before the integrations hook: that hook's `enabled` flag depends on the active tab.
-  const [activeTab, setActiveTab] = useState<'general' | 'integrations'>('general')
+  // Declared before the integrations/mcp hooks: their `enabled` flags depend on the active tab.
+  const [activeTab, setActiveTab] = useState<'general' | 'integrations' | 'mcp'>('general')
   const {
     webhooks,
     webhookStats,
@@ -71,6 +74,10 @@ export const WorkspaceSettingsPage: React.FC = () => {
   } = useWorkspaceIntegrations(
     workspaceId,
     !roleLoading && isManagerOrAdmin && activeTab === 'integrations'
+  )
+  const mcp = useWorkspaceMcp(
+    workspaceId,
+    !roleLoading && isManagerOrAdmin && activeTab === 'mcp'
   )
 
   if (roleLoading || detailLoading) {
@@ -138,7 +145,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   Cài đặt không gian làm việc
                 </Typography.Title>
                 <Typography.Text style={{ fontSize: 13.5, color: '#615d59', display: 'block', marginTop: 2 }}>
-                  Quản lý thông tin chung, phân quyền và tích hợp ngoài
+                  Quản lý thông tin chung, phân quyền, tích hợp ngoài và AI Clients
                 </Typography.Text>
               </div>
             </Flex>
@@ -157,7 +164,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
           </Flex>
         <Tabs
           activeKey={activeTab}
-          onChange={(key) => setActiveTab(key as 'general' | 'integrations')}
+          onChange={(key) => setActiveTab(key as 'general' | 'integrations' | 'mcp')}
           items={[
             {
               key: 'general',
@@ -250,7 +257,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
               label: (
                 <Space size={6} data-testid="workspace-integrations-tab">
                   <ApiOutlined />
-                  <span>Tích hợp (Slack / Discord / GitHub)</span>
+                  <span>Tích hợp </span>
                 </Space>
               ),
               children: (
@@ -288,6 +295,16 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   />
                 </Flex>
               ),
+            },
+            {
+              key: 'mcp',
+              label: (
+                <Space size={6} data-testid="workspace-mcp-tab">
+                  <RobotOutlined />
+                  <span>MCP Server</span>
+                </Space>
+              ),
+              children: <McpServerSection {...mcp} />,
             },
           ]}
         />

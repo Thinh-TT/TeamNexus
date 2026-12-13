@@ -128,8 +128,8 @@ jobs:
           # Cận dưới, không phải bằng đúng (giống ci-web.yml): điều cần chặn là ai đó XOÁ BỚT test. Ghim một con
           # số tuyệt đối biến mọi lần thêm test hợp lệ thành một lần sửa CI, và làm người ta có xu hướng hạ con số
           # thay vì điều tra lý do nó tụt.
-          if ($total -lt 1346) {
-            throw "Số test backend đã tụt: $total (baseline hiện tại là 1346, sau khi thêm tạo workspace chủ động 2026-11-12). Nếu là chủ ý, cập nhật con số này và tài liệu."
+          if ($total -lt 1572) {
+            throw "Số test backend đã tụt: $total (baseline hiện tại là 1572, sau khi hoàn tất Giai đoạn 16 Stateless MCP Server + đợt hiệu chỉnh review 16.1–16.3). Nếu là chủ ý, cập nhật con số này và tài liệu."
           }
 
       - name: Upload test results

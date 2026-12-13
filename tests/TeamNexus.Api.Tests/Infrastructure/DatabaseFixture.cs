@@ -223,7 +223,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
         IJevDecisionProvider? jevProvider = null,
         IEmbeddingProvider? embeddingProvider = null,
         RecordingBoardEventPublisher? boardEvents = null,
-        HttpMessageHandler? webhookHandler = null)
+        HttpMessageHandler? webhookHandler = null,
+        bool? mcpEnabled = null,
+        int? mcpRateLimitPerMinute = null,
+        int? mcpMaxRequestBodyBytes = null)
     {
         Require();
 
@@ -250,6 +253,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
                                || embeddingProvider is not null
                                || boardEvents is not null
                                || webhookHandler is not null
+                               || mcpEnabled.HasValue
+                               || mcpRateLimitPerMinute.HasValue
+                               || mcpMaxRequestBodyBytes.HasValue
                                || !string.IsNullOrWhiteSpace(jevApiKey);
 
             var factory = needsOwnHost
@@ -270,6 +276,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
                     RagEnabled = ragEnabled ?? false,
                     EmbeddingsEnabled = embeddingsEnabled ?? false,
                     ExternalWebhookHandler = webhookHandler ?? new StubWebhookHandler(),
+                    McpEnabled = mcpEnabled ?? true,
+                    McpRateLimitPerMinute = mcpRateLimitPerMinute ?? 60,
+                    McpMaxRequestBodyBytes = mcpMaxRequestBodyBytes ?? 131_072,
                 }
                 : Factory;
 

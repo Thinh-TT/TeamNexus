@@ -3,7 +3,7 @@
 > **Thuộc:** [Giai đoạn 16 — Stateless MCP Server có Giải trình](./phase-16-0-stateless-mcp-server-master-plan.md)
 > **Tham chiếu thiết kế:** [`09-stateless-mcp-server-design.md`](../09-stateless-mcp-server-design.md) §3.2, §4.2 (Nhóm C & D), §4.5 & §5.3.
 > **Tiền đề:** Sub-phase `16.2` đã hoàn tất (`ModelContextProtocol.AspNetCore` Stateless Host, `McpEntityResolver`, `McpPayloadSanitizer`, 7 Read/RAG/Triage Tools, 5 Resources, 3 Prompts).
-> **Trạng thái:** ⏳ **CHƯA BẮT ĐẦU (`T16.3.1` → `T16.3.5`)**
+> **Trạng thái:** ✅ **HOÀN THÀNH (`T16.3.1` → `T16.3.5`)** — Append-Only `Source`/`SourceLabel` trên `AiActionLogResponse`, **5 Strict Accountability Propose Tools** (`Zero Direct Write`, `Pending → Approve → Undo`), **2 Async ReAct Agent Tools** (`execute_agent` + `Manager+`, quota 10 lượt/giờ). `tools/list` = **14**. Backend **1.571 tests PASS** (0 fail, 0 skip; +49 test mới: 28 Pure + 21 Integration). Không migration mới.
 
 ---
 
@@ -140,15 +140,45 @@
 
 ## 4. Tiêu chí Nghiệm thu (Definition of Done — Sub-phase 16.3)
 
-- [ ] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`**.
-- [ ] `tools/list` trả đủ **14 tools**, `resources/list` + templates đủ **5 resources**, `prompts/list` đủ **3 prompts**.
-- [ ] Toàn bộ 5 luồng `MCP Propose → Pending → Approve → Undo 100%` và luồng `MCP Trigger ReAct → Poll` PASS 100% trong `McpAccountabilityAndAgentTests`.
-- [ ] Toàn bộ Backend test suite (`Pure` + `Integration`) đạt **0 Fail, 0 Skip**.
+- [x] `dotnet build TeamNexus.sln -m:1 -nr:false --no-incremental` đạt **`0 Warning(s), 0 Error(s)`**. *Đo thực tế: `0/0` với `-p:NuGetAudit=false`; `dotnet restore` có mạng vẫn phát sinh `NU1902/NU1903` của 2 gói **có sẵn từ trước** (không liên quan 16.3, không chặn CI vì build dùng `--no-restore`).*
+- [x] `tools/list` trả đủ **14 tools**, `resources/list` + templates đủ **5 resources**, `prompts/list` đủ **3 prompts**. *Test `ToolsList_ContainsAllFourteenTools` (16.2 suite) đã nâng từ 7 → 14.*
+- [x] Toàn bộ 5 luồng `MCP Propose → Pending → Approve → Undo 100%` và luồng `MCP Trigger ReAct → Poll` PASS 100% trong `McpAccountabilityAndAgentTests` (**21 test**).
+- [x] Toàn bộ Backend test suite (`Pure` + `Integration`) đạt **0 Fail, 0 Skip**. *Đo thực tế: **1.571 PASS** / 0 Fail / 0 Skip (`823` Pure, `748` Integration; MCP-only `190`: `122` Pure + `68` Integration).*
 
 ---
 
-## 5. Nhật ký Thi hành (Điền sau khi hoàn tất 16.3)
+## 5. Nhật ký Thi hành (Đã hoàn tất 16.3)
 
-- **Key Decisions (`K`):** *(Chưa thi hành)*
-- **Intentional Deviations (`L`):** *(Chưa thi hành)*
-- **Bugs Caught (`BUG`):** *(Chưa thi hành)*
+### Key Decisions (`K`)
+
+- **K1 — Append-Only đúng 2 trường cuối `AiActionLogResponse`** (`Source`, `SourceLabel`, mặc định `null`); không đụng `AiActionLogDetailResponse` (detail đã trả toàn bộ `basis`). Mọi caller/test/Flutter cũ vẫn compile và deserialize.
+- **K2 — Trích nguồn tập trung tại `AiActionService.BuildResponse`** (một chỗ phủ list board/workspace và mọi `Request*`); parse basis phòng thủ, `source == "mcp"` (case-insensitive) ⇒ `SourceLabel = tokenName → clientName → "MCP Client"`; basis cũ/hỏng ⇒ `(null, null)`, không ném.
+- **K3 — `McpBasisBuilder` dựng basis MCP** (`source/tokenId/tokenName/tokenPrefix/toolName/clientName/rationale` + extra). `RequestCreateSubtasksAsync` nhận thêm **tham số tuỳ chọn thứ 5** `string? basisJsonOverride = null` (sau `ct`, không gãy 2 caller hiện hữu) và **merge** lên legacy basis qua `MergeBasis` — giữ `descriptionExcerpt`/`descriptionLength`/`taskCount` cho UI cũ.
+- **K4 — Snapshot dựng đúng schema applier** (đã đối chiếu từng applier): update 6 khoá (null = giữ nguyên, `description=""` = xoá), move `{taskId,columnId}`, comment `{taskId,content}`, knowledge `{title,content}`, subtasks = `ConfirmSmartSetupRequest` (assignee luôn null; mọi `columnRef` phải cùng một cột).
+- **K5 — Trần đề xuất MCP**: đếm `ai_action_logs` `Pending` workspace-scoped (Board/Task/Workspace) rồi parse `basis.source` trong bộ nhớ (không phụ thuộc bản dịch `jsonb @>`); vượt `Mcp:MaxPendingProposalsPerWorkspace` ⇒ `ProposalCapReached`.
+- **K6 — Sửa `McpToolRunner`**: `catch (McpException)` nay đặt `OutcomeStatus ??= InvalidRequest`, `LastErrorCode ??= "InvalidRequest"` — trước đó lỗi validate của tool bị audit ghi `Succeeded` (HTTP 200 + `IsError`).
+- **K7 — Quota Agent**: đếm `mcp_audit_logs` `trigger_agent_run`/`Succeeded` trong 1 giờ; chạm `Mcp:AgentTriggerPerHour` ⇒ `AgentQuotaExceeded` và **không** gọi `StartAsync` (fail-open nếu audit fail-soft).
+- **K8 — Pre-check Persona**: tự query assignee + `workspace_members.member_type='ai_agent'` để trả lỗi tiếng Việt nêu Persona và nhắc gán trên Web UI; **không tự đổi Assignee**.
+- **K9 — `get_agent_run_status` yêu cầu `execute_agent`** (payload chứa tool trace/id nội bộ; §4.2 xếp Nhóm D dưới scope này), khóa cross-tenant qua `agent_runs.workspace_id`.
+- **K10 — `dueDate` nhận `string?` ISO-8601**, tự parse + chuẩn hoá `.ToUniversalTime()` trước khi ghi snapshot (timestamptz sẽ ném nếu offset ≠ 0).
+- **K11 — Role gate**: `propose_create_subtasks` & `propose_knowledge_document` ⇒ `EnsureManagerRole`; 3 tool còn lại Member+; `trigger_agent_run` ⇒ `execute_agent` + Manager+.
+- **K12 — `ctx.LinkedAiActionLogId = log.Id`** ngay sau mỗi `Request*` ⇒ `mcp_audit_logs.ai_action_log_id` nối 1-1 với đề xuất; tool trả `McpProposalResult` JSON qua `McpJson`.
+
+### Intentional Deviations (`L`)
+
+- **L1 — Comment cap `4000`, không phải `8000`** như câu chữ §T16.3.2: khớp `CommentService.ValidateContent` + cột `task_comments.content varchar(4000)`; 8000 sẽ làm bước Approve trả 400.
+- **L2 — `get_agent_run_status` chỉ `execute_agent`** (tài liệu để ngỏ “execute_agent hoặc read”) — least privilege, cùng token với `trigger`.
+- **L3 — `pendingActionLogIds` là 0/1 phần tử** từ `agent_runs.ai_action_log_id` (một run chỉ sinh tối đa một output action).
+- **L4 — Status/stop-reason trả nguyên giá trị server** (`Running | AwaitingClarification | AwaitingApproval | Completed | Failed`; `TokenBudget/Cancelled` là `StopReason`), không ép về danh sách trong tài liệu (không tồn tại trong enum).
+- **L5 — Undo hành động TẠO tài liệu tri thức là no-op** (hành động → `Undone`, tài liệu vẫn `Pending`): đây là hợp đồng **có sẵn từ Giai đoạn 14.7** đã có test riêng (`Approve_WritesTheDocumentAndItsChunksInOneGoAndUndoSoftDeletesIt`); MCP tool không được mâu thuẫn với applier. “Undo 100%” của tài liệu = hoàn tác trạng thái hành động, không xoá dữ liệu người dùng chưa từng yêu cầu xoá.
+- **L6 — Không tồn tại “token của Member”**: 16.1 chỉ cho Manager+ tạo token, nên test role gate được thực hiện bằng cách **hạ vai trò chủ token xuống Member sau khi tạo** — chính là kịch bản Live Role Check.
+- **L7 — Test infra**: thêm `McpTestHelpers.CallToolAsync/ReadResourceAsync/ParseToolJson`; cập nhật 2 test 16.2 (`tools/list` 7→14; `McpToolRunner` pure test kỳ vọng `InvalidRequest`).
+- **L8 — Không sửa frontend**: badge `[MCP]` trên `AiActionLogItem` thuộc 16.4 (backend đã sẵn `source`/`sourceLabel`).
+
+### Bugs Caught (`BUG`)
+
+- **BUG1 — Audit ghi “Succeeded” cho lỗi validate của tool** (phát hiện khi rà 16.2 trong bước lập kế hoạch 16.3): `McpToolRunner` rethrow `McpException` mà không đánh dấu trạng thái ⇒ mọi lỗi tham chiếu/quota/cap đều bị ghi thành công. Đã sửa (K6) và thêm 2 pure test.
+- **BUG2 — Kỳ vọng sai về Undo tài liệu tri thức** (integration test đỏ): cho rằng Undo tạo tài liệu sẽ set `Deleted`. Codebase cố ý no-op (L5); test đã sửa để khẳng định đúng hợp đồng (`Undone` + tài liệu giữ `Pending`).
+- **BUG3 — Test seed không đặt `Priority`** ⇒ kỳ vọng “khôi phục về High” sai (giá trị gốc là null). Sửa test để so với snapshot gốc thay vì hằng số.
+- **BUG4 — Giả định “member token”** sai: token do Admin tạo nên tool-level Manager gate luôn pass. Sửa bằng cách hạ vai trò chủ token (L6).
+- **Xác minh T16.3.4:** 5 `IAiActionApplier` không cần sửa — không nested transaction (P2), đường đi đều qua domain service hoặc có `SaveChangesAsync` riêng (T1, `CreateKnowledgeDocumentApplier`). E2E Approve/Undo là bằng chứng.
