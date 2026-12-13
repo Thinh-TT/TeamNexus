@@ -16,6 +16,10 @@ export type AiActionType =
   // has to label them and explain what GitHub event produced them.
   | 'GitHubPrMoveTask'
   | 'GitHubIssueCreateTask'
+  // Phase 14.7 / 16.3 proposals (agent & external MCP clients)
+  | 'PostComment'
+  | 'PostAttachment'
+  | 'CreateKnowledgeDocument'
 
 export interface ConfirmSmartSetupRequest {
   description: string
@@ -39,6 +43,9 @@ export interface AiActionLog {
   taskCount: number
   createdAt: string
   updatedAt: string
+  /** Giai đoạn 16.3: 'mcp' khi đề xuất đến từ AI client bên ngoài; null với mọi nguồn nội bộ. */
+  source?: string | null
+  sourceLabel?: string | null
 }
 
 export interface AiActionAppliedSnapshot {
@@ -54,10 +61,17 @@ export interface AiActionAppliedSnapshot {
 }
 
 export interface AiActionAfterSnapshot {
-  description: string
-  summary: string | null
-  columnId: string | null
-  tasks: SmartSetupTaskProposal[]
+  description?: string | null
+  summary?: string | null
+  columnId?: string | null
+  tasks?: SmartSetupTaskProposal[]
+  // Phase 14.5 / 16.3 non-subtask snapshots
+  taskId?: string
+  title?: string | null
+  priority?: string | null
+  dueDate?: string | null
+  content?: string | null
+  [key: string]: unknown
 }
 
 export interface AiActionBasis {
@@ -78,6 +92,16 @@ export interface AiActionBasis {
   state?: string | null
   sender?: string | null
   action?: string | null
+  // Phase 16.3: MCP proposal provenance metadata
+  source?: string | null
+  tokenId?: string | null
+  tokenName?: string | null
+  tokenPrefix?: string | null
+  toolName?: string | null
+  clientName?: string | null
+  rationale?: string | null
+  targetColumnName?: string | null
+  targetColumnIsDone?: boolean | null
   [key: string]: unknown
 }
 

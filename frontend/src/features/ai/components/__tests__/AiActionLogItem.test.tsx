@@ -310,4 +310,148 @@ describe('AiActionLogItem', () => {
       expect(screen.queryByText(/Mô tả 0 ký tự/)).not.toBeInTheDocument()
     })
   })
+
+  // Phase 16.4: MCP source badge, MCP basis formatting, 3 new action labels & snapshot previews.
+  it('rendersTheMcpBadgeWithTokenTooltipWhenSourceIsMcp', async () => {
+    render(
+      <AiActionLogItem
+        log={{
+          ...mockPendingLog,
+          source: 'mcp',
+          sourceLabel: 'Cursor — Dev Backend',
+        }}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={vi.fn()}
+      />
+    )
+
+    const badge = screen.getByTestId('ai-action-source-mcp')
+    expect(badge).toHaveTextContent('MCP')
+
+    fireEvent.mouseOver(badge)
+    expect(await screen.findByText('Nguồn: Cursor — Dev Backend')).toBeInTheDocument()
+  })
+
+  it('doesNotRenderTheMcpBadgeForInternalActions', () => {
+    render(
+      <AiActionLogItem
+        log={mockPendingLog}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByTestId('ai-action-source-mcp')).not.toBeInTheDocument()
+  })
+
+  it('describesAnMcpBasisWithTokenToolAndRationale', async () => {
+    const mcpDetail: AiActionLogDetail = {
+      ...mockPendingLog,
+      source: 'mcp',
+      sourceLabel: 'Cursor — Dev Backend',
+      basis: {
+        source: 'mcp',
+        tokenName: 'Cursor — Dev Backend',
+        toolName: 'propose_create_subtasks',
+        rationale: 'Phân rã mục tiêu MCP thành 2 thẻ con',
+      },
+      beforeSnapshot: null,
+      afterSnapshot: null,
+      appliedSnapshot: null,
+      createdTaskIds: [],
+    }
+
+    render(
+      <AiActionLogItem
+        log={{ ...mockPendingLog, source: 'mcp', sourceLabel: 'Cursor — Dev Backend' }}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={vi.fn()}
+        onFetchDetail={vi.fn().mockResolvedValue(mcpDetail)}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Chi tiết/i }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'MCP (Cursor — Dev Backend) · propose_create_subtasks — Phân rã mục tiêu MCP thành 2 thẻ con'
+        )
+      ).toBeInTheDocument()
+    })
+  })
+
+  it('labelsPostCommentPostAttachmentAndKnowledgeDocument', () => {
+    const cases: Array<[string, string]> = [
+      ['PostComment', 'Đăng bình luận (AI đề xuất)'],
+      ['PostAttachment', 'Đính kèm tài liệu (AI đề xuất)'],
+      ['CreateKnowledgeDocument', 'Cập nhật Kho tri thức (RAG)'],
+    ]
+
+    for (const [action, expectedLabel] of cases) {
+      render(
+        <AiActionLogItem
+          log={{ ...mockPendingLog, id: `log-${action}`, action, taskCount: 0 }}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onUndo={vi.fn()}
+        />
+      )
+      expect(screen.getByText(expectedLabel)).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('rendersSnapshotPreviewAndAccurateUndoCopyForNonSubtaskActions', async () => {
+    const commentDetail: AiActionLogDetail = {
+      ...mockApprovedLog,
+      action: 'PostComment',
+      entityType: 'Task',
+      taskCount: 0,
+      source: 'mcp',
+      sourceLabel: 'Antigravity',
+      basis: {
+        source: 'mcp',
+        tokenName: 'Antigravity',
+        toolName: 'propose_task_comment',
+        rationale: 'Gửi kết quả điều tra kỹ thuật',
+      },
+      beforeSnapshot: null,
+      afterSnapshot: {
+        taskId: 'task-1',
+        content: 'Nguyên nhân do cache cũ cần xóa.',
+      },
+      appliedSnapshot: null,
+      createdTaskIds: [],
+    }
+
+    render(
+      <AiActionLogItem
+        log={{
+          ...mockApprovedLog,
+          action: 'PostComment',
+          entityType: 'Task',
+          taskCount: 0,
+          source: 'mcp',
+          sourceLabel: 'Antigravity',
+        }}
+        initialDetail={commentDetail}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={vi.fn()}
+      />
+    )
+
+    expect(screen.getByTestId('ai-action-preview-comment')).toHaveTextContent(
+      'Nguyên nhân do cache cũ cần xóa.'
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tác hành động/i }))
+    expect(
+      await screen.findByText(/Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ/i)
+    ).toBeInTheDocument()
+  })
 })

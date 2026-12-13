@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black" alt="React 19"/>
   <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript"/>
   <img src="https://img.shields.io/badge/PostgreSQL_18-pgvector-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL pgvector"/>
-  <img src="https://img.shields.io/badge/Tests-1346_BE_%7C_799_FE_PASS-brightgreen?logo=checkmarx" alt="Test Suites"/>
+  <img src="https://img.shields.io/badge/Tests-1572_BE_%7C_838_FE_PASS-brightgreen?logo=checkmarx" alt="Test Suites"/>
   <img src="https://img.shields.io/badge/Architecture-Modular_Monolith-orange" alt="Architecture"/>
   <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"/>
 </p>
@@ -38,7 +38,8 @@ Hệ sinh thái TeamNexus đã được triển khai hoàn chỉnh trên môi tr
 | 🌐 **Web Application** | [https://app.teamnexus.cloud](https://app.teamnexus.cloud) | Hosted trên **Vercel**, DNS & WAF quản lý qua **Cloudflare** (SSL Full Strict) |
 | ⚙️ **API Backend Service** | [https://api.teamnexus.cloud](https://api.teamnexus.cloud) | Containerized Docker trên **Render** (.NET 10 Web API, Base: `/api`) |
 | 📖 **Tài liệu API (Scalar UI)** | [https://api.teamnexus.cloud/scalar](https://api.teamnexus.cloud/scalar) | Giao diện OpenAPI / Scalar tương tác trực quan cho toàn bộ endpoints |
-| 🗄️ **Cơ sở dữ liệu & Vector** | Neon Serverless PostgreSQL (`pgvector`) | Singapore region (`ap-southeast-1`), **35 bảng vật lý**, **16/16** EF Core migrations sạch |
+| 🗄️ **Cơ sở dữ liệu & Vector** | Neon Serverless PostgreSQL (`pgvector`) | Singapore region (`ap-southeast-1`), **37 bảng vật lý**, **17/17** EF Core migrations sạch |
+| 🔌 **Stateless MCP Server** | `https://api.teamnexus.cloud/mcp` | Streamable HTTP (`ModelContextProtocol.AspNetCore`), 14 Tools · 5 Resources · 3 Prompts, Bearer `SHA-256` |
 | ✉️ **Transactional Email** | `TeamNexus <noreply@teamnexus.cloud>` | Cloudflare DNS xác thực SPF, DKIM, DMARC + **Resend API** |
 
 > 💡 **Hướng dẫn Trải nghiệm 1-Click (OAuth Login)**:
@@ -146,11 +147,11 @@ flowchart TB
         end
 
         Shared["TeamNexus.Shared\n(Contracts, Domain Exceptions, DeadlineRiskRules)"]
-        Persist["TeamNexus.Persistence\n(TeamNexusDbContext, 35 Tables, 16 EF Migrations, pgvector)"]
+        Persist["TeamNexus.Persistence\n(TeamNexusDbContext, 37 Tables, 17 EF Migrations, pgvector)"]
     end
 
     subgraph ExternalServices ["Dịch Vụ Ngoại Vi & Hệ Sinh Thái"]
-        NeonDB[("PostgreSQL 18 + pgvector\n(35 Tables, HNSW Index)")]
+        NeonDB[("PostgreSQL 18 + pgvector\n(37 Tables, HNSW Index)")]
         JevAPI["TypeSafe Jev 1.13 Decisions API\n(System 1 - Fast Decision Engine)"]
         DeepSeekAPI["DeepSeek + Embeddings API\n(System 2 - Reasoning & Vectors)"]
         TavilyAPI["Tavily Search API\n(Web Intelligence Tool)"]
@@ -180,12 +181,12 @@ flowchart TB
 TeamNexus/
 ├── src/                                            # Backend (.NET 10 C# 13)
 │   ├── TeamNexus.Api/                              #   Host entry point (Program.cs), CORS, Scalar OpenAPI (/scalar)
-│   ├── TeamNexus.Persistence/                      #   TeamNexusDbContext duy nhất, 35 Entities, 16 EF Core Migrations
+│   ├── TeamNexus.Persistence/                      #   TeamNexusDbContext duy nhất, 37 Entities, 17 EF Core Migrations
 │   ├── Shared/TeamNexus.Shared/                    #   Cross-cutting contracts, CSRF filter, DeadlineRiskRules
 │   └── Modules/                                    #   4 phân hệ nghiệp vụ độc lập
 │       ├── Auth/TeamNexus.Modules.Auth/            #   Google/GitHub OAuth, JWT + HttpOnly Cookie, Refresh Token, RBAC
 │       ├── Board/TeamNexus.Modules.Board/          #   Workspaces, Boards, Columns, Tasks (TN-123), Search, BoardHub
-│       ├── Ai/TeamNexus.Modules.Ai/                #   Jev + DeepSeek, Accountability, Chat, Observer, RAG, Integrations
+│       ├── Ai/TeamNexus.Modules.Ai/                #   Jev + ONNX Cascade + DeepSeek, Accountability, Chat, Observer, RAG, Integrations, MCP Server
 │       └── Reporting/TeamNexus.Modules.Reporting/  #   Progress/Velocity series, QuestPDF & ClosedXML exports
 ├── frontend/                                       # Frontend Web (React 19.2 + TypeScript 6.0 + Vite 8.2)
 │   └── src/
@@ -194,7 +195,7 @@ TeamNexus/
 │       └── features/                               #   Feature modules: auth, board, ai, dashboard, knowledge,
 │                                                   #   members, profile, reporting, search, workspace, landing
 ├── tests/
-│   └── TeamNexus.Api.Tests/                        #   xUnit test suite: Pure/ (666 tests) & Integration/ (680 tests)
+│   └── TeamNexus.Api.Tests/                        #   xUnit test suite: Pure/ (823 tests) & Integration/ (749 tests)
 ├── project-docs/                                   #   Tài liệu đặc tả, kiến trúc, lộ trình, kế hoạch phase & báo cáo
 └── TeamNexus.sln                                   #   Solution file
 ```
@@ -215,7 +216,7 @@ TeamNexus/
 | **Báo cáo** | QuestPDF & ClosedXML | Xuất PDF vector và bảng tính Excel `.xlsx` trực tiếp trên luồng RAM |
 | **Frontend Core** | React & TypeScript | **React 19.2**, **TypeScript 6.0**, **Vite 8.2** |
 | **UI System** | Ant Design | **Ant Design 6.6** (Hệ thiết kế *Luminous Enterprise v4.2*), `@dnd-kit` |
-| **Testing** | xUnit & Vitest | **1.346** Backend tests (xUnit) · **799** Frontend tests (Vitest + Testing Library) |
+| **Testing** | xUnit & Vitest | **1.572** Backend tests (xUnit) · **838** Frontend tests (Vitest + Testing Library) |
 | **Email & DevOps** | Resend, Docker, Actions | Resend API (SPF/DKIM/DMARC), Docker multi-stage, GitHub Actions CI/CD |
 
 ---
@@ -226,17 +227,17 @@ Dự án duy trì kỷ luật mã nguồn nghiêm ngặt với cổng chất lư
 
 ```text
 [GitHub Actions CI]
-  ├── Backend Pipeline: dotnet test (1,346 PASS / 0 FAIL / 0 SKIP — 666 Pure + 680 Integration)
-  │                      dotnet build -warnaserror (0 Warning / 0 Error)
+  ├── Backend Pipeline: dotnet test (1,572 PASS / 0 FAIL / 0 SKIP — 823 Pure + 749 Integration)
+  │                      dotnet build (0 Warning / 0 Error)
   │                      EF Core Migration Drift Check (has-pending-model-changes: CLEAN)
-  └── Frontend Pipeline: vitest run (799 PASS / 0 FAIL across 129 test files)
+  └── Frontend Pipeline: vitest run (838 PASS / 0 FAIL across 132 test files)
                          oxlint (0 Warning / 0 Error)
                          tsc -b (TypeScript build exit code: 0)
 ```
 
-- **1.346 Backend Tests**: Bao gồm `666` Pure Unit Tests (thuật toán tính điểm sức khỏe, `DeadlineRiskRules`, `ConfidenceRouting`, `WebhookUrlValidator`, `WebhookSignatureVerifier`, `TaskKeyParser`, sanitization) và `680` Integration Tests trên PostgreSQL `pgvector` thật cùng các bộ Fake Providers tất định.
-- **799 Frontend Tests**: Kiểm thử toàn diện trên `129` tệp kiểm thử từ components, custom hooks, kéo thả thẻ, luồng SSE streaming, đồng bộ SignalR đến quản trị tích hợp Slack/Discord/GitHub.
-- **16 Migrations Tuyệt Đối Sạch**: Chuỗi migration tuyến tính duy nhất quản lý **35 bảng vật lý**, bảo đảm `0` trôi dạt mô hình (`has-pending-model-changes`).
+- **1.572 Backend Tests**: Bao gồm `823` Pure Unit Tests (thuật toán tính điểm sức khỏe, `DeadlineRiskRules`, `ConfidenceRouting`, ONNX v2 Smoke Tests, `WebhookUrlValidator`, `WebhookSignatureVerifier`, `TaskKeyParser`, `McpTokenFormat`, `McpScopes`, `McpPayloadSanitizer`, `McpBasisBuilder`, `McpToolRunner`) và `749` Integration Tests trên PostgreSQL `pgvector` thật cùng các bộ Fake Providers tất định (gồm `191` MCP tests).
+- **838 Frontend Tests**: Kiểm thử toàn diện trên `132` tệp kiểm thử từ components, custom hooks, kéo thả thẻ, luồng SSE streaming, đồng bộ SignalR, quản trị tích hợp Slack/Discord/GitHub đến Tab quản trị **MCP Server** (4-IDE JSON Config, Audit Logs, badge `[MCP]`).
+- **17 Migrations Tuyệt Đối Sạch**: Chuỗi migration tuyến tính duy nhất quản lý **37 bảng vật lý**, bảo đảm `0` trôi dạt mô hình (`has-pending-model-changes`).
 
 ---
 
@@ -283,7 +284,7 @@ cp .env.example .env
 File `.env` (đã bị `.gitignore` và `.dockerignore` bỏ qua) chỉ chứa các công tắc vận hành như `Jev__ProviderMode` (`Cloud` / `Cascade` / `LocalOnly`), `Jev__CascadeConfidenceThreshold`, `Jev__RagEnabled`, `Embeddings__Enabled`, `Observer__IntervalMinutes`, `Digest__Enabled`... — được Backend tự động nạp khi chạy `Development` và tự động tắt trong bộ kiểm thử tích hợp (`TeamNexusApiFactory`). Frontend giữ riêng [frontend/.env.example](frontend/.env.example) với 2 biến public `VITE_*`.
 
 ### 3. Cập nhật Cơ sở Dữ liệu (Migrations)
-Áp dụng toàn bộ 16 migrations lên database:
+Áp dụng toàn bộ 17 migrations lên database:
 ```bash
 dotnet ef database update --project src/TeamNexus.Persistence --startup-project src/TeamNexus.Api
 ```
@@ -316,10 +317,10 @@ Truy cập trình duyệt tại địa chỉ `http://localhost:5173` để bắt
 
 ### 5. Chạy Kiểm Thử Tự Động (Test Suite)
 ```bash
-# Chạy toàn bộ 1.346 backend tests:
+# Chạy toàn bộ 1.572 backend tests:
 dotnet test tests/TeamNexus.Api.Tests/TeamNexus.Api.Tests.csproj
 
-# Chạy toàn bộ 799 frontend tests:
+# Chạy toàn bộ 838 frontend tests:
 cd frontend
 npm test
 ```
@@ -330,10 +331,10 @@ npm test
 
 Hệ thống tài liệu thiết kế, kiến trúc và nghiệm thu được tổ chức chuẩn hóa trong thư mục [`project-docs/`](project-docs/):
 
-- 📋 [`01-system-specification.md`](project-docs/01-system-specification.md): Đặc tả yêu cầu hệ thống, ranh giới kiến trúc và 12 nhóm năng lực chức năng cốt lõi (Giai đoạn 1 → 15).
+- 📋 [`01-system-specification.md`](project-docs/01-system-specification.md): Đặc tả yêu cầu hệ thống, ranh giới kiến trúc và 13 nhóm năng lực chức năng cốt lõi (Giai đoạn 1 → 16).
 - 📐 [`02-tech-stack-decisions.md`](project-docs/02-tech-stack-decisions.md): Hồ sơ quyết định kiến trúc & công nghệ (ADR): Modular Monolith, Hybrid AI, `pgvector` RAG, Transactional Outbox và Bảo mật.
 - 🗺️ [`03-roadmap.md`](project-docs/03-roadmap.md): Lộ trình thực thi tổng thể 17 giai đoạn kèm bảng tổng hợp số đo kiểm thử và migration.
-- 🗄️ [`04-database-design.md`](project-docs/04-database-design.md): Thiết kế cơ sở dữ liệu PostgreSQL (Sơ đồ ERD, đặc tả 35 bảng vật lý, chỉ mục HNSW và lịch sử 16 EF Core migrations).
+- 🗄️ [`04-database-design.md`](project-docs/04-database-design.md): Thiết kế cơ sở dữ liệu PostgreSQL (Sơ đồ ERD, đặc tả 37 bảng vật lý, chỉ mục HNSW và lịch sử 17 EF Core migrations).
 - 🎓 [`05-academic-project-transition.md`](project-docs/05-academic-project-transition.md): Định hướng chuyển đổi từ Dự án Cá nhân sang Đồ án Học thuật, phân định khối lượng kế thừa và tổng hợp các đóng góp AI & Hệ sinh thái mở.
 - ⚡ [`06-adjust-and-upgrade-with-jev.md`](project-docs/06-adjust-and-upgrade-with-jev.md): Kiến trúc chuyên sâu về Hybrid AI (TypeSafe Jev 1.13 System 1 kết hợp DeepSeek System 2, Multi-Agent Personas và Semantic RAG).
 - 🔗 [`07-external-integrations-design.md`](project-docs/07-external-integrations-design.md): Thiết kế kỹ thuật Giai đoạn 15: Tích hợp Slack/Discord Transactional Outbox và GitHub Webhooks tự động hóa hai chiều.

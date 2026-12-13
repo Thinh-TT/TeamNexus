@@ -445,7 +445,7 @@ Module `TeamNexus.Modules.Reporting` hoạt động hoàn toàn theo cơ chế *
 | `token_id` | `uuid` | null | FK → `workspace_mcp_tokens` (SetNull) | Token đã dùng; `NULL` khi token bị xóa khỏi danh sách |
 | `token_name_snapshot` | `varchar(100)` | — | | Bản sao tên token — giữ nguyên kiểm toán kể cả sau khi token bị xóa |
 | `actor_user_id` | `uuid` | — | FK → `users` (Restrict) | Chủ sở hữu token (actor chịu trách nhiệm) |
-| `rpc_method` | `varchar(64)` | — | | `tools/call`, `resources/read`, `prompts/get` (ở 16.1 là `http` vì host MCP chưa kích hoạt) |
+| `rpc_method` | `varchar(64)` | — | | Phương thức JSON-RPC thực tế: `initialize`, `tools/list`, `tools/call`, `resources/read`, `prompts/get` (fallback `http` nếu bị chặn trước tầng JSON-RPC) |
 | `target_name` | `varchar(128)` | null | | Tên tool / URI resource / tên prompt |
 | `client_name` | `varchar(100)` | null | | `X-MCP-Client-Name` hoặc `User-Agent` đã cắt gọn |
 | `status` | `varchar(24)` | — | CHECK `IN ('Succeeded','Denied','InvalidRequest','RateLimited','Failed')` | Kết quả lượt gọi |
@@ -554,7 +554,7 @@ Toàn bộ lịch sử tiến hóa schema được quản lý qua **17 migration
    - Khi thực thể cha có Global Query Filter (như `BoardTask` hoặc `WorkspaceKnowledgeDocument`), các thực thể con phụ thuộc bắt buộc (`TaskExternalLink`, `WorkspaceKnowledgeChunk`) đều được khai báo Query Filter tương ứng để đảm bảo tính nhất quán truy vấn và không phát sinh cảnh báo `EF10622`.
    - Riêng bảng `task_attachments` sử dụng cơ chế **xóa vật lý (Hard Delete)** khi Hoàn tác (`Undo`) nhằm giải phóng ngay dung lượng lưu trữ nhị phân `bytea` trên CSDL.
 2. **Các bảng Nhật ký Chỉ ghi nối (`Append-Only Audit Logs`):**
-   - Các bảng `ai_action_logs`, `activity_logs`, `notifications`, `ai_observer_runs`, `agent_runs`, `agent_chat_messages`, `webhook_delivery_outbox` và `github_webhook_deliveries` tuyệt đối không sử dụng soft-delete hay query filter để bảo toàn lịch sử kiểm toán độc lập (ngay cả khi bảng hoặc thẻ liên quan đã bị xóa mềm).
+   - Các bảng `ai_action_logs`, `activity_logs`, `notifications`, `ai_observer_runs`, `agent_runs`, `agent_chat_messages`, `webhook_delivery_outbox`, `github_webhook_deliveries` và `mcp_audit_logs` tuyệt đối không sử dụng soft-delete hay query filter để bảo toàn lịch sử kiểm toán độc lập (ngay cả khi bảng, thẻ hoặc token liên quan đã bị xóa).
    - Dung lượng các bảng nhật ký được kiểm soát thông qua các tiến trình dọn dẹp theo lô định kỳ (`RetentionRunner` theo cửa sổ 30–90 ngày).
 3. **Thứ tự Đọc Lịch sử Hội thoại (`agent_chat_messages`):**
    - Do hai bản ghi câu hỏi (`User`) và câu trả lời (`Assistant`) có thể được lưu trong cùng một giao dịch `SaveChangesAsync` và nhận cùng dấu thời gian `created_at`, mọi truy vấn nạp lịch sử hội thoại bắt buộc sắp xếp theo bộ ba `(created_at, role, id)` để câu hỏi luôn hiển thị trước câu trả lời.

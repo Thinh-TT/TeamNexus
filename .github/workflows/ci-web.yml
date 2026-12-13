@@ -81,6 +81,9 @@ jobs:
       # Đợt khắc phục sau nghiệm thu 14/15 (2026-11-12) = 791 (128 file): GitHub Bot theo authorId, ColumnModal
       #   không unhandled rejection, TN-prefix search, strip one-time secret, lazy-load tab Tích hợp, line-through.
       # Tạo workspace chủ động (2026-11-12) = 799 (129 file): create API + modal + DashboardPage + nhãn activity.
+      # Giai đoạn 15.6 = 803 (129 file): badge nguồn suy luận Local AI / Jev Cloud trên JevTriagePanel.
+      # Giai đoạn 16.4 = 838 (132 file): Tab 3 MCP Server (McpServerSection, McpTokenCreateModal, 4-IDE JSON snippets,
+      #   Audit Logs + modal xem đề xuất inline), badge [MCP] + basis MCP + snapshot preview & Undo copy trên AiActionLogItem.
       - name: Assert test count did not regress
         shell: pwsh
         run: |
@@ -89,7 +92,7 @@ jobs:
           $failed = [int]$report.numFailedTests
           Write-Host "vitest: total=$total failed=$failed"
           if ($failed -ne 0) { throw "vitest reported $failed failing tests" }
-          if ($total -lt 799) { throw "Số test đã tụt: $total (baseline hiện tại là 799, sau khi thêm tạo workspace chủ động 2026-11-12)" }
+          if ($total -lt 838) { throw "Số test đã tụt: $total (baseline hiện tại là 838, sau khi hoàn tất Giai đoạn 16.4 MCP Server UI + badge [MCP])" }
 
       - name: Build (vite)
         run: npm run build

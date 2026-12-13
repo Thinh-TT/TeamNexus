@@ -48,7 +48,7 @@ public static class McpWorkspaceReadTools
 
     [McpServerTool(Name = "get_board_overview")]
     [Description(
-        "Tóm tắt cấu trúc một bảng theo từng cột, số thẻ quá hạn/ưu tiên cao/khẩn cấp và danh sách tẻ tóm gọn "
+        "Tóm tắt cấu trúc một bảng theo từng cột, số thẻ quá hạn/ưu tiên cao/khẩn cấp và danh sách thẻ tóm gọn "
         + "(TN-123, tiêu đề, cột, ưu tiên, hạn chót, người phụ trách). Tối đa 50 thẻ.")]
     public static Task<string> GetBoardOverview(
         McpInvocationContext context,

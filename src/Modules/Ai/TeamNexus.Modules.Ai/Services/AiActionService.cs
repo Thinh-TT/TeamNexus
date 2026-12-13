@@ -658,7 +658,10 @@ public sealed class AiActionService : IAiActionService
 
         var query = _db.AiActionLogs
             .AsNoTracking()
-            .Where(x => x.EntityType == AiEntityTypes.Board && x.EntityId == boardId);
+            .Where(x => (x.EntityType == AiEntityTypes.Board && x.EntityId == boardId)
+                        || (x.EntityType == AiEntityTypes.Task
+                            && x.EntityId != null
+                            && _db.Tasks.Any(t => t.Id == x.EntityId && t.BoardId == boardId)));
 
         if (status.HasValue)
         {
@@ -735,7 +738,10 @@ public sealed class AiActionService : IAiActionService
         var query = _db.AiActionLogs
             .AsNoTracking()
             .Where(x => (x.EntityType == AiEntityTypes.Board && x.EntityId != null && boardIds.Contains(x.EntityId.Value))
-                        || (x.EntityType == AiEntityTypes.Workspace && x.EntityId == workspaceId));
+                        || (x.EntityType == AiEntityTypes.Workspace && x.EntityId == workspaceId)
+                        || (x.EntityType == AiEntityTypes.Task
+                            && x.EntityId != null
+                            && _db.Tasks.Any(t => t.Id == x.EntityId && boardIds.Contains(t.BoardId))));
 
         if (status.HasValue)
         {
@@ -1422,13 +1428,18 @@ public sealed class AiActionService : IAiActionService
 
     public static AiActionLogDetailResponse BuildDetailResponse(
         AiActionLog log, string? requestedByName, string? decidedByName = null)
-        => new(log.Id, log.Action, log.EntityType, log.EntityId, log.Status.ToString(),
+    {
+        var (source, sourceLabel) = ReadMcpSource(log.Basis);
+
+        return new(log.Id, log.Action, log.EntityType, log.EntityId, log.Status.ToString(),
             log.RequestedByUserId, requestedByName,
             log.DecidedByUserId, decidedByName, log.DecidedAt, log.DecisionNote,
             ParseJson(log.Basis), ParseJson(log.BeforeSnapshot), ParseJson(log.AfterSnapshot),
             ParseJson(log.AppliedSnapshot),
             ReadGuidArray(log.AppliedSnapshot, "createdTaskIds"),
-            log.CreatedAt, log.UpdatedAt);
+            log.CreatedAt, log.UpdatedAt,
+            source, sourceLabel);
+    }
 
     private static bool TryGetProperty(string? json, string propertyName, out JsonElement value)
     {

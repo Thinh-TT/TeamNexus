@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TeamNexus.Modules.Ai.Services;
@@ -367,6 +368,15 @@ public sealed class TeamNexusApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Mcp:RateLimitPerMinute", McpRateLimitPerMinute.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("Mcp:MaxRequestBodyBytes", McpMaxRequestBodyBytes.ToString(CultureInfo.InvariantCulture));
         builder.UseSetting("Mcp:AuditRetentionStartupDelaySeconds", "3600");
+        // ConfigureAppConfiguration runs AFTER appsettings.Development.json, so integration suites always
+        // assert against the canonical production URL even though Development sets http://localhost:5000/mcp.
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Mcp:PublicEndpointUrl"] = "https://api.teamnexus.cloud/mcp",
+            });
+        });
 
         // Guardrails are exercised explicitly by the Agent suite; test runs must not depend on them.
         builder.UseSetting("Agent:MaxToolCalls", "15");        builder.UseSetting("Agent:RunTimeoutSeconds", AgentRunTimeoutSeconds.ToString(CultureInfo.InvariantCulture));

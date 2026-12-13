@@ -67,4 +67,6 @@ public sealed record AiActionLogDetailResponse(
     JsonElement? AppliedSnapshot,
     IReadOnlyList<Guid> CreatedTaskIds,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? Source = null,
+    string? SourceLabel = null);

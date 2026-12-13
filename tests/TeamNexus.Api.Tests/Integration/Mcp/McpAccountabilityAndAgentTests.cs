@@ -775,6 +775,70 @@ public sealed class McpAccountabilityAndAgentTests : IClassFixture<DatabaseFixtu
         Assert.Equal("AgentQuotaExceeded", audit.ErrorCode);
     }
 
+    // ---- review F1 + F2: task-scoped MCP proposals in history lists & detail source ----
+
+    [Fact]
+    public async Task TaskScopedMcpProposals_AppearInBoardAndWorkspaceActionQueues_WithMcpSourceOnDetail()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var seed = await SeedAsync(scenario);
+
+        using var manager = await scenario.AsUserAsync(seed.Admin);
+        using var client = await OpenAsync(scenario, seed, "Antigravity — Reviewer", McpTestHelpers.AllScopes);
+
+        var updatePayload = await ProposeAsync(client, "propose_update_task", new
+        {
+            taskRef = "TN-1",
+            priority = "High",
+            rationale = "Cập nhật ưu tiên qua MCP.",
+        });
+        var movePayload = await ProposeAsync(client, "propose_move_task", new
+        {
+            taskRef = "TN-2",
+            targetColumnRef = "Done",
+            rationale = "Chuyển cột qua MCP.",
+        });
+        var commentPayload = await ProposeAsync(client, "propose_task_comment", new
+        {
+            taskRef = "TN-1",
+            contentMarkdown = "Bình luận điều tra từ MCP.",
+            rationale = "Gửi nhận xét kỹ thuật qua MCP.",
+        });
+
+        var expectedIds = new[]
+        {
+            ActionLogId(updatePayload),
+            ActionLogId(movePayload),
+            ActionLogId(commentPayload),
+        };
+
+        // F1: cả 3 đề xuất EntityType=Task phải xuất hiện ở cả hàng chờ cấp Workspace lẫn cấp Board.
+        var workspaceQueue = await manager.GetJsonAsync<List<AiActionLogResponse>>(
+            $"/api/workspaces/{seed.Workspace.Id}/ai-actions?status=Pending");
+        Assert.NotNull(workspaceQueue);
+
+        var boardQueue = await manager.GetJsonAsync<List<AiActionLogResponse>>(
+            $"/api/boards/{seed.Board.Id}/ai-actions?status=Pending");
+        Assert.NotNull(boardQueue);
+
+        foreach (var id in expectedIds)
+        {
+            var wsItem = Assert.Single(workspaceQueue!, item => item.Id == id);
+            Assert.Equal("mcp", wsItem.Source);
+            Assert.Equal("Antigravity — Reviewer", wsItem.SourceLabel);
+
+            var boardItem = Assert.Single(boardQueue!, item => item.Id == id);
+            Assert.Equal("mcp", boardItem.Source);
+            Assert.Equal("Antigravity — Reviewer", boardItem.SourceLabel);
+
+            // F2: GET /api/ai-actions/{id} cũng phải trả Source & SourceLabel để modal trên tab MCP gắn badge [MCP].
+            var detail = await manager.GetJsonAsync<AiActionLogDetailResponse>($"/api/ai-actions/{id}");
+            Assert.NotNull(detail);
+            Assert.Equal("mcp", detail!.Source);
+            Assert.Equal("Antigravity — Reviewer", detail.SourceLabel);
+        }
+    }
+
     /// <summary>
     /// Poll <c>get_agent_run_status</c> tới khi run rời trạng thái <c>Running</c>. Agent chạy ở scope nền nên
     /// test phải chờ có giới hạn (không sleep vô hạn, không giả định thời điểm hoàn tất).

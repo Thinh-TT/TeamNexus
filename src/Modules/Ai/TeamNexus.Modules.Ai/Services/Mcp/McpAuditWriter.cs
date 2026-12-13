@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TeamNexus.Persistence.Data;
 using TeamNexus.Persistence.Data.Entities;
@@ -30,21 +30,27 @@ public sealed record McpAuditEntry(
 /// lỗi đối với AI client. Lỗi được ghi warning để vẫn có dấu vết vận hành.
 /// </para>
 /// <para>
+/// <b>Vì sao dùng scope riêng (<see cref="IServiceScopeFactory"/>):</b> bản ghi audit chạy ở nhánh unwind
+/// của middleware (kể cả khi request chính vừa ném ngoại lệ). Nếu dùng chung <c>TeamNexusDbContext</c> scoped
+/// của request chính, <c>ChangeTracker</c> có thể đang chứa entity dở dang hoặc bị lỗi — tạo scope riêng
+/// cô lập tuyệt đối thao tác ghi nhật ký khỏi trạng thái của request chính (review F3).
+/// </para>
+/// <para>
 /// <b>Không lưu</b> tham số thô, plaintext token hay PII — chỉ các trường metadata đã khai báo.
 /// </para>
 /// </summary>
 public sealed class McpAuditWriter
 {
-    private readonly TeamNexusDbContext _db;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _clock;
     private readonly ILogger<McpAuditWriter> _logger;
 
     public McpAuditWriter(
-        TeamNexusDbContext db,
+        IServiceScopeFactory scopeFactory,
         TimeProvider clock,
         ILogger<McpAuditWriter> logger)
     {
-        _db = db;
+        _scopeFactory = scopeFactory;
         _clock = clock;
         _logger = logger;
     }
@@ -53,7 +59,10 @@ public sealed class McpAuditWriter
     {
         try
         {
-            _db.McpAuditLogs.Add(new McpAuditLog
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<TeamNexusDbContext>();
+
+            db.McpAuditLogs.Add(new McpAuditLog
             {
                 WorkspaceId = entry.WorkspaceId,
                 TokenId = entry.TokenId,
@@ -69,7 +78,7 @@ public sealed class McpAuditWriter
                 CreatedAt = _clock.GetUtcNow(),
             });
 
-            await _db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync(ct);
         }
         catch (Exception ex)
         {
