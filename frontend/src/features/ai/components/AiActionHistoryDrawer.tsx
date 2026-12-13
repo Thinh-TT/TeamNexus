@@ -53,6 +53,7 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
     logs,
     pendingCount,
     status,
+    processingLogId,
     error,
     reload,
     fetchDetail,
@@ -81,8 +82,6 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
   }
 
   const isLoading = status === 'loading'
-  const isProcessing =
-    status === 'approving' || status === 'rejecting' || status === 'undoing'
 
   return (
     <Drawer
@@ -104,7 +103,7 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
         </Flex>
       }
       placement="right"
-      size={520}
+      size={580}
       open={open}
       onClose={onClose}
       destroyOnHidden={false}
@@ -114,33 +113,47 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
     >
       <Flex vertical gap={12}>
         {/* Filter Bar */}
-        <Segmented<FilterType>
-          block
-          value={filter}
-          onChange={handleFilterChange}
-          options={[
-            { label: 'Tất cả', value: 'ALL' },
-            {
-              label: (
-                <span>
-                  Chờ duyệt{' '}
-                  {pendingCount > 0 && (
-                    <Badge
-                      count={pendingCount}
-                      size="small"
-                      style={{ backgroundColor: '#f59e0b', marginLeft: 4 }}
-                    />
-                  )}
-                </span>
-              ),
-              value: 'Pending',
-            },
-            { label: 'Đã duyệt', value: 'Approved' },
-            { label: 'Từ chối', value: 'Rejected' },
-            { label: 'Đã hoàn tác', value: 'Undone' },
-          ]}
-          style={{ marginBottom: 4 }}
-        />
+        <div style={{ overflowX: 'auto', paddingBottom: 2 }}>
+          <Segmented<FilterType>
+            value={filter}
+            onChange={handleFilterChange}
+            options={[
+              { label: 'Tất cả', value: 'ALL' },
+              {
+                label: (
+                  <Flex align="center" justify="center" gap={6} style={{ whiteSpace: 'nowrap' }}>
+                    <span>Chờ duyệt</span>
+                    {pendingCount > 0 && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minWidth: 18,
+                          height: 18,
+                          padding: '0 5px',
+                          borderRadius: 999,
+                          backgroundColor: '#f59e0b',
+                          color: '#ffffff',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          lineHeight: 1,
+                        }}
+                      >
+                        {pendingCount}
+                      </span>
+                    )}
+                  </Flex>
+                ),
+                value: 'Pending',
+              },
+              { label: 'Đã duyệt', value: 'Approved' },
+              { label: 'Từ chối', value: 'Rejected' },
+              { label: 'Đã hoàn tác', value: 'Undone' },
+            ]}
+            style={{ minWidth: 'max-content', width: '100%', marginBottom: 4 }}
+          />
+        </div>
 
         {/* Error Alert if any */}
         {error && (
@@ -183,7 +196,7 @@ export const AiActionHistoryDrawer: React.FC<AiActionHistoryDrawerProps> = ({
                 onReject={reject}
                 onUndo={undo}
                 onFetchDetail={fetchDetail}
-                isProcessing={isProcessing}
+                isProcessing={processingLogId === log.id}
               />
             ))}
           </div>

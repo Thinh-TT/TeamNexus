@@ -31,6 +31,7 @@ export interface UseAiActionsResult {
   logs: AiActionLog[]
   pendingCount: number
   status: AiActionHookStatus
+  processingLogId: string | null
   error: string | null
   httpStatus: number | null
   selectedLogDetail: AiActionLogDetail | null
@@ -106,6 +107,7 @@ export const useAiActions = ({
   const [logs, setLogs] = useState<AiActionLog[]>([])
   const [pendingCount, setPendingCount] = useState<number>(0)
   const [status, setStatus] = useState<AiActionHookStatus>('idle')
+  const [processingLogId, setProcessingLogId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [httpStatus, setHttpStatus] = useState<number | null>(null)
   const [selectedLogDetail, setSelectedLogDetail] =
@@ -192,6 +194,7 @@ export const useAiActions = ({
   const approve = useCallback(
     async (logId: string): Promise<AiActionLogDetail | null> => {
       setStatus('approving')
+      setProcessingLogId(logId)
       setError(null)
       setHttpStatus(null)
 
@@ -229,6 +232,8 @@ export const useAiActions = ({
           setPendingCount(freshLogs.filter((l) => l.status === 'Pending').length)
         }
         return null
+      } finally {
+        setProcessingLogId(null)
       }
     },
     [fetchLogs, onBoardChanged, scopeKey, selectedLogDetail]
@@ -240,6 +245,7 @@ export const useAiActions = ({
       note?: string | null
     ): Promise<AiActionLogDetail | null> => {
       setStatus('rejecting')
+      setProcessingLogId(logId)
       setError(null)
       setHttpStatus(null)
 
@@ -276,6 +282,8 @@ export const useAiActions = ({
           setPendingCount(freshLogs.filter((l) => l.status === 'Pending').length)
         }
         return null
+      } finally {
+        setProcessingLogId(null)
       }
     },
     [fetchLogs, scopeKey, selectedLogDetail]
@@ -284,6 +292,7 @@ export const useAiActions = ({
   const undo = useCallback(
     async (logId: string): Promise<AiActionLogDetail | null> => {
       setStatus('undoing')
+      setProcessingLogId(logId)
       setError(null)
       setHttpStatus(null)
 
@@ -319,6 +328,8 @@ export const useAiActions = ({
           setPendingCount(freshLogs.filter((l) => l.status === 'Pending').length)
         }
         return null
+      } finally {
+        setProcessingLogId(null)
       }
     },
     [fetchLogs, onBoardChanged, scopeKey, selectedLogDetail]
@@ -333,6 +344,7 @@ export const useAiActions = ({
     logs,
     pendingCount,
     status,
+    processingLogId,
     error,
     httpStatus,
     selectedLogDetail,

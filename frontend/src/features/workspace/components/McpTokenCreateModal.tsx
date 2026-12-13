@@ -13,8 +13,9 @@ import {
   Tabs,
   Tag,
   Typography,
-  message,
 } from 'antd'
+import type { MessageInstance } from 'antd/es/message/interface'
+import { useAntdMessage } from '../../../shared/hooks/useAntdMessage'
 import {
   MCP_SCOPE_CATALOG,
   type CreateMcpTokenRequest,
@@ -47,16 +48,20 @@ interface TokenFormValues {
   expiresInDays: ExpiryChoice
 }
 
-async function copyTextSafe(value: string, successText: string): Promise<void> {
+async function copyTextSafe(
+  msg: MessageInstance,
+  value: string,
+  successText: string
+): Promise<void> {
   if (!navigator.clipboard?.writeText) {
-    message.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
+    msg.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
     return
   }
   try {
     await navigator.clipboard.writeText(value)
-    message.success(successText)
+    msg.success(successText)
   } catch {
-    message.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
+    msg.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
   }
 }
 
@@ -69,6 +74,7 @@ export const McpTokenCreateModal: React.FC<McpTokenCreateModalProps> = ({
   endpointUrl,
   submitLoading = false,
 }) => {
+  const msg = useAntdMessage()
   const [form] = Form.useForm<TokenFormValues>()
   const [submitting, setSubmitting] = useState(false)
   const [activeClient, setActiveClient] = useState<McpClientKey>('cursor')
@@ -122,7 +128,7 @@ export const McpTokenCreateModal: React.FC<McpTokenCreateModalProps> = ({
       open={open}
       onCancel={handleClose}
       footer={null}
-      width={720}
+      width={760}
       destroyOnHidden
       title={
         <Space size={8}>
@@ -308,7 +314,7 @@ export const McpTokenCreateModal: React.FC<McpTokenCreateModalProps> = ({
               <Button
                 icon={<CopyOutlined />}
                 onClick={() =>
-                  void copyTextSafe(oneTimeCreatedToken.plainToken, 'Đã sao chép MCP Token.')
+                  void copyTextSafe(msg, oneTimeCreatedToken.plainToken, 'Đã sao chép MCP Token.')
                 }
                 data-testid="copy-mcp-plain-token-btn"
                 style={{ flexShrink: 0 }}
@@ -343,6 +349,7 @@ export const McpTokenCreateModal: React.FC<McpTokenCreateModalProps> = ({
                 icon={<CopyOutlined />}
                 onClick={() =>
                   void copyTextSafe(
+                    msg,
                     activeSnippet,
                     `Đã sao chép cấu hình ${activeOption.label}.`
                   )

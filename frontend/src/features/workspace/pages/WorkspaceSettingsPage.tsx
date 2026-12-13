@@ -257,7 +257,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
               label: (
                 <Space size={6} data-testid="workspace-integrations-tab">
                   <ApiOutlined />
-                  <span>Tích hợp (Slack / Discord / GitHub)</span>
+                  <span>Tích hợp </span>
                 </Space>
               ),
               children: (

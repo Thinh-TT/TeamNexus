@@ -84,6 +84,8 @@ jobs:
       # Giai đoạn 15.6 = 803 (129 file): badge nguồn suy luận Local AI / Jev Cloud trên JevTriagePanel.
       # Giai đoạn 16.4 = 838 (132 file): Tab 3 MCP Server (McpServerSection, McpTokenCreateModal, 4-IDE JSON snippets,
       #   Audit Logs + modal xem đề xuất inline), badge [MCP] + basis MCP + snapshot preview & Undo copy trên AiActionLogItem.
+      # Đợt khắc phục UI/UX sau live test GĐ16 = 840 (132 file): xử lý overflow bảng MCP Tokens, responsive card headers,
+      #   Segmented filter & per-card loading trên AiActionHistoryDrawer, AntD App context message, và cố định độ rộng cột Kho tri thức.
       - name: Assert test count did not regress
         shell: pwsh
         run: |
@@ -92,7 +94,7 @@ jobs:
           $failed = [int]$report.numFailedTests
           Write-Host "vitest: total=$total failed=$failed"
           if ($failed -ne 0) { throw "vitest reported $failed failing tests" }
-          if ($total -lt 838) { throw "Số test đã tụt: $total (baseline hiện tại là 838, sau khi hoàn tất Giai đoạn 16.4 MCP Server UI + badge [MCP])" }
+          if ($total -lt 840) { throw "Số test đã tụt: $total (baseline hiện tại là 840, sau khi hoàn tất GĐ16.4 + UI/UX fixes)" }
 
       - name: Build (vite)
         run: npm run build

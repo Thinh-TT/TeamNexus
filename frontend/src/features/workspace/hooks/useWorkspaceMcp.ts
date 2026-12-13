@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { message } from 'antd'
+import { useAntdMessage } from '../../../shared/hooks/useAntdMessage'
 import { mcpApi } from '../services/mcpApi'
 import type {
   CreateMcpTokenRequest,
@@ -36,6 +36,7 @@ export interface UseWorkspaceMcpResult {
 }
 
 export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorkspaceMcpResult {
+  const msg = useAntdMessage()
   const [tokens, setTokens] = useState<McpTokenResponse[]>([])
   const [endpointUrl, setEndpointUrl] = useState<string | null>(null)
   const [mcpEnabled, setMcpEnabled] = useState<boolean>(true)
@@ -104,10 +105,10 @@ export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorksp
       if (created.endpointUrl) {
         setEndpointUrl(created.endpointUrl)
       }
-      message.success('Đã tạo MCP Token.')
+      msg.success('Đã tạo MCP Token.')
       return created
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể tạo MCP Token.'))
+      msg.error(extractApiError(err, 'Không thể tạo MCP Token.'))
       return null
     }
   }
@@ -117,10 +118,10 @@ export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorksp
     try {
       const updated = await mcpApi.revokeToken(workspaceId, tokenId)
       setTokens((prev) => prev.map((row) => (row.id === tokenId ? updated : row)))
-      message.success('Đã thu hồi MCP Token.')
+      msg.success('Đã thu hồi MCP Token.')
       return true
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể thu hồi MCP Token.'))
+      msg.error(extractApiError(err, 'Không thể thu hồi MCP Token.'))
       return false
     }
   }
@@ -130,10 +131,10 @@ export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorksp
     try {
       await mcpApi.deleteToken(workspaceId, tokenId)
       setTokens((prev) => prev.filter((row) => row.id !== tokenId))
-      message.success('Đã xoá MCP Token.')
+      msg.success('Đã xoá MCP Token.')
       return true
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể xoá MCP Token.'))
+      msg.error(extractApiError(err, 'Không thể xoá MCP Token.'))
       return false
     }
   }
@@ -156,12 +157,12 @@ export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorksp
         setNextCursor(page.nextCursor)
         setAuditHasMore(page.hasMore)
       } catch (err: unknown) {
-        message.error(extractApiError(err, 'Không thể tải nhật ký kiểm toán MCP.'))
+        msg.error(extractApiError(err, 'Không thể tải nhật ký kiểm toán MCP.'))
       } finally {
         setAuditLoading(false)
       }
     },
-    [workspaceId]
+    [workspaceId, msg]
   )
 
   const loadMoreAuditLogs = useCallback(async (): Promise<void> => {
@@ -181,11 +182,11 @@ export function useWorkspaceMcp(workspaceId?: string, enabled = true): UseWorksp
       setNextCursor(page.nextCursor)
       setAuditHasMore(page.hasMore)
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể tải thêm nhật ký kiểm toán MCP.'))
+      msg.error(extractApiError(err, 'Không thể tải thêm nhật ký kiểm toán MCP.'))
     } finally {
       setAuditLoading(false)
     }
-  }, [workspaceId, auditHasMore, nextCursor, auditLoading])
+  }, [workspaceId, auditHasMore, nextCursor, auditLoading, msg])
 
   const dismissOneTimeToken = useCallback(() => {
     setOneTimeCreatedToken(null)

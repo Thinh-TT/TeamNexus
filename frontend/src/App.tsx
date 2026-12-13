@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ConfigProvider } from 'antd'
+import { App as AntdApp, ConfigProvider } from 'antd'
 import viVN from 'antd/locale/vi_VN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
@@ -72,7 +72,9 @@ function App() {
 
   return (
     <ConfigProvider theme={notionCalmTheme} locale={viVN}>
-      <AppRouter />
+      <AntdApp>
+        <AppRouter />
+      </AntdApp>
     </ConfigProvider>
   )
 }

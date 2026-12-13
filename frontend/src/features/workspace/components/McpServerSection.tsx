@@ -24,10 +24,10 @@ import {
   Tag,
   Tooltip,
   Typography,
-  message,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { useAntdMessage } from '../../../shared/hooks/useAntdMessage'
 import { AiActionLogItem } from '../../ai/components/AiActionLogItem'
 import { aiActionApi } from '../../ai/services/aiActionApi'
 import type { AiActionLog, AiActionLogDetail } from '../../ai/types/aiAction.types'
@@ -126,6 +126,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
   reload,
   dismissOneTimeToken,
 }) => {
+  const msg = useAntdMessage()
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [busyTokenId, setBusyTokenId] = useState<string | null>(null)
 
@@ -138,14 +139,14 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
   const handleCopyEndpoint = async () => {
     if (!endpointUrl) return
     if (!navigator.clipboard?.writeText) {
-      message.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
+      msg.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
       return
     }
     try {
       await navigator.clipboard.writeText(endpointUrl)
-      message.success('Đã sao chép địa chỉ MCP Endpoint.')
+      msg.success('Đã sao chép địa chỉ MCP Endpoint.')
     } catch {
-      message.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
+      msg.error('Trình duyệt không cho phép sao chép — hãy bôi đen và sao chép thủ công.')
     }
   }
 
@@ -175,7 +176,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       const detail = await aiActionApi.getAiAction(actionLogId)
       setSelectedAction(detail)
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không tìm thấy chi tiết đề xuất AI này.'))
+      msg.error(extractApiError(err, 'Không tìm thấy chi tiết đề xuất AI này.'))
       setSelectedActionId(null)
     } finally {
       setActionLoading(false)
@@ -192,11 +193,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
     try {
       const updated = await aiActionApi.approveAiAction(logId)
       setSelectedAction(updated)
-      message.success('Đã phê duyệt đề xuất.')
+      msg.success('Đã phê duyệt đề xuất.')
       await refreshAuditLogs()
       return updated
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể phê duyệt đề xuất.'))
+      msg.error(extractApiError(err, 'Không thể phê duyệt đề xuất.'))
       return null
     } finally {
       setActionProcessing(false)
@@ -208,11 +209,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
     try {
       const updated = await aiActionApi.rejectAiAction(logId, note)
       setSelectedAction(updated)
-      message.success('Đã từ chối đề xuất.')
+      msg.success('Đã từ chối đề xuất.')
       await refreshAuditLogs()
       return updated
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể từ chối đề xuất.'))
+      msg.error(extractApiError(err, 'Không thể từ chối đề xuất.'))
       return null
     } finally {
       setActionProcessing(false)
@@ -224,11 +225,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
     try {
       const updated = await aiActionApi.undoAiAction(logId)
       setSelectedAction(updated)
-      message.success('Đã hoàn tác hành động AI.')
+      msg.success('Đã hoàn tác hành động AI.')
       await refreshAuditLogs()
       return updated
     } catch (err: unknown) {
-      message.error(extractApiError(err, 'Không thể hoàn tác hành động AI.'))
+      msg.error(extractApiError(err, 'Không thể hoàn tác hành động AI.'))
       return null
     } finally {
       setActionProcessing(false)
@@ -240,21 +241,27 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       title: 'Tên Token',
       dataIndex: 'name',
       key: 'name',
+      width: 210,
       render: (name: string, record) => {
         const statusMeta = TOKEN_STATUS_META[record.status] ?? {
           label: record.status,
           color: 'default',
         }
         return (
-          <Space size={8} wrap>
-            <Text strong>{name}</Text>
-            <Tag
-              color={statusMeta.color}
-              style={{ margin: 0, whiteSpace: 'nowrap', flexShrink: 0 }}
-            >
-              {statusMeta.label}
-            </Tag>
-          </Space>
+          <Flex vertical gap={2}>
+            <Space size={6} wrap>
+              <Text strong>{name}</Text>
+              <Tag
+                color={statusMeta.color}
+                style={{ margin: 0, whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                {statusMeta.label}
+              </Tag>
+            </Space>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              Tạo bởi {record.createdByName}
+            </Text>
+          </Flex>
         )
       },
     },
@@ -262,8 +269,12 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       title: 'Tiền tố',
       dataIndex: 'tokenPrefix',
       key: 'tokenPrefix',
+      width: 165,
       render: (prefix: string) => (
-        <Text code style={{ fontFamily: 'var(--tn-font-mono)', whiteSpace: 'nowrap' }}>
+        <Text
+          code
+          style={{ fontFamily: 'var(--tn-font-mono)', whiteSpace: 'nowrap', fontSize: 12 }}
+        >
           {prefix}••••
         </Text>
       ),
@@ -272,6 +283,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       title: 'Scopes',
       dataIndex: 'allowedScopes',
       key: 'allowedScopes',
+      width: 145,
       render: (scopes: McpScope[]) => (
         <Space size={4} wrap>
           {scopes.map((scope) => {
@@ -295,37 +307,28 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       ),
     },
     {
-      title: 'Người tạo',
-      dataIndex: 'createdByName',
-      key: 'createdByName',
-      render: (name: string) => <Text>{name}</Text>,
-    },
-    {
-      title: 'Lần dùng cuối',
-      dataIndex: 'lastUsedAt',
-      key: 'lastUsedAt',
-      render: (value: string | null) =>
-        value ? (
-          <Text style={{ whiteSpace: 'nowrap' }}>{dayjs(value).format('DD/MM/YYYY HH:mm')}</Text>
-        ) : (
-          <Text type="secondary">Chưa dùng</Text>
-        ),
-    },
-    {
-      title: 'Hết hạn',
-      dataIndex: 'expiresAt',
-      key: 'expiresAt',
-      render: (value: string | null) =>
-        value ? (
-          <Text style={{ whiteSpace: 'nowrap' }}>{dayjs(value).format('DD/MM/YYYY HH:mm')}</Text>
-        ) : (
-          <Text type="secondary">Không hết hạn</Text>
-        ),
+      title: 'Sử dụng / Hết hạn',
+      key: 'usageAndExpiry',
+      width: 180,
+      render: (_, record) => (
+        <Flex vertical gap={2}>
+          <Text style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+            <Text type="secondary">Dùng cuối: </Text>
+            {record.lastUsedAt ? dayjs(record.lastUsedAt).format('DD/MM/YY HH:mm') : 'Chưa dùng'}
+          </Text>
+          <Text style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+            <Text type="secondary">Hết hạn: </Text>
+            {record.expiresAt ? dayjs(record.expiresAt).format('DD/MM/YY HH:mm') : 'Không hết hạn'}
+          </Text>
+        </Flex>
+      ),
     },
     {
       title: 'Thao tác',
       key: 'actions',
+      width: 150,
       align: 'right',
+      fixed: 'right',
       render: (_, record) => {
         const isActive = record.status === 'Active'
         const isBusy = busyTokenId === record.id
@@ -528,29 +531,33 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       {/* Card 1: Endpoint MCP Server */}
       <Card
         title={
-          <Space size={8}>
-            <RobotOutlined style={{ color: '#7c3aed' }} />
-            <span>Endpoint MCP Server</span>
-            <Tag
-              color="blue"
-              style={{ margin: 0, whiteSpace: 'nowrap', flexShrink: 0 }}
+          <Flex justify="space-between" align="center" wrap="wrap" gap={10} style={{ width: '100%' }}>
+            <Space size={8} wrap>
+              <RobotOutlined style={{ color: '#7c3aed' }} />
+              <span>Endpoint MCP Server</span>
+              <Tag
+                color="blue"
+                style={{ margin: 0, whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                Stateless Streamable HTTP
+              </Tag>
+            </Space>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              disabled={!mcpEnabled}
+              onClick={() => setCreateModalOpen(true)}
+              data-testid="create-mcp-token-btn"
+              style={{ backgroundColor: '#0075de', borderColor: '#0075de', fontWeight: 600 }}
             >
-              Stateless Streamable HTTP
-            </Tag>
-          </Space>
+              Tạo MCP Token
+            </Button>
+          </Flex>
         }
-        extra={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            disabled={!mcpEnabled}
-            onClick={() => setCreateModalOpen(true)}
-            data-testid="create-mcp-token-btn"
-            style={{ backgroundColor: '#0075de', borderColor: '#0075de', fontWeight: 600 }}
-          >
-            Tạo MCP Token
-          </Button>
-        }
+        styles={{
+          header: { paddingBlock: 12, minHeight: 'auto' },
+          title: { whiteSpace: 'normal', overflow: 'visible', paddingBlock: 0 },
+        }}
         style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
       >
         <Flex vertical gap={12}>
@@ -624,7 +631,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
           dataSource={tokens}
           loading={loading}
           pagination={false}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 850 }}
           locale={{
             emptyText: (
               <Empty description="Chưa có MCP Token nào. Hãy tạo token để kết nối AI IDE vào workspace này." />
@@ -635,26 +642,32 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
 
       {/* Card 3: Audit Logs */}
       <Card
-        title="Nhật ký Kiểm toán (Audit Logs)"
-        extra={
-          <Space size={8} wrap>
-            <Select<'ALL' | McpAuditStatus>
-              value={auditStatusFilter ?? 'ALL'}
-              onChange={(val) => void refreshAuditLogs(val === 'ALL' ? null : val)}
-              options={AUDIT_FILTER_OPTIONS}
-              style={{ width: 200 }}
-              data-testid="mcp-audit-filter"
-            />
-            <Button
-              icon={<ReloadOutlined />}
-              loading={auditLoading}
-              onClick={() => void refreshAuditLogs()}
-              data-testid="refresh-mcp-audit-btn"
-            >
-              Làm mới
-            </Button>
-          </Space>
+        title={
+          <Flex justify="space-between" align="center" wrap="wrap" gap={10} style={{ width: '100%' }}>
+            <span>Nhật ký Kiểm toán (Audit Logs)</span>
+            <Space size={8} wrap>
+              <Select<'ALL' | McpAuditStatus>
+                value={auditStatusFilter ?? 'ALL'}
+                onChange={(val) => void refreshAuditLogs(val === 'ALL' ? null : val)}
+                options={AUDIT_FILTER_OPTIONS}
+                style={{ width: 185 }}
+                data-testid="mcp-audit-filter"
+              />
+              <Button
+                icon={<ReloadOutlined />}
+                loading={auditLoading}
+                onClick={() => void refreshAuditLogs()}
+                data-testid="refresh-mcp-audit-btn"
+              >
+                Làm mới
+              </Button>
+            </Space>
+          </Flex>
         }
+        styles={{
+          header: { paddingBlock: 12, minHeight: 'auto' },
+          title: { whiteSpace: 'normal', overflow: 'visible', paddingBlock: 0 },
+        }}
         style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
       >
         <Flex vertical gap={12}>
