@@ -333,7 +333,7 @@ Hệ thống tài liệu thiết kế, kiến trúc và nghiệm thu được t�
 
 - 📋 [`01-system-specification.md`](project-docs/01-system-specification.md): Đặc tả yêu cầu hệ thống, ranh giới kiến trúc và 13 nhóm năng lực chức năng cốt lõi (Giai đoạn 1 → 16).
 - 📐 [`02-tech-stack-decisions.md`](project-docs/02-tech-stack-decisions.md): Hồ sơ quyết định kiến trúc & công nghệ (ADR): Modular Monolith, Hybrid AI, `pgvector` RAG, Transactional Outbox và Bảo mật.
-- 🗺️ [`03-roadmap.md`](project-docs/03-roadmap.md): Lộ trình thực thi tổng thể 17 giai đoạn kèm bảng tổng hợp số đo kiểm thử và migration.
+- 🗺️ [`03-roadmap.md`](project-docs/03-roadmap.md): Lộ trình thực thi tổng thể 18 giai đoạn kèm bảng tổng hợp số đo kiểm thử và migration.
 - 🗄️ [`04-database-design.md`](project-docs/04-database-design.md): Thiết kế cơ sở dữ liệu PostgreSQL (Sơ đồ ERD, đặc tả 37 bảng vật lý, chỉ mục HNSW và lịch sử 17 EF Core migrations).
 - 🎓 [`05-academic-project-transition.md`](project-docs/05-academic-project-transition.md): Định hướng chuyển đổi từ Dự án Cá nhân sang Đồ án Học thuật, phân định khối lượng kế thừa và tổng hợp các đóng góp AI & Hệ sinh thái mở.
 - ⚡ [`06-adjust-and-upgrade-with-jev.md`](project-docs/06-adjust-and-upgrade-with-jev.md): Kiến trúc chuyên sâu về Hybrid AI (TypeSafe Jev 1.13 System 1 kết hợp DeepSeek System 2, Multi-Agent Personas và Semantic RAG).

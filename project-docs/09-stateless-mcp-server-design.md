@@ -1,6 +1,6 @@
 # TeamNexus — Thiết kế Kỹ thuật Giai đoạn 16: Stateless MCP Server có Giải trình
 
-> **Tài liệu thứ 09 của `project-docs/`.** Đặc tả kiến trúc kỹ thuật, giao thức **Model Context Protocol (MCP) Streamable HTTP không trạng thái**, mô hình xác thực & phân quyền, danh mục Tools/Resources/Prompts, lược đồ CSDL, giao diện quản trị và kế hoạch kiểm thử cho **Giai đoạn 16** (điều chỉnh lộ trình: đẩy *Ứng dụng Di động Flutter* sang **Giai đoạn 17**).
+> **Tài liệu thứ 09 của `project-docs/`.** Đặc tả kiến trúc kỹ thuật, giao thức **Model Context Protocol (MCP) Streamable HTTP không trạng thái**, mô hình xác thực & phân quyền, danh mục Tools/Resources/Prompts, lược đồ CSDL, giao diện quản trị và kế hoạch kiểm thử cho **Giai đoạn 16** (điều chỉnh lộ trình hiện hành: *Ứng dụng Di động Flutter* ở **Giai đoạn 18**, sau Giai đoạn 17 QA/Vòng Sơ loại).
 >
 > **Trạng thái:** 📐 **ĐÃ CHỐT QUYẾT ĐỊNH KIẾN TRÚC (ADR LOCKED — Sẵn sàng triển khai)**
 >
@@ -43,7 +43,7 @@ Tuy nhiên, lập trình viên và nhóm phát triển phần mềm hiện đạ
 | **ADR-MCP-05** | Bề mặt MCP | Triển khai **Full MCP Suite**: **Tools** (Read + `pgvector` RAG + ONNX/Jev Cascade + Propose + Async ReAct Trigger) + **Resources** (Read-only URI) + **Prompts** mẫu. | Thể hiện làm chủ toàn diện chuẩn MCP (không chỉ viết wrapper CRUD), đồng thời phô diễn trọn bộ tài sản công nghệ AI lõi của TeamNexus. |
 | **ADR-MCP-06** | Định danh & Chống rò rỉ | Ưu tiên định danh thân thiện **`TN-123`** (và tên Bảng) cho cả tham số vào lẫn kết quả trả về (vẫn hỗ trợ fallback GUID); lọc bỏ triệt để email thành viên, bí mật tích hợp và UUID dư thừa. | Giảm mạnh lỗi ảo giác UUID của LLM bên ngoài, tận dụng hạ tầng `task_numbers` từ Giai đoạn 15 và nguyên tắc chống rò rỉ định danh từ Giai đoạn 14.6. |
 | **ADR-MCP-07** | Thực thi ReAct từ xa | Tool `trigger_agent_run` chạy **bất đồng bộ (Async Start + Poll)**, đòi hỏi Scope riêng **`execute_agent`** + quyền `Manager+`, chỉ chạy trên thẻ đã gán AI Agent (không tự đổi Assignee), trả ngay `runId` kèm tool `get_agent_run_status`. | Không bao giờ treo HTTP request 3–5 phút qua Render/Cloudflare proxy; tái sử dụng toàn bộ PostgreSQL advisory lock và guardrail `15 tool-calls / 5 phút / 50k tokens` của `AgentRunOrchestrator`. |
-| **ADR-MCP-08** | CSDL, Audit & Lộ trình | **1 Migration mới (#17 `Phase16StatelessMcpServer`)** gồm **2 bảng** (`workspace_mcp_tokens`, `mcp_audit_logs`) + ASP.NET Core `RateLimiter` per-token + giới hạn body `128 KB`. Định vị là **Giai đoạn 16** (đẩy Flutter sang **Giai đoạn 17**) kèm đầy đủ UI quản trị Web. | Đủ nhẹ về schema (`35 → 37` bảng) nhưng có đủ bằng chứng kiểm toán trực quan trên Web UI phục vụ trình diễn và kiểm định an toàn. |
+| **ADR-MCP-08** | CSDL, Audit & Lộ trình | **1 Migration mới (#17 `Phase16StatelessMcpServer`)** gồm **2 bảng** (`workspace_mcp_tokens`, `mcp_audit_logs`) + ASP.NET Core `RateLimiter` per-token + giới hạn body `128 KB`. Định vị là **Giai đoạn 16** (đẩy Flutter sang **Giai đoạn 18** sau Giai đoạn 17 QA/Vòng Sơ loại) kèm đầy đủ UI quản trị Web. | Đủ nhẹ về schema (`35 → 37` bảng) nhưng có đủ bằng chứng kiểm toán trực quan trên Web UI phục vụ trình diễn và kiểm định an toàn. |
 
 ---
 
@@ -389,7 +389,7 @@ Bảng ghi vết append-only lưu lịch sử mọi lượt gọi MCP (dọn d�
 > **Lưu ý EF Core Global Query Filter (Pitfall T6):** `Workspace` có bộ lọc xóa mềm (`deleted_at == null`). Do `WorkspaceMcpToken` và `McpAuditLog` trỏ bắt buộc tới `Workspace`, cần cấu hình matching query filter hoặc kiểm tra cấu hình navigation tương ứng giống `WorkspaceWebhookEndpoint` để bảo đảm build `0 Warning(s)` (không phát sinh cảnh báo `EF10622`).
 
 ### 5.3. Mở rộng DTO theo Quy tắc Append-Only (`AiActionLogResponse`)
-Để giao diện Web hiển thị huy hiệu nguồn **`[MCP]`** trên danh sách Lịch sử AI mà không phá vỡ hợp đồng DTO với các bài test cũ hoặc ứng dụng Flutter (Giai đoạn 17), chỉ **bổ sung 2 trường tùy chọn ở cuối record**:
+Để giao diện Web hiển thị huy hiệu nguồn **`[MCP]`** trên danh sách Lịch sử AI mà không phá vỡ hợp đồng DTO với các bài test cũ hoặc ứng dụng Flutter (Giai đoạn 18), chỉ **bổ sung 2 trường tùy chọn ở cuối record**:
 
 ```csharp
 public sealed record AiActionLogResponse(
