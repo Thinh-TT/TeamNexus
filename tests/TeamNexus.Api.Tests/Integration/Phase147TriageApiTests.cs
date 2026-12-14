@@ -406,23 +406,31 @@ public sealed class Phase147TriageApiTests : IClassFixture<DatabaseFixture>
         var outsider = await scenario.CreateUserAsync("Người ngoài");
         var task = await scenario.CreateTaskAsync(board, todo, admin, "Test guards");
 
-        using var adminClient = await scenario.AsUserAsync(admin);
+        // Note: TestScenario holds a single shared browser CookieContainer, so each identity must
+        // finish its requests before AsUserAsync switches the active session.
+        using (var adminClient = await scenario.AsUserAsync(admin))
+        {
+            var emptyRes = await adminClient.PostJsonAsync(
+                $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+                new ApplyTaskTriageRequest());
+            Assert.Equal(HttpStatusCode.BadRequest, emptyRes.StatusCode);
+
+            var invalidDomainRes = await adminClient.PostJsonAsync(
+                $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+                new ApplyTaskTriageRequest(Domain: "ArbitraryCustomTag"));
+            Assert.Equal(HttpStatusCode.BadRequest, invalidDomainRes.StatusCode);
+        }
+
         using var outsiderClient = await scenario.AsUserAsync(outsider);
-
-        var emptyRes = await adminClient.PostJsonAsync(
-            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
-            new ApplyTaskTriageRequest());
-        Assert.Equal(HttpStatusCode.BadRequest, emptyRes.StatusCode);
-
-        var invalidDomainRes = await adminClient.PostJsonAsync(
-            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
-            new ApplyTaskTriageRequest(Domain: "ArbitraryCustomTag"));
-        Assert.Equal(HttpStatusCode.BadRequest, invalidDomainRes.StatusCode);
-
         var outsiderRes = await outsiderClient.PostJsonAsync(
             $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
             new ApplyTaskTriageRequest(Priority: "High"));
         Assert.Equal(HttpStatusCode.NotFound, outsiderRes.StatusCode);
+
+        var outsiderEmptyRes = await outsiderClient.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+            new ApplyTaskTriageRequest());
+        Assert.Equal(HttpStatusCode.NotFound, outsiderEmptyRes.StatusCode);
     }
 
     // ---- DTOs ---------------------------------------------------------------------------------

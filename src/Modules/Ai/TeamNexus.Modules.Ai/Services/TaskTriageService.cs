@@ -171,6 +171,13 @@ public sealed class TaskTriageService : ITaskTriageService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var board = await _db.Boards
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == boardId, ct)
+            ?? throw new NotFoundException("Board not found.");
+
+        await _access.RequireMemberAsync(board.WorkspaceId, userId, ct);
+
         var hasDomain = !string.IsNullOrWhiteSpace(request.Domain);
         var hasWorkType = !string.IsNullOrWhiteSpace(request.WorkType);
         var hasPriority = !string.IsNullOrWhiteSpace(request.Priority);
@@ -179,13 +186,6 @@ public sealed class TaskTriageService : ITaskTriageService
         {
             throw new BadRequestException("Cần chọn ít nhất một đề xuất để áp dụng.");
         }
-
-        var board = await _db.Boards
-            .AsNoTracking()
-            .FirstOrDefaultAsync(b => b.Id == boardId, ct)
-            ?? throw new NotFoundException("Board not found.");
-
-        await _access.RequireMemberAsync(board.WorkspaceId, userId, ct);
 
         var labelsToAttach = new List<TaxonomyLabelSpec>(2);
 
