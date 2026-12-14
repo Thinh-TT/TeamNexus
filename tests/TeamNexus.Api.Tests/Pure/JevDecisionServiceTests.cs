@@ -55,8 +55,7 @@ public sealed class JevDecisionServiceTests
     [Fact]
     public async Task TriageTask_WithMediumAnswer_ReturnsOptionsAndLeavesEverySuggestionEmpty()
     {
-        // This is the core enforcement of Trụ cột 3: outside the high-confidence branch nothing may be
-        // pre-filled, because pre-filling IS the auto-fill the roadmap forbids at this confidence.
+        // The middle band must still leave the three suggestion slots empty and expose options.
         var result = await NewService().TriageTaskAsync(
             TriageContext("FAKE:JEV_MED — triage this"));
 
@@ -65,6 +64,69 @@ public sealed class JevDecisionServiceTests
         Assert.Null(result.SuggestedWorkType);
         Assert.Null(result.SuggestedPriority);
         Assert.NotEmpty(result.Options);
+    }
+
+    [Fact]
+    public async Task TriageTask_WithMediumAnswer_FiltersNegligibleTailOptionsWhileKeepingTopCandidate()
+    {
+        var provider = new ScriptedSkewedChoiceProvider(new Dictionary<string, JevAnswer>(StringComparer.Ordinal)
+        {
+            ["domain"] = new(
+                JevQuestionType.Choice, null, "Frontend", null,
+                new Dictionary<string, double>(StringComparer.Ordinal)
+                {
+                    ["Frontend"] = 0.62,
+                    ["UI/UX"] = 0.38,
+                    ["Backend"] = 0.00,
+                },
+                0.56,
+                new Dictionary<string, string>(StringComparer.Ordinal)),
+            ["workType"] = new(
+                JevQuestionType.Choice, null, "Bug", null,
+                new Dictionary<string, double>(StringComparer.Ordinal)
+                {
+                    ["Bug"] = 1.00,
+                    ["Documentation"] = 0.00,
+                    ["Feature"] = 0.00,
+                },
+                1.00,
+                new Dictionary<string, string>(StringComparer.Ordinal)),
+            ["priority"] = new(
+                JevQuestionType.Score, null, null, 2d,
+                new Dictionary<string, double>(StringComparer.Ordinal),
+                0.70,
+                new Dictionary<string, string>(StringComparer.Ordinal)),
+            ["needsSecurityReview"] = new(
+                JevQuestionType.Noul, 0.1, null, null,
+                new Dictionary<string, double>(StringComparer.Ordinal),
+                null,
+                new Dictionary<string, string>(StringComparer.Ordinal)),
+        });
+
+        var service = new JevDecisionService(
+            provider,
+            Options.Create(new JevOptions()),
+            TimeProvider.System,
+            NullLogger<JevDecisionService>.Instance);
+
+        var result = await service.TriageTaskAsync(TriageContext("Fix UI stuttering"));
+
+        Assert.Equal(ConfidenceRouting.OfferChoices, result.RoutingAdvice);
+        var domainValues = result.Options.Where(o => o.Field == "domain").Select(o => o.Value).ToList();
+        var workTypeValues = result.Options.Where(o => o.Field == "workType").Select(o => o.Value).ToList();
+
+        Assert.Equal(["Frontend", "UI/UX"], domainValues);
+        Assert.Equal(["Bug"], workTypeValues);
+    }
+
+    private sealed class ScriptedSkewedChoiceProvider(IReadOnlyDictionary<string, JevAnswer> answers) : IJevDecisionProvider
+    {
+        public Task<JevDecisionResponse> DecideAsync(JevDecisionRequest request, CancellationToken ct = default)
+            => Task.FromResult(new JevDecisionResponse(
+                answers,
+                "scripted-jev",
+                "Scripted",
+                new JevUsage(10, 4, 0d)));
     }
 
     [Fact]

@@ -142,6 +142,7 @@ public static class AiModule
         // Giai đoạn 14.7 §A3/§A4: the seam that turns a workspace's stored taxonomy, skills and load into the
         // typed state/questions Jev needs, and maps its opaque labels back onto real rows. Scoped because it
         // reads the database.
+        services.AddMemoryCache();
         services.AddScoped<ITaskTriageService, TaskTriageService>();
 
         // ---- Smart Setup service (Phase 3 §3.2/§4) ---------------------------

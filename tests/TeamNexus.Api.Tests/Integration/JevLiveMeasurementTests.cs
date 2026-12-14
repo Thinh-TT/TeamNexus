@@ -51,7 +51,7 @@ public sealed class JevLiveMeasurementTests : IClassFixture<DatabaseFixture>
             var warmSw = Stopwatch.StartNew();
             var warmRes = await client.PostJsonAsync(
                 $"/api/boards/{board.Id}/tasks/triage",
-                new { title = sampleTasks[w % sampleTasks.Length].Item1, description = sampleTasks[w % sampleTasks.Length].Item2 });
+                new { title = sampleTasks[w % sampleTasks.Length].Item1, description = sampleTasks[w % sampleTasks.Length].Item2, forceRefresh = true });
             warmSw.Stop();
             var warmBody = await warmRes.Content.ReadFromJsonAsync<LiveTriageDto>();
             Console.WriteLine($"Warm-up #{w + 1}: status={warmRes.StatusCode}, roundTrip={warmSw.ElapsedMilliseconds}ms, serverLatency={warmBody?.LatencyMs}ms, degraded={warmBody?.Degraded}");
@@ -70,7 +70,7 @@ public sealed class JevLiveMeasurementTests : IClassFixture<DatabaseFixture>
             var sw = Stopwatch.StartNew();
             var res = await client.PostJsonAsync(
                 $"/api/boards/{board.Id}/tasks/triage",
-                new { title = task.Item1, description = task.Item2 });
+                new { title = task.Item1, description = task.Item2, forceRefresh = true });
             sw.Stop();
 
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);

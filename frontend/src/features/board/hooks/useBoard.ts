@@ -2,6 +2,8 @@ import { useCallback, useEffect } from 'react'
 import { message } from 'antd'
 import { boardApi } from '../services/boardApi'
 import { useBoardStore } from '../stores/boardStore'
+import { jevApi } from '../../ai/services/jevApi'
+import type { ApplyTaskTriageRequest } from '../../ai/types/jev.types'
 import type {
   ColumnPositionItem,
   CreateColumnRequest,
@@ -26,6 +28,8 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     error,
     setBoard,
     setWorkspaceLabels,
+    addWorkspaceLabel,
+    mergeWorkspaceLabels,
     setLoading,
     setError,
     setActiveTask,
@@ -227,7 +231,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     if (!workspaceId) return
     try {
       const created = await boardApi.createLabel(workspaceId, data)
-      setWorkspaceLabels([...workspaceLabels, created])
+      addWorkspaceLabel(created)
       message.success(`Đã tạo nhãn "${created.name}"`)
       return created
     } catch (err: unknown) {
@@ -243,7 +247,8 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     if (!workspaceId) return
     try {
       await boardApi.deleteLabel(workspaceId, labelId)
-      setWorkspaceLabels(workspaceLabels.filter((l) => l.id !== labelId))
+      const currentLabels = useBoardStore.getState().workspaceLabels
+      setWorkspaceLabels(currentLabels.filter((l) => l.id !== labelId))
       message.success('Đã xoá nhãn')
     } catch (err: unknown) {
       const errorMsg =
@@ -257,7 +262,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
   const handleAttachLabel = async (taskId: string, labelId: string) => {
     try {
       await boardApi.attachLabel(taskId, labelId)
-      const label = workspaceLabels.find((l) => l.id === labelId)
+      const label = useBoardStore.getState().workspaceLabels.find((l) => l.id === labelId)
       if (label) {
         attachLabelLocally(taskId, label)
       }
@@ -267,6 +272,27 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
         'Gắn nhãn thất bại'
       message.error(errorMsg)
+    }
+  }
+
+  const handleApplyTaskTriage = async (taskId: string, data: ApplyTaskTriageRequest) => {
+    if (!boardId) return
+    try {
+      const result = await jevApi.applyTriage(boardId, taskId, data)
+      if (result.createdLabels?.length) {
+        mergeWorkspaceLabels(result.createdLabels)
+      }
+      applyTaskUpdated(result.task)
+      return result.task
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
+          ?.error ??
+        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
+          ?.message ??
+        'Không thể áp dụng gợi ý AI'
+      message.error(errorMsg)
+      throw err
     }
   }
 
@@ -356,6 +382,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     deleteLabel: handleDeleteLabel,
     attachLabel: handleAttachLabel,
     detachLabel: handleDetachLabel,
+    applyTaskTriage: handleApplyTaskTriage,
     // Comment actions
     createComment: handleCreateComment,
     updateComment: handleUpdateComment,

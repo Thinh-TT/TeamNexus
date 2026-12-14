@@ -94,7 +94,7 @@ jobs:
           $failed = [int]$report.numFailedTests
           Write-Host "vitest: total=$total failed=$failed"
           if ($failed -ne 0) { throw "vitest reported $failed failing tests" }
-          if ($total -lt 840) { throw "Số test đã tụt: $total (baseline hiện tại là 840, sau khi hoàn tất GĐ16.4 + UI/UX fixes)" }
+          if ($total -lt 871) { throw "Số test đã tụt: $total (baseline hiện tại là 871, sau khi hoàn tất tối ưu luồng Jev Auto-Triage & Label Materialization GĐ17)" }
 
       - name: Build (vite)
         run: npm run build

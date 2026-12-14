@@ -38,6 +38,7 @@ export * from './components/BoardTemplateModal'
 // Phase 14.7 - Autonomous Agent Jev (Track A)
 export * from './types/jev.types'
 export * from './services/jevApi'
+export * from './store/useTriageCacheStore'
 export * from './utils/confidenceHelpers'
 export * from './hooks/useJevTriage'
 export * from './components/JevTriagePanel'

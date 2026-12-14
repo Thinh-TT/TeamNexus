@@ -3,14 +3,18 @@ import { Alert, Button, Card, Flex, Space, Tag, Tooltip, Typography } from 'antd
 import {
   ThunderboltOutlined,
   CheckCircleOutlined,
+  CheckOutlined,
+  CloseOutlined,
   WarningOutlined,
   QuestionCircleOutlined,
   SafetyCertificateOutlined,
   LoadingOutlined,
   ClockCircleOutlined,
   ReloadOutlined,
+  DatabaseOutlined,
 } from '@ant-design/icons'
 import type { TaskTriageResponse, TriageOption } from '../types/jev.types'
+import type { TriageSkipReason } from '../hooks/useJevTriage'
 import {
   formatConfidencePercent,
   getAdviceIconColor,
@@ -24,6 +28,14 @@ interface JevTriagePanelProps {
   triageData: TaskTriageResponse | null
   isLoading: boolean
   isDegraded: boolean
+  isSkipped?: boolean
+  skipReason?: TriageSkipReason
+  isFromCache?: boolean
+  currentPriority?: string | null
+  attachedLabelNames?: string[]
+  taxonomyAliasesByKey?: Record<string, string[]>
+  isApplying?: boolean
+  applyingOptionKey?: string | null
   onApplyDirect?: (suggestions: {
     domain?: string | null
     workType?: string | null
@@ -31,6 +43,8 @@ interface JevTriagePanelProps {
   }) => void
   onSelectOption?: (option: TriageOption) => void
   onRefresh?: () => void
+  onManualTrigger?: () => void
+  onDismiss?: () => void
 }
 
 /** Human label for one suggestion field. */
@@ -39,6 +53,8 @@ const FIELD_LABELS: Record<string, string> = {
   workType: 'Loại hình',
   priority: 'Mức ưu tiên',
 }
+
+const FIELD_ORDER = ['domain', 'workType', 'priority'] as const
 
 const fieldLabel = (field: string): string => FIELD_LABELS[field] ?? field
 
@@ -82,19 +98,77 @@ const getDecisionSourceBadge = (source?: string | null): SourceBadgeSpec | null 
   }
 }
 
+function getSkipMeta(skipReason?: TriageSkipReason): {
+  tagLabel: string
+  tagColor: string
+  buttonLabel: string
+  hint: string
+} {
+  switch (skipReason) {
+    case 'done':
+      return {
+        tagLabel: 'Thẻ đã hoàn thành',
+        tagColor: 'success',
+        buttonLabel: 'Phân loại với Jev',
+        hint: 'Bỏ qua phân loại tự động cho thẻ đã xong.',
+      }
+    case 'already_classified':
+      return {
+        tagLabel: 'Đã phân loại đủ',
+        tagColor: 'blue',
+        buttonLabel: 'Phân loại lại',
+        hint: 'Thẻ đã có đủ miền kỹ thuật, loại hình và mức ưu tiên.',
+      }
+    case 'dismissed':
+    default:
+      return {
+        tagLabel: 'Đã tạm ẩn gợi ý',
+        tagColor: 'default',
+        buttonLabel: 'Phân loại với Jev',
+        hint: 'Gợi ý Jev đang được tạm ẩn cho thẻ này.',
+      }
+  }
+}
+
+function matchesLabelName(
+  candidate: string | null | undefined,
+  attachedLabelNames: string[] | undefined,
+  aliasesByKey?: Record<string, string[]>
+): boolean {
+  if (!candidate || !attachedLabelNames || attachedLabelNames.length === 0) {
+    return false
+  }
+  const normalizedTarget = candidate.trim().toLowerCase()
+  const aliases = aliasesByKey?.[normalizedTarget] ?? [normalizedTarget]
+  return attachedLabelNames.some((name) => {
+    const lower = name.trim().toLowerCase()
+    return lower === normalizedTarget || aliases.includes(lower)
+  })
+}
+
 /**
- * Jev System 1 triage suggestions for a task (Giai đoạn 14.7 §A3).
+ * Jev System 1 triage suggestions for a task (Giai đoạn 14.7 §A3, tối ưu Giai đoạn 17).
  *
- * Styled with the Luminous Enterprise Workspace AI surface (Electric Violet `#0075de` / `#f2f9ff`)
- * using pure Ant Design components and explicit inline styles (no Tailwind utility classes).
+ * Styled with the Luminous Enterprise Workspace AI surface using pure Ant Design components
+ * and explicit inline styles (no Tailwind utility classes).
  */
 export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
   triageData,
   isLoading,
   isDegraded,
+  isSkipped = false,
+  skipReason = null,
+  isFromCache = false,
+  currentPriority,
+  attachedLabelNames,
+  taxonomyAliasesByKey,
+  isApplying = false,
+  applyingOptionKey = null,
   onApplyDirect,
   onSelectOption,
   onRefresh,
+  onManualTrigger,
+  onDismiss,
 }) => {
   if (isLoading) {
     return (
@@ -116,6 +190,81 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
     )
   }
 
+  if (isSkipped && !triageData && !isDegraded) {
+    const meta = getSkipMeta(skipReason)
+    const triggerFn = onManualTrigger ?? onRefresh
+
+    return (
+      <Card
+        data-testid="jev-triage-skipped"
+        size="small"
+        style={{
+          borderRadius: 10,
+          borderColor: 'rgba(0, 0, 0, 0.09)',
+          backgroundColor: '#f8fafc',
+        }}
+        styles={{ body: { padding: '10px 14px' } }}
+      >
+        <Flex align="center" justify="space-between" gap={8} wrap="wrap">
+          <Flex align="center" gap={8} wrap="wrap">
+            <div
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                backgroundColor: '#eef2ff',
+                color: '#4f46e5',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <ThunderboltOutlined style={{ fontSize: 12 }} />
+            </div>
+            <Typography.Text strong style={{ fontSize: 12.5, color: '#191919' }}>
+              Phân loại thông minh (Jev System 1)
+            </Typography.Text>
+            <Tooltip title={meta.hint}>
+              <Tag
+                color={meta.tagColor}
+                style={{
+                  margin: 0,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  borderRadius: 9999,
+                  padding: '0 8px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {meta.tagLabel}
+              </Tag>
+            </Tooltip>
+          </Flex>
+
+          {triggerFn && (
+            <Button
+              size="small"
+              icon={<ThunderboltOutlined />}
+              data-testid="jev-triage-manual-trigger-btn"
+              onClick={triggerFn}
+              style={{
+                borderRadius: 6,
+                borderColor: '#cde4fc',
+                color: '#0075de',
+                fontWeight: 500,
+                fontSize: 12,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {meta.buttonLabel}
+            </Button>
+          )}
+        </Flex>
+      </Card>
+    )
+  }
+
   if (isDegraded || triageData?.degraded) {
     return (
       <Alert
@@ -123,6 +272,13 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         showIcon
         icon={<WarningOutlined />}
         title="Gợi ý AI tạm không khả dụng — bạn có thể tiếp tục điền thủ công."
+        action={
+          onRefresh ? (
+            <Button size="small" onClick={onRefresh}>
+              Thử lại
+            </Button>
+          ) : undefined
+        }
         style={{ borderRadius: 10 }}
       />
     )
@@ -146,6 +302,48 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
 
   const confidencePct = formatConfidencePercent(confidenceScore)
   const sourceBadge = getDecisionSourceBadge(decisionSource)
+  const hasTaskStateContext =
+    attachedLabelNames !== undefined || currentPriority !== undefined
+
+  const domainAlreadyApplied = matchesLabelName(
+    suggestedDomain,
+    attachedLabelNames,
+    taxonomyAliasesByKey
+  )
+  const workTypeAlreadyApplied = matchesLabelName(
+    suggestedWorkType,
+    attachedLabelNames,
+    taxonomyAliasesByKey
+  )
+  const priorityAlreadyApplied = Boolean(
+    suggestedPriority &&
+      currentPriority &&
+      suggestedPriority.trim().toLowerCase() === currentPriority.trim().toLowerCase()
+  )
+
+  const allDirectApplied =
+    hasTaskStateContext &&
+    (!suggestedDomain || domainAlreadyApplied) &&
+    (!suggestedWorkType || workTypeAlreadyApplied) &&
+    (!suggestedPriority || priorityAlreadyApplied) &&
+    Boolean(suggestedDomain || suggestedWorkType || suggestedPriority)
+
+  const groupedFields = [
+    ...FIELD_ORDER.filter((field) => options.some((opt) => opt.field === field)),
+    ...Array.from(new Set(options.map((opt) => opt.field))).filter(
+      (field) => !(FIELD_ORDER as readonly string[]).includes(field)
+    ),
+  ]
+
+  const isOptionSelected = (opt: TriageOption): boolean => {
+    if (opt.field === 'priority') {
+      return Boolean(
+        currentPriority &&
+          opt.value.trim().toLowerCase() === currentPriority.trim().toLowerCase()
+      )
+    }
+    return matchesLabelName(opt.value, attachedLabelNames, taxonomyAliasesByKey)
+  }
 
   return (
     <Card
@@ -216,26 +414,51 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
               </Tooltip>
             )}
 
-            {latencyMs > 0 && (
-              <Space
-                size={4}
-                style={{
-                  padding: '1px 7px',
-                  borderRadius: 6,
-                  backgroundColor: '#f6f5f4',
-                  border: '1px solid rgba(0,0,0,0.09)',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                <ClockCircleOutlined style={{ fontSize: 11, color: '#615d59' }} />
-                <Typography.Text
-                  type="secondary"
-                  style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)', fontWeight: 500 }}
+            {isFromCache ? (
+              <Tooltip title="Đọc từ bộ nhớ đệm — 0ms và không gọi lại API AI.">
+                <Space
+                  size={4}
+                  data-testid="jev-triage-cache-badge"
+                  style={{
+                    padding: '1px 7px',
+                    borderRadius: 6,
+                    backgroundColor: '#f1f5f9',
+                    border: '1px solid rgba(0,0,0,0.09)',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
                 >
-                  {latencyMs}ms
-                </Typography.Text>
-              </Space>
+                  <DatabaseOutlined style={{ fontSize: 11, color: '#475569' }} />
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 11, fontWeight: 500, color: '#475569' }}
+                  >
+                    Đã lưu
+                  </Typography.Text>
+                </Space>
+              </Tooltip>
+            ) : (
+              latencyMs > 0 && (
+                <Space
+                  size={4}
+                  style={{
+                    padding: '1px 7px',
+                    borderRadius: 6,
+                    backgroundColor: '#f6f5f4',
+                    border: '1px solid rgba(0,0,0,0.09)',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  <ClockCircleOutlined style={{ fontSize: 11, color: '#615d59' }} />
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 11, fontFamily: 'var(--tn-font-mono, monospace)', fontWeight: 500 }}
+                  >
+                    {latencyMs}ms
+                  </Typography.Text>
+                </Space>
+              )
             )}
 
             {onRefresh && (
@@ -247,6 +470,20 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   aria-label="Phân loại lại"
                   data-testid="jev-triage-refresh-btn"
                   onClick={onRefresh}
+                  style={{ padding: '0 4px', height: 22 }}
+                />
+              </Tooltip>
+            )}
+
+            {onDismiss && (
+              <Tooltip title="Ẩn gợi ý cho thẻ này">
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<CloseOutlined style={{ fontSize: 11, color: '#615d59' }} />}
+                  aria-label="Ẩn gợi ý"
+                  data-testid="jev-triage-dismiss-btn"
+                  onClick={onDismiss}
                   style={{ padding: '0 4px', height: 22 }}
                 />
               </Tooltip>
@@ -274,24 +511,24 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   label: 'Miền kỹ thuật',
                   value: suggestedDomain || 'Chung',
                   color: '#0075de',
-                  bg: '#f2f9ff',
-                  border: '#cde4fc',
+                  border: domainAlreadyApplied ? '#6ee7b7' : '#cde4fc',
+                  applied: domainAlreadyApplied,
                 },
                 {
                   key: 'workType',
                   label: 'Loại hình',
                   value: suggestedWorkType || 'Feature',
                   color: '#0075de',
-                  bg: '#f2f9ff',
-                  border: '#cde4fc',
+                  border: workTypeAlreadyApplied ? '#6ee7b7' : '#cde4fc',
+                  applied: workTypeAlreadyApplied,
                 },
                 {
                   key: 'priority',
                   label: 'Mức ưu tiên',
                   value: suggestedPriority || 'Medium',
                   color: '#d97706',
-                  bg: '#fffbeb',
-                  border: '#fde68a',
+                  border: priorityAlreadyApplied ? '#6ee7b7' : '#fde68a',
+                  applied: priorityAlreadyApplied,
                 },
               ].map((item) => (
                 <div
@@ -301,19 +538,33 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                     minWidth: 'max-content',
                     padding: '8px 12px',
                     borderRadius: 8,
-                    backgroundColor: '#ffffff',
+                    backgroundColor: item.applied ? '#f0fdf4' : '#ffffff',
                     border: `1px solid ${item.border}`,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 3,
                   }}
                 >
-                  <Typography.Text
-                    type="secondary"
-                    style={{ fontSize: 11, whiteSpace: 'nowrap', lineHeight: 1.2 }}
-                  >
-                    {item.label}
-                  </Typography.Text>
+                  <Flex align="center" justify="space-between" gap={6}>
+                    <Typography.Text
+                      type="secondary"
+                      style={{ fontSize: 11, whiteSpace: 'nowrap', lineHeight: 1.2 }}
+                    >
+                      {item.label}
+                    </Typography.Text>
+                    {item.applied && (
+                      <Typography.Text
+                        style={{
+                          fontSize: 10.5,
+                          color: '#059669',
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        ✓ Đã có
+                      </Typography.Text>
+                    )}
+                  </Flex>
                   <Typography.Text
                     strong
                     style={{
@@ -333,13 +584,16 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
               <Button
                 type="primary"
                 block
+                loading={isApplying}
+                disabled={allDirectApplied}
+                data-testid="jev-triage-apply-all-btn"
                 icon={<CheckCircleOutlined />}
                 style={{
-                  backgroundColor: '#0075de',
-                  borderColor: '#0075de',
+                  backgroundColor: allDirectApplied ? undefined : '#0075de',
+                  borderColor: allDirectApplied ? undefined : '#0075de',
                   borderRadius: 8,
                   fontWeight: 600,
-                  boxShadow: '0 2px 6px rgba(124, 58, 237, 0.25)',
+                  boxShadow: allDirectApplied ? 'none' : '0 2px 6px rgba(124, 58, 237, 0.25)',
                 }}
                 onClick={() =>
                   onApplyDirect({
@@ -349,7 +603,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   })
                 }
               >
-                Áp dụng toàn bộ gợi ý
+                {allDirectApplied ? 'Đã áp dụng đầy đủ gợi ý' : 'Áp dụng toàn bộ gợi ý'}
               </Button>
             )}
           </Flex>
@@ -359,51 +613,98 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         {isOfferChoices(routingAdvice) && (
           <Flex vertical gap={8}>
             <Typography.Text style={{ fontSize: 12, color: '#615d59' }}>
-              Jev đề xuất các lựa chọn tiềm năng nhất. Nhấp để chọn:
+              Jev đề xuất các lựa chọn tiềm năng nhất. Nhấp để gắn hoặc bỏ chọn:
             </Typography.Text>
 
-            <Space size={[6, 6]} wrap>
-              {options.map((opt, idx) => {
-                const probPct = Math.round(opt.probability * 100)
-                const label = `${fieldLabel(opt.field)}: ${opt.value}`
-
+            <Flex vertical gap={6}>
+              {groupedFields.map((field) => {
+                const fieldOptions = options.filter((opt) => opt.field === field)
                 return (
-                  <Tooltip key={`${opt.field}-${opt.value}-${idx}`} title={label}>
-                    <Button
-                      size="small"
-                      aria-label={label}
+                  <Flex key={field} align="center" gap={8} wrap="wrap">
+                    <Typography.Text
+                      type="secondary"
                       style={{
-                        borderRadius: 6,
-                        borderColor: '#cde4fc',
-                        backgroundColor: '#ffffff',
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        minWidth: 88,
+                        whiteSpace: 'nowrap',
                       }}
-                      onClick={() => onSelectOption?.(opt)}
                     >
-                      <Space size={4}>
-                        <Typography.Text type="secondary" style={{ fontSize: 10.5 }}>
-                          {fieldLabel(opt.field)}
-                        </Typography.Text>
-                        <Typography.Text strong style={{ fontSize: 12, color: '#191919' }}>
-                          {opt.value}
-                        </Typography.Text>
-                        {probPct > 0 && (
-                          <Tag color="purple" style={{ margin: 0, fontSize: 10 }}>
-                            {probPct}%
-                          </Tag>
-                        )}
-                      </Space>
-                    </Button>
-                  </Tooltip>
+                      {fieldLabel(field)}:
+                    </Typography.Text>
+                    <Space size={[6, 6]} wrap>
+                      {fieldOptions.map((opt, idx) => {
+                        const probPct = Math.round(opt.probability * 100)
+                        const label = `${fieldLabel(opt.field)}: ${opt.value}`
+                        const selected = isOptionSelected(opt)
+                        const optionKey = `${opt.field}:${opt.value}`
+                        const optionLoading = applyingOptionKey === optionKey
+                        const tooltipTitle = selected
+                          ? opt.field === 'priority'
+                            ? `${label} (đang áp dụng)`
+                            : `${label} — nhấp để gỡ nhãn`
+                          : `${label} — nhấp để áp dụng`
+
+                        return (
+                          <Tooltip key={`${opt.field}-${opt.value}-${idx}`} title={tooltipTitle}>
+                            <Button
+                              size="small"
+                              loading={optionLoading}
+                              aria-label={label}
+                              aria-pressed={selected}
+                              data-testid={`jev-option-${opt.field}-${opt.value}`}
+                              style={{
+                                borderRadius: 6,
+                                borderColor: selected ? '#4f46e5' : '#cde4fc',
+                                backgroundColor: selected ? '#eef2ff' : '#ffffff',
+                              }}
+                              onClick={() => onSelectOption?.(opt)}
+                            >
+                              <Space size={4}>
+                                {selected && (
+                                  <CheckOutlined style={{ fontSize: 11, color: '#4f46e5' }} />
+                                )}
+                                <Typography.Text
+                                  strong
+                                  style={{
+                                    fontSize: 12,
+                                    color: selected ? '#3730a3' : '#191919',
+                                  }}
+                                >
+                                  {opt.value}
+                                </Typography.Text>
+                                {probPct > 0 && (
+                                  <Tag
+                                    color={selected ? 'geekblue' : 'purple'}
+                                    style={{ margin: 0, fontSize: 10 }}
+                                  >
+                                    {probPct}%
+                                  </Tag>
+                                )}
+                              </Space>
+                            </Button>
+                          </Tooltip>
+                        )
+                      })}
+                    </Space>
+                  </Flex>
                 )
               })}
-            </Space>
+            </Flex>
           </Flex>
         )}
 
         {/* ---- branch 3: ManualRequired (confidence < 0.50) ---- */}
         {isManualRequired(routingAdvice) && (
           <Flex align="flex-start" gap={8}>
-            <QuestionCircleOutlined style={{ fontSize: 16, color: getAdviceIconColor(routingAdvice), flexShrink: 0, marginTop: 2 }} />
+            <QuestionCircleOutlined
+              style={{
+                fontSize: 16,
+                color: getAdviceIconColor(routingAdvice),
+                flexShrink: 0,
+                marginTop: 2,
+              }}
+            />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Thông tin chưa đủ để Jev tự tin phân loại. Vui lòng tự chọn nhãn ở phía trên và mức ưu tiên ở cột Thuộc tính thẻ bên phải.
             </Typography.Text>

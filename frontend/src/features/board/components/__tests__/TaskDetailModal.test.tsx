@@ -1,8 +1,10 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskDetailModal } from '../TaskDetailModal'
 import { boardApi } from '../../services/boardApi'
+import { jevApi } from '../../../ai/services/jevApi'
+import { useTriageCacheStore } from '../../../ai/store/useTriageCacheStore'
 import type { ColumnResponse, TaskResponse } from '../../types/board.types'
 
 // Mock useAuth
@@ -34,6 +36,28 @@ vi.mock('../../ai/components/AiChatPanel', () => ({
       AiChatPanel Mock
     </div>
   ),
+}))
+
+// Mock jevApi so TaskDetailModal tests stay deterministic and never make real HTTP calls
+vi.mock('../../../ai/services/jevApi', () => ({
+  jevApi: {
+    triageTask: vi.fn(),
+    applyTriage: vi.fn(),
+    getTaxonomies: vi.fn().mockResolvedValue({
+      workspaceId: 'ws-1',
+      domains: [
+        { id: 'd-1', kind: 'domain', key: 'Frontend', label: 'Frontend', colorHex: '#722ed1', position: 0 },
+        { id: 'd-2', kind: 'domain', key: 'DevOps', label: 'DevOps / Infra', colorHex: '#13c2c2', position: 1 },
+        { id: 'd-3', kind: 'domain', key: 'UI/UX', label: 'UI/UX', colorHex: '#a0d911', position: 2 },
+      ],
+      workTypes: [
+        { id: 'w-1', kind: 'work_type', key: 'Bug', label: 'Bug', colorHex: '#ff4d4f', position: 0 },
+        { id: 'w-2', kind: 'work_type', key: 'Documentation', label: 'Documentation', colorHex: '#8c8c8c', position: 1 },
+      ],
+      seeded: false,
+    }),
+    suggestAssignees: vi.fn(),
+  },
 }))
 
 // Mock boardApi
@@ -84,13 +108,36 @@ describe('TaskDetailModal', () => {
   const onCreateLabel = vi.fn().mockResolvedValue(undefined)
   const onAttachLabel = vi.fn().mockResolvedValue({})
   const onDetachLabel = vi.fn().mockResolvedValue({})
+  const onApplyTriage = vi.fn().mockResolvedValue(mockTask)
   const onClose = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
+    useTriageCacheStore.getState().clearAll()
+    vi.mocked(jevApi.triageTask).mockResolvedValue({
+      suggestedDomain: null,
+      suggestedWorkType: null,
+      suggestedPriority: null,
+      needsSecurityReview: false,
+      confidenceScore: 0.3,
+      routingAdvice: 'ManualRequired',
+      options: [],
+      degraded: false,
+      model: 'fake-jev',
+      latencyMs: 10,
+    })
   })
 
-  const renderModal = (taskProp: TaskResponse | null = mockTask, open = true) => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const renderModal = (
+    taskProp: TaskResponse | null = mockTask,
+    open = true,
+    withApplyTriage = true
+  ) => {
     return render(
       <TaskDetailModal
         task={taskProp}
@@ -107,6 +154,7 @@ describe('TaskDetailModal', () => {
         onCreateLabel={onCreateLabel}
         onAttachLabel={onAttachLabel}
         onDetachLabel={onDetachLabel}
+        onApplyTriage={withApplyTriage ? onApplyTriage : undefined}
       />
     )
   }
@@ -432,5 +480,133 @@ describe('TaskDetailModal', () => {
 
     expect(screen.getByText('Cột: Code Review')).toBeInTheDocument()
     expect(screen.getByText('Đang duyệt PR')).toBeInTheDocument()
+  })
+
+  it('skips automatic Jev triage when opening a Done task or an already-classified task', async () => {
+    vi.useFakeTimers()
+
+    const doneTask: TaskResponse = { ...mockTask, columnId: 'col-3' }
+    const { unmount } = renderModal(doneTask)
+
+    await act(async () => {
+      vi.advanceTimersByTime(600)
+    })
+
+    expect(jevApi.triageTask).not.toHaveBeenCalled()
+    expect(screen.getByTestId('jev-triage-skipped')).toBeInTheDocument()
+    expect(screen.getByText('Thẻ đã hoàn thành')).toBeInTheDocument()
+    unmount()
+
+    const classifiedTask: TaskResponse = {
+      ...mockTask,
+      priority: 'Low',
+      labels: [
+        { id: 'l-1', workspaceId: 'ws-1', name: 'DevOps', color: '#13c2c2', createdAt: '' },
+        { id: 'l-2', workspaceId: 'ws-1', name: 'documentation', color: '#8c8c8c', createdAt: '' },
+      ],
+    }
+    renderModal(classifiedTask)
+
+    await act(async () => {
+      vi.advanceTimersByTime(600)
+    })
+
+    expect(jevApi.triageTask).not.toHaveBeenCalled()
+    expect(screen.getByText('Đã phân loại đủ')).toBeInTheDocument()
+  })
+
+  it('applies domain, workType, and priority together when clicking "Áp dụng toàn bộ gợi ý"', async () => {
+    vi.useFakeTimers()
+    vi.mocked(jevApi.triageTask).mockResolvedValueOnce({
+      suggestedDomain: 'DevOps',
+      suggestedWorkType: 'Documentation',
+      suggestedPriority: 'High',
+      needsSecurityReview: false,
+      confidenceScore: 0.98,
+      routingAdvice: 'DirectAssign',
+      options: [],
+      degraded: false,
+      model: 'typesafe/jev-1.13',
+      latencyMs: 250,
+    })
+
+    const partiallyLabeledTask: TaskResponse = {
+      ...mockTask,
+      priority: 'Low',
+      labels: [
+        { id: 'l-doc', workspaceId: 'ws-1', name: 'documentation', color: '#8c8c8c', createdAt: '' },
+      ],
+    }
+
+    renderModal(partiallyLabeledTask)
+
+    await act(async () => {
+      vi.advanceTimersByTime(450)
+    })
+
+    expect(screen.getByTestId('jev-triage-panel')).toBeInTheDocument()
+    const applyBtn = screen.getByTestId('jev-triage-apply-all-btn')
+    await act(async () => {
+      fireEvent.click(applyBtn)
+    })
+
+    // Documentation is already attached (case-insensitive), so only DevOps + High priority are sent.
+    expect(onApplyTriage).toHaveBeenCalledWith(mockTask.id, {
+      domain: 'DevOps',
+      priority: 'High',
+    })
+  })
+
+  it('toggles domain/workType labels and sets priority when clicking OfferChoices options', async () => {
+    vi.useFakeTimers()
+    vi.mocked(jevApi.triageTask).mockResolvedValueOnce({
+      suggestedDomain: null,
+      suggestedWorkType: null,
+      suggestedPriority: null,
+      needsSecurityReview: false,
+      confidenceScore: 0.56,
+      routingAdvice: 'OfferChoices',
+      options: [
+        { field: 'domain', value: 'Frontend', probability: 0.62 },
+        { field: 'domain', value: 'UI/UX', probability: 0.38 },
+        { field: 'workType', value: 'Bug', probability: 1.0 },
+        { field: 'priority', value: 'High', probability: 0 },
+      ],
+      degraded: false,
+      model: 'typesafe/jev-1.13',
+      latencyMs: 401,
+    })
+
+    const taskWithFrontend: TaskResponse = {
+      ...mockTask,
+      priority: 'Medium',
+      labels: [
+        { id: 'l-fe', workspaceId: 'ws-1', name: 'Frontend', color: '#722ed1', createdAt: '' },
+      ],
+    }
+
+    renderModal(taskWithFrontend)
+
+    await act(async () => {
+      vi.advanceTimersByTime(450)
+    })
+
+    // Clicking unattached workType 'Bug' applies it
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('jev-option-workType-Bug'))
+    })
+    expect(onApplyTriage).toHaveBeenCalledWith(mockTask.id, { workType: 'Bug' })
+
+    // Clicking already-attached domain 'Frontend' toggles it off via onDetachLabel
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('jev-option-domain-Frontend'))
+    })
+    expect(onDetachLabel).toHaveBeenCalledWith(mockTask.id, 'l-fe')
+
+    // Clicking priority 'High' updates priority via onApplyTriage
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('jev-option-priority-High'))
+    })
+    expect(onApplyTriage).toHaveBeenCalledWith(mockTask.id, { priority: 'High' })
   })
 })

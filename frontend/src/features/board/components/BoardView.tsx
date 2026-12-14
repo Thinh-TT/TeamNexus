@@ -188,6 +188,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     createLabel,
     attachLabel,
     detachLabel,
+    applyTaskTriage,
   } = useBoard(workspaceId, boardId)
 
   const [isColdStarting, setIsColdStarting] = useState(false)
@@ -990,6 +991,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         onCreateLabel={createLabel}
         onAttachLabel={attachLabel}
         onDetachLabel={detachLabel}
+        onApplyTriage={applyTaskTriage}
         onRefreshBoard={refetch}
       />
 

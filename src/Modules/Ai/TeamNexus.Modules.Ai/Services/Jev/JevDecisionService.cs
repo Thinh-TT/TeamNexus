@@ -616,6 +616,8 @@ public sealed class JevDecisionService : IJevDecisionService
         return options;
     }
 
+    private const double MinOfferedChoiceProbability = 0.05;
+
     private static void AddChoices(
         List<TriageOption> target, IReadOnlyDictionary<string, JevAnswer> answers, string questionId, string field)
     {
@@ -627,10 +629,17 @@ public sealed class JevDecisionService : IJevDecisionService
         var ranked = answer.Probabilities
             .OrderByDescending(pair => pair.Value)
             .ThenBy(pair => pair.Key, StringComparer.Ordinal)
-            .Take(ConfidenceRouting.MaxOfferedCandidates);
+            .Take(ConfidenceRouting.MaxOfferedCandidates)
+            .ToList();
 
-        foreach (var (value, probability) in ranked)
+        for (var i = 0; i < ranked.Count; i++)
         {
+            var (value, probability) = ranked[i];
+            if (i > 0 && probability < MinOfferedChoiceProbability)
+            {
+                continue;
+            }
+
             target.Add(new TriageOption(field, value, probability));
         }
     }

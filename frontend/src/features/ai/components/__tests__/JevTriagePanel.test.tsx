@@ -303,4 +303,99 @@ describe('JevTriagePanel', () => {
       expect(screen.queryByTestId('jev-decision-source-badge')).toBeNull()
     })
   })
+
+  describe('Phase 17: Smart skip state, applied badges, and grouped OfferChoices', () => {
+    it('renders compact skipped state for Done or already-classified cards with manual trigger button', () => {
+      const onManualTrigger = vi.fn()
+      render(
+        <JevTriagePanel
+          triageData={null}
+          isLoading={false}
+          isDegraded={false}
+          isSkipped={true}
+          skipReason="already_classified"
+          onManualTrigger={onManualTrigger}
+        />
+      )
+
+      expect(screen.getByTestId('jev-triage-skipped')).toBeInTheDocument()
+      expect(screen.getByText('Đã phân loại đủ')).toBeInTheDocument()
+      const btn = screen.getByTestId('jev-triage-manual-trigger-btn')
+      expect(btn).toHaveTextContent('Phân loại lại')
+      fireEvent.click(btn)
+      expect(onManualTrigger).toHaveBeenCalledTimes(1)
+    })
+
+    it('marks already-applied suggestions in DirectAssign and disables button when complete', () => {
+      const triageData: TaskTriageResponse = {
+        suggestedDomain: 'DevOps',
+        suggestedWorkType: 'Documentation',
+        suggestedPriority: 'Low',
+        needsSecurityReview: false,
+        confidenceScore: 0.98,
+        routingAdvice: 'DirectAssign',
+        options: [],
+        degraded: false,
+        model: 'typesafe/jev-1.13',
+        latencyMs: 0,
+      }
+
+      render(
+        <JevTriagePanel
+          triageData={triageData}
+          isLoading={false}
+          isDegraded={false}
+          isFromCache={true}
+          currentPriority="Low"
+          attachedLabelNames={['devops', 'documentation']}
+          onApplyDirect={vi.fn()}
+        />
+      )
+
+      expect(screen.getByTestId('jev-triage-cache-badge')).toHaveTextContent('Đã lưu')
+      expect(screen.getAllByText('✓ Đã có')).toHaveLength(3)
+      const applyBtn = screen.getByTestId('jev-triage-apply-all-btn')
+      expect(applyBtn).toBeDisabled()
+      expect(applyBtn).toHaveTextContent('Đã áp dụng đầy đủ gợi ý')
+    })
+
+    it('groups OfferChoices by field and marks selected options with aria-pressed', () => {
+      const triageData: TaskTriageResponse = {
+        suggestedDomain: null,
+        suggestedWorkType: null,
+        suggestedPriority: null,
+        needsSecurityReview: false,
+        confidenceScore: 0.56,
+        routingAdvice: 'OfferChoices',
+        options: [
+          { field: 'domain', value: 'Frontend', probability: 0.62 },
+          { field: 'domain', value: 'UI/UX', probability: 0.38 },
+          { field: 'workType', value: 'Bug', probability: 1.0 },
+          { field: 'priority', value: 'High', probability: 0 },
+        ],
+        degraded: false,
+        model: 'typesafe/jev-1.13',
+        latencyMs: 401,
+      }
+
+      render(
+        <JevTriagePanel
+          triageData={triageData}
+          isLoading={false}
+          isDegraded={false}
+          currentPriority="High"
+          attachedLabelNames={['Frontend']}
+          onSelectOption={vi.fn()}
+        />
+      )
+
+      expect(screen.getByText('Miền kỹ thuật:')).toBeInTheDocument()
+      expect(screen.getByText('Loại hình:')).toBeInTheDocument()
+      expect(screen.getByText('Mức ưu tiên:')).toBeInTheDocument()
+
+      expect(screen.getByTestId('jev-option-domain-Frontend')).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByTestId('jev-option-domain-UI/UX')).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByTestId('jev-option-priority-High')).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
 })

@@ -24,6 +24,8 @@ interface BoardState {
   // ---- State setters ----
   setBoard: (board: BoardResponse) => void
   setWorkspaceLabels: (labels: LabelResponse[]) => void
+  addWorkspaceLabel: (label: LabelResponse) => void
+  mergeWorkspaceLabels: (labels: LabelResponse[]) => void
   setConnectionStatus: (status: HubConnectionStatus) => void
   setLoading: (loading: boolean) => void
   setError: (error: string | null) => void
@@ -85,6 +87,19 @@ export const useBoardStore = create<BoardState>((set, get) => ({
   },
 
   setWorkspaceLabels: (workspaceLabels) => set({ workspaceLabels }),
+  addWorkspaceLabel: (label) =>
+    set((state) => ({
+      workspaceLabels: state.workspaceLabels.some((l) => l.id === label.id)
+        ? state.workspaceLabels
+        : [...state.workspaceLabels, label],
+    })),
+  mergeWorkspaceLabels: (labels) =>
+    set((state) => {
+      if (labels.length === 0) return state
+      const byId = new Map(state.workspaceLabels.map((l) => [l.id, l]))
+      labels.forEach((l) => byId.set(l.id, l))
+      return { workspaceLabels: Array.from(byId.values()) }
+    }),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
