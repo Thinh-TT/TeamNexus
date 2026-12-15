@@ -2,7 +2,7 @@
 
 **Ngày kiểm thử:** 15/12/2026 (giờ Việt Nam)  
 **Phạm vi:** Auth, RBAC & Cold-start · Kanban Core & Real-time · Accountability & Observer  
-**Phiên bản local:** `66161c8` (`develop`). **Production:** `app.teamnexus.cloud` và `api.teamnexus.cloud`. Phiên bản triển khai production chưa xác minh.
+**Phiên bản local:** `66161c8` (`develop`). **Production:** `app.teamnexus.cloud` và `api.teamnexus.cloud`. Phiên bản triển khai: `92e5020f6dc7669bb7ae80bc36348c280deb6b59`
 
 Local dùng Chrome thường và ẩn danh để tách phiên, Vite và Kestrel loopback trên PostgreSQL 18 pgvector. Fixture dùng cookie thật của ứng dụng, provider AI giả tất định và workspace Observer riêng cho từng bộ dữ liệu. Lượt bổ sung production dùng phiên Chrome đã đăng nhập do người dùng chỉ định. Thao tác ghi diễn ra trong workspace riêng `QA Pha 17 - Cold-start` với một thẻ mẫu. Bằng chứng gồm trạng thái UI và log Network đã bỏ giá trị cookie.
 
@@ -76,3 +76,40 @@ Local dùng Chrome thường và ẩn danh để tách phiên, Vite và Kestrel 
 - **Accountability & Observer:** Đã chạy các nhánh duyệt, từ chối và hoàn tác trên đề xuất QA. Điểm và tín hiệu Observer khớp với hành vi hiện hành. RecoveryPlan trùng còn mở. Duyệt đồng thời từ hai hồ sơ cần một lượt browser riêng.
 
 Phiên ghi nhận **5 lỗi chức năng và 4 điểm UX đã xác nhận trên Chrome**. Nghiệm thu Pha 17 tiếp tục mở. PostgreSQL và các tiến trình kiểm thử được tạo riêng cho phiên QA.
+
+## Phiên 17.8 — Tái kiểm thử trình duyệt ngày 15/12/2026
+
+Kiểm thử `704106d` bằng Chrome 159 headless, múi giờ `Asia/Ho_Chi_Minh`, Vite, Kestrel Release, PostgreSQL 18 pgvector riêng và các provider AI giả tất định. Hồ sơ Chrome độc lập theo vai trò. Phiên production dùng hồ sơ khách mới để kiểm tra chuyển hướng OAuth công khai.
+
+| Ca | Kết quả và bằng chứng |
+| --- | --- |
+| AUTH-01 · BUG-17-QA-01 | Local, bước OAuth thiếu phiên tạm, URL lỗi cũ và callback Google/GitHub giả lập đều về `/login?auth=error` và hiện cảnh báo. Production ở `92e5020` về `/?auth=error` và mất cảnh báo sau khi trang giới thiệu tải xong. Đăng nhập mới và hủy đồng ý trên hai nhà cung cấp còn mở. |
+| AUTH-02a/b · RBAC-01 · UX-17-QA-01/02 | Khách được đưa về trang đăng nhập. Phiên hết access token phục hồi theo chuỗi `me 401 → antiforgery 200 → refresh 204 → me 200`. Gửi bình luận `201` có CSRF, đăng xuất `204`, mở lại bảng cần đăng nhập. Chức năng tạo/quản lý bảng, cột và menu quản trị AI được ẩn với Member. Outsider nhận `404` và thông báo tiếng Việt. |
+| KAN-01 · BUG-17-QA-03 | Kéo cột bằng chuột trả `204`, thứ tự mới đồng bộ sang phiên thứ hai và tồn tại sau tải lại. Kéo thẻ trả `200`, hủy kéo không ghi, chèn `503` đưa thẻ trở về vị trí cũ. Đã tạo, đổi tên và xóa bảng, thêm/sửa cột và thêm/sửa/xóa thẻ. Cột còn tham chiếu tới thẻ xóa mềm hiện hướng dẫn và được giữ khi API trả `409`. |
+| KAN-02 · BUG-17-QA-04 | Hai phiên cùng mở chi tiết nhận thêm/sửa/xóa bình luận trực tiếp với `201/200/204`. Khi ngắt mạng một phiên, thẻ đến sau khi nối lại ở mốc khoảng 15,4 giây tính từ lúc ngắt. Bảng khác không nhận thay đổi. |
+| KAN-03 · BUG-17-QA-02 | Calendar → Search trả bốn thẻ ngày 17/12 theo giờ Việt Nam. Khoảng API từ `2026-12-16T17:00:00.000Z` đến `2026-12-17T16:59:59.999Z` loại thẻ có hạn đúng lúc 00:00 ngày 18/12. |
+| ACC-01a/b | Ở 1366 × 768 và zoom 100%, danh sách ba thẻ cuộn được và nút xác nhận nằm trong vùng hiển thị. Lý do từ chối còn sau khi tải lại. Hai phiên duyệt cùng đề xuất nhận đúng một `200` và một `409`. Member không có menu phê duyệt trên bảng. |
+| OBS-02 · BUG-17-QA-05 · UX-17-QA-03/04 | Hai lượt quét khi bật cờ chỉ tạo một RecoveryPlan chờ duyệt. Khi tắt cờ và quét lại, không có mục chờ duyệt mới. Dashboard của workspace trống không hiện cảnh báo của workspace nguồn. Hoàn tác trả `200` và khôi phục người phụ trách cũ. Hộp xác nhận chỉ có mô tả đúng loại kế hoạch khi đã mở Chi tiết. |
+| COLD-01 | Bảng đã mở giữ phiên khi refresh gặp `503` hoặc lỗi mạng, rồi phục hồi ở lần kiểm tra phiên tiếp theo. Khi lỗi nằm ở yêu cầu đọc bảng, nút **Thử lại** tải lại dữ liệu và giữ phiên. |
+| BUG-17-QA-06 · P1 sơ bộ | Lần mở thẳng bảng với access token hết hạn, refresh `503` đưa trình duyệt về `/login`. Sau khi API phục hồi, trình duyệt vẫn ở trang đăng nhập. Mở lại URL bằng tay giúp refresh trả `204` với cookie cũ. |
+
+Lượt này chưa xác minh lại phiên OAuth thực tế, cookie production hoặc sự kiện Render spin-down. Mốc 71,6 giây của Phiên 17.6 là số đo từ cửa sổ QA rỗi. Build Release dùng gói có sẵn có 0 lỗi và 9 cảnh báo NuGet. Ảnh Chrome cục bộ lưu trong `TestResults/phase17-*.png`.
+
+## Phiên 17.9 — Xác minh bản sửa ngày 15/12/2026
+
+**Bản mã kiểm thử local** `96fd4c9`, gồm bản sửa OAuth `704106d`. Chrome 159 chạy với hồ sơ QA riêng trên PostgreSQL 18 pgvector. Các lỗi tạm thời được mô phỏng tại Network của Chrome. Thời gian dưới đây tính từ lần mở URL trong trình duyệt.
+
+| Ca | Kết quả trên Chrome local |
+| --- | --- |
+| BUG-17-QA-06 · Refresh `503` | Thẻ và “Đã kết nối” xuất hiện tại URL ban đầu sau **6,3 giây**. Network ghi lần refresh đầu `503`, lần sau `204`, tiếp theo `me 200`. |
+| BUG-17-QA-06 · Refresh mất kết nối | Khi lần refresh đầu gặp `ERR_CONNECTION_RESET`, bảng tự phục hồi sau **5,7 giây**. |
+| BUG-17-QA-06 · Lỗi kéo dài | Nút **Thử lại** xuất hiện ở lần quan sát **77,4 giây** sau mở URL, gồm thời gian khởi tạo trang trước khi cửa sổ retry 75 giây bắt đầu. Chrome ghi 9 lượt refresh `503`. Bỏ lỗi và bấm nút giúp refresh trả `204`, rồi bảng mở tại URL ban đầu. |
+| AUTH-02b · Phiên hết hạn và CSRF | Refresh `401` chuyển về `/login`. Lỗi cấp CSRF `503` giữ trạng thái chờ. Khi API cấp CSRF hoạt động trở lại và lần refresh đầu trả lỗi CSRF `403`, client lấy token mới rồi gửi đúng một lần nữa và nhận `204`. |
+| COLD-01 · Bảng đã mở | Refresh `503` giữ thẻ trên bảng và trạng thái đăng nhập. Sau khi bỏ lỗi giả lập, lần kiểm tra phiên tiếp theo nhận refresh `204`. |
+| UX-17-QA-03 · Hoàn tác | Với mục thu gọn, chèn `503` vào yêu cầu tải chi tiết hiển thị báo lỗi và khóa nút xác nhận. Bấm **Thử lại** tải chi tiết `200` và hiện đúng thông báo khôi phục người phụ trách, giữ lại thẻ. Mục đã mở Chi tiết cũng hiện thông báo này. Xác nhận hoàn tác trả `200`. |
+
+**K11.** Giữ URL được bảo vệ trong lúc thiếu kết quả xác thực. Các lần kiểm tra phiên đồng thời chia sẻ một yêu cầu đang chạy. **K12.** Tải chi tiết cho xác nhận hoàn tác RecoveryPlan qua API hiện có và dùng lại chi tiết đã tải. Bản ghi cũ thiếu loại kế hoạch tiếp tục dùng mô tả chung.
+
+**Bằng chứng cục bộ.** `TestResults/phase17-fix-network.png` là ảnh dựng từ trích xuất Network đã che cookie, token và ID hành động. `phase17-fix-cold-persistent-retry.png`, `phase17-fix-undo-detail-error.png` và `phase17-fix-undo-collapsed.png` ghi trạng thái màn hình của các ca tương ứng.
+
+**Production chờ nghiệm thu.** GitHub ghi nhận bản triển khai Production gần nhất ở `92e5020` và PR phát hành [#74](https://github.com/Thinh-TT/TeamNexus/pull/74) đang mở. Auth OAuth trên Render và bản web trên Vercel cần được đối chiếu lại sau phát hành. Hai lần đăng nhập mới, hai lần hủy đồng ý tại Google/GitHub và phép đo Render spin-down tối đa 90 giây vẫn mở.
