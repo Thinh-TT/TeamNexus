@@ -1,5 +1,5 @@
 import React from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AiActionLogItem } from '../AiActionLogItem'
 import { getUndoConfirmDescription } from '../../utils/aiActionHelpers'
@@ -454,6 +454,69 @@ describe('AiActionLogItem', () => {
     expect(
       await screen.findByText(/Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ/i)
     ).toBeInTheDocument()
+  })
+
+  it('retries recovery plan details from the collapsed undo confirmation', async () => {
+    const detail: AiActionLogDetail = {
+      ...mockApprovedLog,
+      action: 'RecoveryPlan',
+      basis: {},
+      beforeSnapshot: null,
+      afterSnapshot: { kind: 'ReassignTask' } as AiActionLogDetail['afterSnapshot'],
+      appliedSnapshot: null,
+      createdTaskIds: [],
+    }
+    const onFetchDetail = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(detail)
+    const onUndo = vi.fn().mockResolvedValue(undefined)
+    render(
+      <AiActionLogItem
+        log={detail}
+        onFetchDetail={onFetchDetail}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={onUndo}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tác hành động/ }))
+    expect(await screen.findByText('Không thể tải chi tiết kế hoạch phục hồi.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeDisabled()
+    expect(onUndo).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(await screen.findByText(/Người phụ trách của thẻ sẽ được khôi phục/)).toBeInTheDocument()
+    expect(onFetchDetail).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Hoàn tác' }))
+    })
+    expect(onUndo).toHaveBeenCalledWith(detail.id)
+  })
+
+  it('uses expanded legacy recovery plan details in the confirmation', async () => {
+    const detail: AiActionLogDetail = {
+      ...mockApprovedLog,
+      action: 'RecoveryPlan',
+      basis: {},
+      beforeSnapshot: null,
+      afterSnapshot: null,
+      appliedSnapshot: null,
+      createdTaskIds: [],
+    }
+    const onFetchDetail = vi.fn()
+    render(
+      <AiActionLogItem
+        log={detail}
+        initialDetail={detail}
+        onFetchDetail={onFetchDetail}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onUndo={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tác hành động/ }))
+    expect(await screen.findByText(/Các thay đổi do kế hoạch phục hồi áp dụng/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeEnabled()
+    expect(onFetchDetail).not.toHaveBeenCalled()
   })
 
   it('shows action-specific Undo confirmation text for RecoveryPlan variants (UX-17-QA-03)', () => {

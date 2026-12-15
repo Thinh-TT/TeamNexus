@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 
 function getCookie(name: string): string | null {
   if (typeof document === 'undefined') return null
@@ -21,23 +21,19 @@ export function getXsrfToken(): string | null {
   return inMemoryXsrfToken ?? getCookie('XSRF-TOKEN')
 }
 
-async function fetchXsrfToken(): Promise<string | null> {
-  try {
-    const res = await axios.get<{ token?: string }>(
-      `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/auth/antiforgery?json=true`,
-      { withCredentials: true }
-    )
-    const token =
-      res.data?.token ??
-      (res.headers['x-xsrf-token'] as string | undefined) ??
-      getCookie('XSRF-TOKEN')
-    if (token) {
-      inMemoryXsrfToken = token
-    }
-    return token ?? null
-  } catch {
-    return null
+async function fetchXsrfToken(signal: AxiosRequestConfig['signal']): Promise<string | null> {
+  const res = await axios.get<{ token?: string }>(
+    `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/auth/antiforgery?json=true`,
+    { withCredentials: true, signal }
+  )
+  const token =
+    res.data?.token ??
+    (res.headers['x-xsrf-token'] as string | undefined) ??
+    getCookie('XSRF-TOKEN')
+  if (token) {
+    inMemoryXsrfToken = token
   }
+  return token ?? null
 }
 
 /**
@@ -60,7 +56,8 @@ httpClient.interceptors.request.use(async (config) => {
   if (method && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
     let xsrfToken = getXsrfToken()
     if (!xsrfToken && !config.url?.includes('/auth/antiforgery')) {
-      xsrfToken = await fetchXsrfToken()
+      const tokenRequest = fetchXsrfToken(config.signal)
+      xsrfToken = await (config.url === '/auth/refresh' ? tokenRequest : tokenRequest.catch(() => null))
     }
     if (xsrfToken) {
       config.headers['X-XSRF-TOKEN'] = xsrfToken
@@ -108,6 +105,7 @@ httpClient.interceptors.response.use(
       !originalRequest.url?.includes('/auth/refresh') &&
       !originalRequest.url?.includes('/auth/login')
     ) {
+      originalRequest._retry = true
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })
@@ -116,17 +114,16 @@ httpClient.interceptors.response.use(
           .catch((err) => Promise.reject(err))
       }
 
-      originalRequest._retry = true
       isRefreshing = true
 
       try {
-        await httpClient.post('/auth/refresh')
+        await httpClient.post('/auth/refresh', undefined, { signal: originalRequest.signal })
         processQueue(null)
         return httpClient(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError)
         const refreshStatus = (refreshError as { response?: { status?: number } })?.response?.status
-        if (refreshStatus === 401 || refreshStatus === 403) {
+        if (refreshStatus === 401) {
           window.dispatchEvent(new CustomEvent('auth:unauthorized'))
         }
         return Promise.reject(refreshError)
@@ -144,7 +141,7 @@ httpClient.interceptors.response.use(
     ) {
       originalRequest._csrfRetry = true
       try {
-        const freshToken = await fetchXsrfToken()
+        const freshToken = await fetchXsrfToken(originalRequest.signal)
         if (freshToken) {
           originalRequest.headers['X-XSRF-TOKEN'] = freshToken
         }

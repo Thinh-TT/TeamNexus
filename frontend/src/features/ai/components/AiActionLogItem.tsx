@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   CheckOutlined,
   CloseOutlined,
@@ -162,6 +162,8 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
   const [expanded, setExpanded] = useState(Boolean(initialDetail))
   const [detail, setDetail] = useState<AiActionLogDetail | null>(initialDetail)
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const detailRequest = useRef<Promise<AiActionLogDetail | null> | null>(null)
+  const [undoOpen, setUndoOpen] = useState(false)
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
 
@@ -178,15 +180,30 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
     (typeof basisForSource?.clientName === 'string' && basisForSource.clientName.trim()) ||
     'External MCP Client'
 
-  const handleToggleExpand = async () => {
+  const loadDetail = () => {
+    if (detailRequest.current) return detailRequest.current
+    if (!onFetchDetail) return Promise.resolve(null)
+
+    setIsLoadingDetail(true)
+    const request = Promise.resolve()
+      .then(() => onFetchDetail(log.id))
+      .catch(() => null)
+      .then((data) => {
+        setDetail(data)
+        return data
+      })
+      .finally(() => {
+        detailRequest.current = null
+        setIsLoadingDetail(false)
+      })
+    detailRequest.current = request
+    return request
+  }
+
+  const handleToggleExpand = () => {
     const nextState = !expanded
     setExpanded(nextState)
-    if (nextState && !detail && onFetchDetail) {
-      setIsLoadingDetail(true)
-      const data = await onFetchDetail(log.id)
-      setDetail(data)
-      setIsLoadingDetail(false)
-    }
+    if (nextState && !detail) void loadDetail()
   }
 
   const handleApprove = async () => {
@@ -207,7 +224,15 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
     }
   }
 
+  const requiresUndoDetail = log.action === 'RecoveryPlan' && !detail
+
+  const handleUndoOpenChange = (open: boolean) => {
+    setUndoOpen(open)
+    if (open && requiresUndoDetail) void loadDetail()
+  }
+
   const handleUndo = async () => {
+    if (requiresUndoDetail) return
     await onUndo(log.id)
     if (expanded && onFetchDetail) {
       const data = await onFetchDetail(log.id)
@@ -653,11 +678,20 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
           <Flex justify="flex-end" style={{ marginTop: 4 }}>
             <Popconfirm
               title="Xác nhận hoàn tác"
-              description={getUndoConfirmDescription(log.action, detail)}
+              open={undoOpen}
+              onOpenChange={handleUndoOpenChange}
+              description={requiresUndoDetail ? (
+                isLoadingDetail ? 'Đang tải chi tiết kế hoạch phục hồi…' : (
+                  <Flex vertical align="start" gap={4}>
+                    <Text>Không thể tải chi tiết kế hoạch phục hồi.</Text>
+                    <Button type="link" size="small" onClick={() => void loadDetail()}>Thử lại</Button>
+                  </Flex>
+                )
+              ) : getUndoConfirmDescription(log.action, detail)}
               onConfirm={handleUndo}
               okText="Hoàn tác"
               cancelText="Hủy"
-              okButtonProps={{ danger: true }}
+              okButtonProps={{ danger: true, disabled: requiresUndoDetail || isProcessing }}
             >
               <Button
                 size="small"
