@@ -93,14 +93,14 @@ public static class AuthEndpoints
         ILoggerFactory loggerFactory)
     {
         var logger = loggerFactory.CreateLogger("TeamNexus.Modules.Auth.ExternalLogin");
-        var frontendBaseUrl = configuration["Frontend:BaseUrl"] ?? "http://localhost:5173";
+        var frontendBaseUrl = (configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
 
         var result = await http.AuthenticateAsync(AuthConstants.ExternalScheme);
 
         if (!result.Succeeded || result.Principal is null)
         {
             await http.SignOutAsync(AuthConstants.ExternalScheme);
-            return Results.Redirect($"{frontendBaseUrl}?auth=error");
+            return Results.Redirect($"{frontendBaseUrl}/login?auth=error");
         }
 
         var provider = result.Properties?.Items.TryGetValue("login_provider", out var value) == true
@@ -124,7 +124,7 @@ public static class AuthEndpoints
         {
             logger.LogError(ex, "External login failed for {Provider}.", provider);
             await http.SignOutAsync(AuthConstants.ExternalScheme);
-            return Results.Redirect($"{frontendBaseUrl}?auth=error");
+            return Results.Redirect($"{frontendBaseUrl}/login?auth=error");
         }
     }
 

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/errorMessages'
 import { aiActionApi } from '../services/aiActionApi'
 import type {
   AiActionLog,
@@ -45,22 +46,7 @@ export interface UseAiActionsResult {
 }
 
 const mapHttpError = (err: unknown): { message: string; status: number } => {
-  const errObj = err as {
-    response?: { status?: number; data?: { error?: string; title?: string } }
-    message?: string
-  }
-  const status = errObj?.response?.status ?? 500
-  const serverError =
-    errObj?.response?.data?.error || errObj?.response?.data?.title
-
-  if (status === 400) {
-    return {
-      status,
-      message:
-        serverError ||
-        'Yêu cầu không hợp lệ hoặc dữ liệu hành động AI không khớp.',
-    }
-  }
+  const status = getApiErrorStatus(err) ?? 500
   if (status === 401) {
     return {
       status,
@@ -70,32 +56,30 @@ const mapHttpError = (err: unknown): { message: string; status: number } => {
   if (status === 403) {
     return {
       status,
-      message:
-        serverError ||
-        'Bạn cần quyền Manager hoặc Admin trong workspace này để thực hiện.',
+      message: getApiErrorMessage(
+        err,
+        'Bạn cần quyền Manager hoặc Admin trong workspace này để thực hiện.'
+      ),
     }
   }
   if (status === 404) {
     return {
       status,
-      message: serverError || 'Không tìm thấy bảng hoặc hành động AI này.',
+      message: getApiErrorMessage(err, 'Không tìm thấy bảng hoặc hành động AI này.'),
     }
   }
   if (status === 409) {
     return {
       status,
-      message:
-        serverError ||
-        'Hành động này đã được xử lý ở nơi khác (không còn ở trạng thái chờ).',
+      message: getApiErrorMessage(
+        err,
+        'Hành động này đã được xử lý ở nơi khác (không còn ở trạng thái chờ).'
+      ),
     }
   }
   return {
     status,
-    message:
-      serverError ||
-      (err instanceof Error
-        ? err.message
-        : 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.'),
+    message: getApiErrorMessage(err, 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.'),
   }
 }
 

@@ -27,6 +27,7 @@ import {
 import dayjs from 'dayjs'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
+import { getApiErrorMessage } from '../../../shared/api/errorMessages'
 import { AppHeader } from '../../../shared/components/AppHeader'
 import { BoardModal } from '../components/BoardModal'
 import { BoardTemplateModal } from '../../ai'
@@ -63,9 +64,7 @@ export const BoardListPage: React.FC = () => {
       const data = await boardApi.getBoards(workspaceId)
       setBoards(data)
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Không thể tải danh sách bảng'
+      const errorMsg = getApiErrorMessage(err, 'Không thể tải danh sách bảng')
       message.error(errorMsg)
     } finally {
       setLoading(false)
@@ -86,9 +85,7 @@ export const BoardListPage: React.FC = () => {
       })
       .catch((err: unknown) => {
         if (!ignore) {
-          const errorMsg =
-            (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-            'Không thể tải danh sách bảng'
+          const errorMsg = getApiErrorMessage(err, 'Không thể tải danh sách bảng')
           message.error(errorMsg)
           setLoading(false)
         }
@@ -123,9 +120,7 @@ export const BoardListPage: React.FC = () => {
         message.success(`Đã tạo bảng "${created.name}"`)
       }
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Thao tác thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Thao tác thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -138,9 +133,7 @@ export const BoardListPage: React.FC = () => {
       setBoards((prev) => prev.filter((b) => b.id !== boardId))
       message.success('Đã xoá bảng thành công')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Xoá bảng thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Xoá bảng thất bại')
       message.error(errorMsg)
     }
   }
@@ -194,24 +187,24 @@ export const BoardListPage: React.FC = () => {
                   >
                     Tạo board bằng AI
                   </Button>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    style={{
+                      backgroundColor: '#0075de',
+                      borderColor: '#0075de',
+                      borderRadius: 6,
+                      fontWeight: 600,
+                    }}
+                    onClick={() => {
+                      setEditingBoard(null)
+                      setModalOpen(true)
+                    }}
+                  >
+                    Tạo Bảng Mới
+                  </Button>
                 </>
               )}
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                style={{
-                  backgroundColor: '#0075de',
-                  borderColor: '#0075de',
-                  borderRadius: 6,
-                  fontWeight: 600,
-                }}
-                onClick={() => {
-                  setEditingBoard(null)
-                  setModalOpen(true)
-                }}
-              >
-                Tạo Bảng Mới
-              </Button>
             </Space>
           </Flex>
 
@@ -226,17 +219,19 @@ export const BoardListPage: React.FC = () => {
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description="Workspace chưa có bảng Kanban nào"
               >
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  style={{ backgroundColor: '#0075de', borderColor: '#0075de', marginTop: 12 }}
-                  onClick={() => {
-                    setEditingBoard(null)
-                    setModalOpen(true)
-                  }}
-                >
-                  Tạo bảng đầu tiên
-                </Button>
+                {isManagerOrAdmin && (
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    style={{ backgroundColor: '#0075de', borderColor: '#0075de', marginTop: 12 }}
+                    onClick={() => {
+                      setEditingBoard(null)
+                      setModalOpen(true)
+                    }}
+                  >
+                    Tạo bảng đầu tiên
+                  </Button>
+                )}
               </Empty>
             </Card>
           ) : (
@@ -284,32 +279,36 @@ export const BoardListPage: React.FC = () => {
                         </div>
                       </Flex>
 
-                      <Space size={4} onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          type="text"
-                          size="small"
-                          icon={<EditOutlined />}
-                          onClick={() => {
-                            setEditingBoard(board)
-                            setModalOpen(true)
-                          }}
-                        />
-                        <Popconfirm
-                          title="Xoá bảng này?"
-                          description="Tất cả các cột và thẻ trong bảng sẽ bị xoá."
-                          okText="Xoá"
-                          cancelText="Huỷ"
-                          okButtonProps={{ danger: true }}
-                          onConfirm={() => handleDeleteBoard(board.id)}
-                        >
+                      {isManagerOrAdmin && (
+                        <Space size={4} onClick={(e) => e.stopPropagation()}>
                           <Button
                             type="text"
                             size="small"
-                            danger
-                            icon={<DeleteOutlined />}
+                            aria-label="Sửa bảng"
+                            icon={<EditOutlined />}
+                            onClick={() => {
+                              setEditingBoard(board)
+                              setModalOpen(true)
+                            }}
                           />
-                        </Popconfirm>
-                      </Space>
+                          <Popconfirm
+                            title="Xoá bảng này?"
+                            description="Tất cả các cột và thẻ trong bảng sẽ bị xoá."
+                            okText="Xoá"
+                            cancelText="Huỷ"
+                            okButtonProps={{ danger: true }}
+                            onConfirm={() => handleDeleteBoard(board.id)}
+                          >
+                            <Button
+                              type="text"
+                              size="small"
+                              danger
+                              aria-label="Xoá bảng"
+                              icon={<DeleteOutlined />}
+                            />
+                          </Popconfirm>
+                        </Space>
+                      )}
                     </Flex>
 
                     <Typography.Paragraph

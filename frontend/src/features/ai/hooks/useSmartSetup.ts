@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/errorMessages'
 import { smartSetupApi } from '../services/smartSetupApi'
 import { aiActionApi } from '../services/aiActionApi'
 import type {
@@ -122,35 +123,28 @@ export const useSmartSetup = (): UseSmartSetupResult => {
         return result
       } catch (err: unknown) {
         setStatus('error')
-        const errObj = err as {
-          response?: { status?: number; data?: { error?: string; title?: string } }
-          message?: string
-        }
-        const statusCode = errObj?.response?.status ?? 500
-        const serverError = errObj?.response?.data?.error || errObj?.response?.data?.title
+        const statusCode = getApiErrorStatus(err) ?? 500
         setHttpStatus(statusCode)
-
-        if (statusCode === 400) {
+        if (statusCode === 403) {
           setError(
-            serverError ||
-              'Mô tả không hợp lệ hoặc AI không trả về sub-task nào. Vui lòng nhập mô tả chi tiết hơn.'
-          )
-        } else if (statusCode === 403) {
-          setError(
-            serverError ||
+            getApiErrorMessage(
+              err,
               'Bạn cần quyền Manager hoặc Admin trong workspace này để sử dụng tính năng AI Smart Setup.'
+            )
           )
-        } else if (statusCode === 404) {
-          setError('Bảng làm việc không tồn tại hoặc đã bị xóa.')
         } else if (statusCode === 502) {
           setError(
-            serverError ||
+            getApiErrorMessage(
+              err,
               'AI tạm thời không phản hồi hoặc phản hồi không đúng định dạng. Vui lòng thử lại.'
+            )
           )
         } else {
           setError(
-            serverError ||
-              (err instanceof Error ? err.message : 'Đã xảy ra lỗi trong quá trình phân tích AI. Vui lòng thử lại.')
+            getApiErrorMessage(
+              err,
+              'Đã xảy ra lỗi trong quá trình phân tích AI. Vui lòng thử lại.'
+            )
           )
         }
         return null
@@ -244,39 +238,13 @@ export const useSmartSetup = (): UseSmartSetupResult => {
         return log
       } catch (err: unknown) {
         setStatus('ready')
-        const errObj = err as {
-          response?: { status?: number; data?: { error?: string; title?: string } }
-          message?: string
-        }
-        const statusCode = errObj?.response?.status ?? 500
-        const serverError = errObj?.response?.data?.error || errObj?.response?.data?.title
-        setHttpStatus(statusCode)
-
-        if (statusCode === 400) {
-          setError(
-            serverError ||
-              'Dữ liệu đề xuất không hợp lệ. Vui lòng kiểm tra lại tiêu đề và các thông tin.'
+        setHttpStatus(getApiErrorStatus(err) ?? 500)
+        setError(
+          getApiErrorMessage(
+            err,
+            'Đã xảy ra lỗi khi tạo yêu cầu phê duyệt AI. Vui lòng thử lại.'
           )
-        } else if (statusCode === 403) {
-          setError(
-            serverError ||
-              'Bạn cần quyền Manager hoặc Admin trong workspace này để xác nhận đề xuất.'
-          )
-        } else if (statusCode === 404) {
-          setError('Bảng làm việc không tồn tại hoặc đã bị xóa.')
-        } else if (statusCode === 409) {
-          setError(
-            serverError ||
-              'Hành động này đã được tạo hoặc xử lý ở một phiên khác.'
-          )
-        } else {
-          setError(
-            serverError ||
-              (err instanceof Error
-                ? err.message
-                : 'Đã xảy ra lỗi khi tạo yêu cầu phê duyệt AI. Vui lòng thử lại.')
-          )
-        }
+        )
         return null
       }
     },
@@ -294,20 +262,8 @@ export const useSmartSetup = (): UseSmartSetupResult => {
       setActionLog(updated)
       return updated
     } catch (err: unknown) {
-      const errObj = err as {
-        response?: { status?: number; data?: { error?: string; title?: string } }
-        message?: string
-      }
-      const statusCode = errObj?.response?.status ?? 500
-      const serverError = errObj?.response?.data?.error || errObj?.response?.data?.title
-      setHttpStatus(statusCode)
-      if (statusCode === 409) {
-        setError(
-          serverError || 'Hành động này đã được xử lý ở nơi khác (không còn chờ duyệt).'
-        )
-      } else {
-        setError(serverError || 'Không thể phê duyệt hành động AI này.')
-      }
+      setHttpStatus(getApiErrorStatus(err) ?? 500)
+      setError(getApiErrorMessage(err, 'Không thể phê duyệt hành động AI này.'))
       return null
     } finally {
       setIsActionLoading(false)
@@ -326,20 +282,8 @@ export const useSmartSetup = (): UseSmartSetupResult => {
         setActionLog(updated)
         return updated
       } catch (err: unknown) {
-        const errObj = err as {
-          response?: { status?: number; data?: { error?: string; title?: string } }
-          message?: string
-        }
-        const statusCode = errObj?.response?.status ?? 500
-        const serverError = errObj?.response?.data?.error || errObj?.response?.data?.title
-        setHttpStatus(statusCode)
-        if (statusCode === 409) {
-          setError(
-            serverError || 'Hành động này đã được xử lý ở nơi khác.'
-          )
-        } else {
-          setError(serverError || 'Không thể từ chối hành động AI này.')
-        }
+        setHttpStatus(getApiErrorStatus(err) ?? 500)
+        setError(getApiErrorMessage(err, 'Không thể từ chối hành động AI này.'))
         return null
       } finally {
         setIsActionLoading(false)
@@ -359,20 +303,8 @@ export const useSmartSetup = (): UseSmartSetupResult => {
       setActionLog(updated)
       return updated
     } catch (err: unknown) {
-      const errObj = err as {
-        response?: { status?: number; data?: { error?: string; title?: string } }
-        message?: string
-      }
-      const statusCode = errObj?.response?.status ?? 500
-      const serverError = errObj?.response?.data?.error || errObj?.response?.data?.title
-      setHttpStatus(statusCode)
-      if (statusCode === 409) {
-        setError(
-          serverError || 'Hành động này đã bị hoàn tác hoặc không thể hoàn tác.'
-        )
-      } else {
-        setError(serverError || 'Không thể hoàn tác hành động AI này.')
-      }
+      setHttpStatus(getApiErrorStatus(err) ?? 500)
+      setError(getApiErrorMessage(err, 'Không thể hoàn tác hành động AI này.'))
       return null
     } finally {
       setIsActionLoading(false)

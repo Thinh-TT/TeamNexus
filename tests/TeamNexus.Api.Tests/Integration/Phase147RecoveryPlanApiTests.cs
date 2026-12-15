@@ -462,6 +462,37 @@ public sealed class Phase147RecoveryPlanApiTests : IClassFixture<DatabaseFixture
         Assert.True(observerAlerts >= 1, "The Observer alert must survive the recovery-plan path.");
     }
 
+    [Fact]
+    public async Task Scan_TwiceConsecutively_DeduplicatesPendingRecoveryPlan_AndReDraftsAfterReject()
+    {
+        await using var scenario = await _database.CreateScenarioAsync(autoRecoveryPlanEnabled: true);
+        var (admin, _, workspace, _, _) = await SeedAsync(scenario);
+        using var client = await scenario.AsUserAsync(admin);
+
+        var firstScan = await ScanAsync(client, workspace.Id);
+        Assert.Equal(HttpStatusCode.OK, firstScan.StatusCode);
+
+        var secondScan = await ScanAsync(client, workspace.Id);
+        Assert.Equal(HttpStatusCode.OK, secondScan.StatusCode);
+
+        var plansAfterTwoScans = await LoadPlansAsync(scenario, workspace.Id);
+        var firstPlan = Assert.Single(plansAfterTwoScans);
+        Assert.Equal("Pending", firstPlan.Status);
+
+        var pendingNotifications = await scenario.CountAsync<Notification>(
+            n => n.Type == AgentNotificationTypes.RecoveryPlanPending && n.RecipientUserId == admin.Id);
+        Assert.Equal(1, pendingNotifications);
+
+        var reject = await client.PostJsonAsync($"/api/ai-actions/{firstPlan.Id}/reject", new { note = "Đã xử lý" });
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+
+        var thirdScan = await ScanAsync(client, workspace.Id);
+        Assert.Equal(HttpStatusCode.OK, thirdScan.StatusCode);
+
+        var plansAfterReject = await LoadPlansAsync(scenario, workspace.Id);
+        Assert.Equal(2, plansAfterReject.Count);
+    }
+
     // ---- helpers -----------------------------------------------------------------------------
 
     private static string ReadKind(string? afterSnapshot)

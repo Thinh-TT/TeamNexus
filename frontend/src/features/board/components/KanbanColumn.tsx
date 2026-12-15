@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import {
   CheckCircleOutlined,
   CheckOutlined,
@@ -49,6 +49,7 @@ interface KanbanColumnProps {
    * column rendered without the AI chat wired up simply shows no menu.
    */
   onSendToAiChat?: (task: TaskResponse) => void
+  canManageColumns?: boolean
 }
 
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({
@@ -60,18 +61,28 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onDeleteColumn,
   onCreateTask,
   onSendToAiChat,
+  canManageColumns = true,
 }) => {
   const [isAddingTask, setIsAddingTask] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskAssigneeId, setNewTaskAssigneeId] = useState<string | null>(null)
   const [isSubmittingTask, setIsSubmittingTask] = useState(false)
 
-  const { setNodeRef, isOver } = useDroppable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+    isOver,
+  } = useSortable({
     id: column.id,
     data: {
       type: 'Column',
       column,
     },
+    disabled: !canManageColumns,
   })
 
   const handleQuickAddTask = async () => {
@@ -110,13 +121,18 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
       key: 'delete',
       icon: <DeleteOutlined />,
       danger: true,
-      label: (
+      disabled: Boolean(column.isClarification),
+      label: column.isClarification ? (
+        <Tooltip title="Cột 'Chờ làm rõ' do AI Agent quản lý, không thể xoá.">
+          <span>Xoá cột</span>
+        </Tooltip>
+      ) : (
         <Popconfirm
           title="Xoá cột này?"
           description={
             tasks.length > 0
-              ? `Cột đang có ${tasks.length} thẻ. Bạn phải chuyển hoặc xoá hết thẻ trước khi xoá cột (theo quy định hệ thống).`
-              : 'Hành động này không thể hoàn tác.'
+              ? `Cột đang có ${tasks.length} thẻ. Hãy di chuyển toàn bộ thẻ sang cột khác trước khi xoá cột. Lưu ý: cột từng chứa thẻ (kể cả thẻ đã xoá mềm) không thể xoá để bảo toàn dữ liệu tham chiếu.`
+              : 'Hành động này không thể hoàn tác. Lưu ý: nếu cột từng chứa thẻ đã xoá mềm, hệ thống sẽ giữ lại cột để bảo toàn dữ liệu tham chiếu.'
           }
           okText="Xoá"
           cancelText="Huỷ"
@@ -143,7 +159,9 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
         borderRadius: 10,
         backgroundColor: isOver ? '#f2f9ff' : '#f6f5f4',
         border: isOver ? '1.5px dashed #0075de' : '1px solid transparent',
-        transition: 'background-color 0.16s ease, border-color 0.16s ease',
+        transform: CSS.Transform.toString(transform),
+        transition: transition || 'background-color 0.16s ease, border-color 0.16s ease',
+        opacity: isDragging ? 0.5 : 1,
         maxHeight: 'calc(100vh - 155px)',
       }}
     >
@@ -155,7 +173,19 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           padding: '12px 12px 6px 12px',
         }}
       >
-        <Flex align="center" gap={6} style={{ overflow: 'hidden', minWidth: 0, flex: 1 }}>
+        <Flex
+          align="center"
+          gap={6}
+          data-testid={`column-drag-handle-${column.id}`}
+          {...(canManageColumns ? { ...attributes, ...listeners } : {})}
+          style={{
+            overflow: 'hidden',
+            minWidth: 0,
+            flex: 1,
+            cursor: canManageColumns ? 'grab' : 'default',
+            userSelect: canManageColumns ? 'none' : undefined,
+          }}
+        >
           {column.isDone ? (
             <Tooltip title="Cột hoàn thành (Done)">
               <CheckCircleOutlined style={{ color: '#1aae39', fontSize: 14, flexShrink: 0 }} />
@@ -241,13 +271,16 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               onClick={() => setIsAddingTask(true)}
             />
           </Tooltip>
-          <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-            <Button
-              type="text"
-              size="small"
-              icon={<MoreOutlined style={{ fontSize: 14, color: '#615d59' }} />}
-            />
-          </Dropdown>
+          {canManageColumns && (
+            <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+              <Button
+                type="text"
+                size="small"
+                icon={<MoreOutlined style={{ fontSize: 14, color: '#615d59' }} />}
+                aria-label="Quản lý cột"
+              />
+            </Dropdown>
+          )}
         </Space>
       </Flex>
 

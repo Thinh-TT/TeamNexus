@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -54,8 +55,8 @@ public static class TaskSearchEndpoints
         bool? unassigned,
         string? labelIds,
         string? priority,
-        DateTimeOffset? dueFrom,
-        DateTimeOffset? dueTo,
+        string? dueFrom,
+        string? dueTo,
         bool? overdue,
         bool? includeDone,
         int? take,
@@ -72,8 +73,8 @@ public static class TaskSearchEndpoints
             Unassigned: unassigned ?? false,
             LabelIds: ParseLabelIds(labelIds),
             Priority: ParsePriority(priority),
-            DueFrom: ToUtc(dueFrom),
-            DueTo: ToUtc(dueTo),
+            DueFrom: ParseDueBound(dueFrom, endOfDay: false, "dueFrom"),
+            DueTo: ParseDueBound(dueTo, endOfDay: true, "dueTo"),
             Overdue: overdue ?? false,
             IncludeDone: includeDone ?? true,
             Take: ClampTake(take),
@@ -197,12 +198,41 @@ public static class TaskSearchEndpoints
 
     /// <summary>
     /// Npgsql refuses a <see cref="DateTimeOffset"/> whose offset is not zero when writing to
-    /// <c>timestamptz</c>, and a client is entitled to send <c>2026-06-15T09:00:00+07:00</c>. The
-    /// value is an instant, so normalizing preserves the meaning (Phase 10's due-date bug, guarded
-    /// here so the search cannot reintroduce it on the read path).
+    /// <c>timestamptz</c>, and a client is entitled to send <c>2026-06-15T09:00:00+07:00</c> or a
+    /// bare date <c>2026-12-17</c> (start/end of UTC day). Normalizing preserves both contracts.
     /// </summary>
-    private static DateTimeOffset? ToUtc(DateTimeOffset? value)
-        => value?.ToUniversalTime();
+    private static DateTimeOffset? ParseDueBound(string? raw, bool endOfDay, string paramName)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        var trimmed = raw.Trim();
+        if (DateOnly.TryParseExact(
+                trimmed,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var dateOnly))
+        {
+            return endOfDay
+                ? new DateTimeOffset(dateOnly.Year, dateOnly.Month, dateOnly.Day, 23, 59, 59, 999, TimeSpan.Zero)
+                    .AddTicks(9999)
+                : new DateTimeOffset(dateOnly.Year, dateOnly.Month, dateOnly.Day, 0, 0, 0, TimeSpan.Zero);
+        }
+
+        if (DateTimeOffset.TryParse(
+                trimmed,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var parsed))
+        {
+            return parsed.ToUniversalTime();
+        }
+
+        throw new BadRequestException($"Invalid {paramName}: expected ISO-8601 date or timestamp.");
+    }
 
     /// <summary>
     /// Clamps the page size instead of rejecting it: <c>take</c> is a UI tuning knob, not client input

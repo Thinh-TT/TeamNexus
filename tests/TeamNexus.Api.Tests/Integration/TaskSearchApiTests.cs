@@ -320,6 +320,25 @@ public sealed class TaskSearchApiTests : IClassFixture<DatabaseFixture>
     }
 
     [Fact]
+    public async Task DueDateRange_SupportsBareDateOnlyFormat()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var (me, workspace, board, todo, _) = await SeedAsync(scenario);
+
+        var dueAtNoon = new DateTimeOffset(2026, 12, 17, 12, 30, 0, TimeSpan.Zero);
+        await SeedTaskAsync(scenario, board, todo, "Hạn giữa ngày", me.Id, dueDate: dueAtNoon, updatedAt: dueAtNoon);
+
+        using var client = await scenario.AsUserAsync(me);
+        var response = await client.GetAsync(
+            $"/api/workspaces/{workspace.Id}/tasks/search?dueFrom=2026-12-17&dueTo=2026-12-17");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<SearchDto>();
+        Assert.Single(result!.Items);
+        Assert.Equal("Hạn giữa ngày", result.Items[0].Task.Title);
+    }
+
+    [Fact]
     public async Task OverdueFilter_KeepsOnlyOpenTasksPastTheirDueDate()
     {
         await using var scenario = await _database.CreateScenarioAsync();

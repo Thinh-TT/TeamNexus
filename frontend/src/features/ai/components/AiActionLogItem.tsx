@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   CheckOutlined,
   CloseOutlined,
@@ -28,7 +28,7 @@ import type {
   AiActionLogDetail,
   AiActionStatus,
 } from '../types/aiAction.types'
-import { formatDateTime } from '../utils/aiActionHelpers'
+import { formatDateTime, getUndoConfirmDescription } from '../utils/aiActionHelpers'
 import { RecoveryPlanCard } from './RecoveryPlanCard'
 
 const { Text, Paragraph } = Typography
@@ -119,26 +119,6 @@ interface AiActionLogItemProps {
   isProcessing?: boolean
 }
 
-const getUndoConfirmDescription = (action: string): string => {
-  switch (action) {
-    case 'CreateBoardFromTemplate':
-      return 'Board và mọi thẻ trong đó sẽ bị ẩn khỏi không gian làm việc. Bạn có chắc chắn muốn hoàn tác?'
-    case 'UpdateTaskFields':
-      return 'Các trường của thẻ sẽ được khôi phục về giá trị trước khi áp dụng. Bạn có chắc chắn muốn hoàn tác?'
-    case 'MoveTaskToColumn':
-    case 'GitHubPrMoveTask':
-      return 'Thẻ công việc sẽ được chuyển trở lại cột trước đó. Bạn có chắc chắn muốn hoàn tác?'
-    case 'PostComment':
-      return 'Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
-    case 'PostAttachment':
-      return 'Tệp đính kèm do hành động này tạo sẽ bị xóa khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
-    case 'CreateKnowledgeDocument':
-      return 'Hành động sẽ được đánh dấu Đã hoàn tác (tài liệu tri thức đang chờ xử lý sẽ không bị xóa tự động). Bạn có chắc chắn muốn hoàn tác?'
-    default:
-      return 'Các thẻ công việc do hành động này tạo sẽ bị xóa mềm khỏi bảng. Bạn có chắc chắn muốn hoàn tác?'
-  }
-}
-
 const renderStatusTag = (status: AiActionStatus) => {
   switch (status) {
     case 'Pending':
@@ -182,6 +162,8 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
   const [expanded, setExpanded] = useState(Boolean(initialDetail))
   const [detail, setDetail] = useState<AiActionLogDetail | null>(initialDetail)
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const detailRequest = useRef<Promise<AiActionLogDetail | null> | null>(null)
+  const [undoOpen, setUndoOpen] = useState(false)
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [rejectNote, setRejectNote] = useState('')
 
@@ -198,15 +180,30 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
     (typeof basisForSource?.clientName === 'string' && basisForSource.clientName.trim()) ||
     'External MCP Client'
 
-  const handleToggleExpand = async () => {
+  const loadDetail = () => {
+    if (detailRequest.current) return detailRequest.current
+    if (!onFetchDetail) return Promise.resolve(null)
+
+    setIsLoadingDetail(true)
+    const request = Promise.resolve()
+      .then(() => onFetchDetail(log.id))
+      .catch(() => null)
+      .then((data) => {
+        setDetail(data)
+        return data
+      })
+      .finally(() => {
+        detailRequest.current = null
+        setIsLoadingDetail(false)
+      })
+    detailRequest.current = request
+    return request
+  }
+
+  const handleToggleExpand = () => {
     const nextState = !expanded
     setExpanded(nextState)
-    if (nextState && !detail && onFetchDetail) {
-      setIsLoadingDetail(true)
-      const data = await onFetchDetail(log.id)
-      setDetail(data)
-      setIsLoadingDetail(false)
-    }
+    if (nextState && !detail) void loadDetail()
   }
 
   const handleApprove = async () => {
@@ -227,7 +224,15 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
     }
   }
 
+  const requiresUndoDetail = log.action === 'RecoveryPlan' && !detail
+
+  const handleUndoOpenChange = (open: boolean) => {
+    setUndoOpen(open)
+    if (open && requiresUndoDetail) void loadDetail()
+  }
+
   const handleUndo = async () => {
+    if (requiresUndoDetail) return
     await onUndo(log.id)
     if (expanded && onFetchDetail) {
       const data = await onFetchDetail(log.id)
@@ -673,11 +678,20 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
           <Flex justify="flex-end" style={{ marginTop: 4 }}>
             <Popconfirm
               title="Xác nhận hoàn tác"
-              description={getUndoConfirmDescription(log.action)}
+              open={undoOpen}
+              onOpenChange={handleUndoOpenChange}
+              description={requiresUndoDetail ? (
+                isLoadingDetail ? 'Đang tải chi tiết kế hoạch phục hồi…' : (
+                  <Flex vertical align="start" gap={4}>
+                    <Text>Không thể tải chi tiết kế hoạch phục hồi.</Text>
+                    <Button type="link" size="small" onClick={() => void loadDetail()}>Thử lại</Button>
+                  </Flex>
+                )
+              ) : getUndoConfirmDescription(log.action, detail)}
               onConfirm={handleUndo}
               okText="Hoàn tác"
               cancelText="Hủy"
-              okButtonProps={{ danger: true }}
+              okButtonProps={{ danger: true, disabled: requiresUndoDetail || isProcessing }}
             >
               <Button
                 size="small"

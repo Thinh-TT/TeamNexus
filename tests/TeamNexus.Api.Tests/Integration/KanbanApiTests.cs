@@ -441,6 +441,37 @@ public sealed class KanbanApiTests : IClassFixture<DatabaseFixture>
     }
 
     [Fact]
+    public async Task Comment_Update_PersistsAndBroadcastsCommentUpdatedEvent()
+    {
+        var boardEvents = new RecordingBoardEventPublisher();
+        await using var scenario = await _database.CreateScenarioAsync(boardEvents: boardEvents);
+        var (user, _, board, todo, _) = await SeedAsync(scenario);
+        var task = await scenario.CreateTaskAsync(board, todo, user, "Task sửa comment");
+        using var client = await scenario.AsUserAsync(user);
+
+        var create = await client.PostJsonAsync(
+            $"/api/tasks/{task.Id}/comments",
+            new { content = "Nội dung cũ" });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var created = await create.Content.ReadFromJsonAsync<CommentResponse>();
+        Assert.NotNull(created);
+
+        var update = await client.PutJsonAsync(
+            $"/api/tasks/{task.Id}/comments/{created!.Id}",
+            new { content = "Nội dung đã cập nhật" });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        var updated = await update.Content.ReadFromJsonAsync<CommentResponse>();
+        Assert.NotNull(updated);
+        Assert.Equal("Nội dung đã cập nhật", updated!.Content);
+
+        var evt = Assert.Single(boardEvents.CommentUpdatedEvents);
+        Assert.Equal(board.Id, evt.BoardId);
+        Assert.Equal(created.Id, evt.Comment.Id);
+        Assert.Equal("Nội dung đã cập nhật", evt.Comment.Content);
+    }
+
+    [Fact]
     public async Task Labels_AreScopedToTheWorkspaceAndCanBeAttached()
     {
         await using var scenario = await _database.CreateScenarioAsync();

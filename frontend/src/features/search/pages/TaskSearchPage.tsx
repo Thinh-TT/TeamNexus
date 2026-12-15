@@ -98,6 +98,20 @@ export const TaskSearchPage: React.FC = () => {
     setSearchParams(new URLSearchParams(), { replace: true })
   }
 
+  const hasActiveFilters = Boolean(
+    hasQuery ||
+      filters.q?.trim() ||
+      filters.boardId ||
+      filters.assigneeId ||
+      filters.unassigned ||
+      (filters.labelIds && filters.labelIds.length > 0) ||
+      filters.priority ||
+      filters.dueFrom ||
+      filters.dueTo ||
+      filters.overdue ||
+      filters.includeDone === false
+  )
+
   return (
     <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <AppHeader workspaceId={workspaceId} />
@@ -151,7 +165,7 @@ export const TaskSearchPage: React.FC = () => {
             loading={loading}
             loadingMore={loadingMore}
             hasMore={hasMore}
-            hasQuery={hasQuery}
+            hasQuery={hasActiveFilters}
             onLoadMore={loadMore}
           />
         </Flex>

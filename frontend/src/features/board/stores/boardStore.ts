@@ -11,6 +11,14 @@ import type {
 } from '../types/board.types'
 import type { AgentRunProgressEvent } from '../../ai/types/agentRun.types'
 
+export interface CommentRealtimeEvent {
+  type: 'added' | 'updated' | 'deleted'
+  taskId: string
+  comment?: CommentResponse
+  commentId?: string
+  seq: number
+}
+
 interface BoardState {
   board: BoardResponse | null
   columns: ColumnResponse[]
@@ -20,6 +28,8 @@ interface BoardState {
   connectionStatus: HubConnectionStatus
   isLoading: boolean
   error: string | null
+  errorStatus: number | null
+  lastCommentEvent: CommentRealtimeEvent | null
 
   // ---- State setters ----
   setBoard: (board: BoardResponse) => void
@@ -28,7 +38,7 @@ interface BoardState {
   mergeWorkspaceLabels: (labels: LabelResponse[]) => void
   setConnectionStatus: (status: HubConnectionStatus) => void
   setLoading: (loading: boolean) => void
-  setError: (error: string | null) => void
+  setError: (error: string | null, errorStatus?: number | null) => void
   setActiveTask: (task: TaskResponse | null) => void
 
   // ---- Optimistic Actions ----
@@ -51,6 +61,7 @@ interface BoardState {
   applyColumnsReordered: (items: ColumnPositionItem[]) => void
   applyColumnDeleted: (columnId: string) => void
   applyCommentAdded: (comment: CommentResponse) => void
+  applyCommentUpdated: (comment: CommentResponse) => void
   applyCommentDeleted: (commentId: string, taskId: string) => void
   applyAgentRunProgress: (event: AgentRunProgressEvent) => void
 
@@ -68,6 +79,8 @@ export const useBoardStore = create<BoardState>((set, get) => ({
   connectionStatus: 'disconnected',
   isLoading: false,
   error: null,
+  errorStatus: null,
+  lastCommentEvent: null,
 
   setBoard: (board) => {
     const sortedColumns = [...board.columns].sort((a, b) => a.position - b.position)
@@ -77,12 +90,21 @@ export const useBoardStore = create<BoardState>((set, get) => ({
       tasksByColumn[col.id] = [...(col.tasks ?? [])].sort((a, b) => a.position - b.position)
     })
 
+    const currentActive = get().activeTask
+    const refreshedActive = currentActive
+      ? Object.values(tasksByColumn)
+          .flat()
+          .find((t) => t.id === currentActive.id) ?? currentActive
+      : null
+
     set({
       board,
       columns: sortedColumns,
       tasksByColumn,
+      activeTask: refreshedActive,
       isLoading: false,
       error: null,
+      errorStatus: null,
     })
   },
 
@@ -102,7 +124,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     }),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
   setLoading: (isLoading) => set({ isLoading }),
-  setError: (error) => set({ error }),
+  setError: (error, errorStatus = null) => set({ error, errorStatus: error ? errorStatus : null }),
   setActiveTask: (activeTask) => set({ activeTask }),
 
   // ---- Optimistic Move Task ----
@@ -368,7 +390,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
   },
 
   applyCommentAdded: (comment) => {
-    const { tasksByColumn, activeTask } = get()
+    const { tasksByColumn, activeTask, lastCommentEvent } = get()
     const newTasksByColumn: Record<string, TaskResponse[]> = {}
 
     Object.entries(tasksByColumn).forEach(([colId, tasks]) => {
@@ -383,11 +405,29 @@ export const useBoardStore = create<BoardState>((set, get) => ({
         activeTask?.id === comment.taskId
           ? { ...activeTask, commentCount: activeTask.commentCount + 1 }
           : activeTask,
+      lastCommentEvent: {
+        type: 'added',
+        taskId: comment.taskId,
+        comment,
+        seq: (lastCommentEvent?.seq ?? 0) + 1,
+      },
     })
   },
 
-  applyCommentDeleted: (_commentId, taskId) => {
-    const { tasksByColumn, activeTask } = get()
+  applyCommentUpdated: (comment) => {
+    const { lastCommentEvent } = get()
+    set({
+      lastCommentEvent: {
+        type: 'updated',
+        taskId: comment.taskId,
+        comment,
+        seq: (lastCommentEvent?.seq ?? 0) + 1,
+      },
+    })
+  },
+
+  applyCommentDeleted: (commentId, taskId) => {
+    const { tasksByColumn, activeTask, lastCommentEvent } = get()
     const newTasksByColumn: Record<string, TaskResponse[]> = {}
 
     Object.entries(tasksByColumn).forEach(([colId, tasks]) => {
@@ -402,6 +442,12 @@ export const useBoardStore = create<BoardState>((set, get) => ({
         activeTask?.id === taskId
           ? { ...activeTask, commentCount: Math.max(0, activeTask.commentCount - 1) }
           : activeTask,
+      lastCommentEvent: {
+        type: 'deleted',
+        taskId,
+        commentId,
+        seq: (lastCommentEvent?.seq ?? 0) + 1,
+      },
     })
   },
 

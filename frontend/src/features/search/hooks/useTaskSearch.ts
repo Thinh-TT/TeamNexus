@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
+import { getApiErrorMessage } from '../../../shared/api/errorMessages'
 import { searchApi } from '../services/searchApi'
 import type { TaskSearchFilters, TaskSearchItem, TaskSearchResponse } from '../types/search.types'
 
@@ -56,9 +57,7 @@ export function useTaskSearch(
         }
       } catch (err: unknown) {
         if (requestId === activeRequestIdRef.current) {
-          const msg =
-            (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-            'Không thể thực hiện tìm kiếm'
+          const msg = getApiErrorMessage(err, 'Không thể thực hiện tìm kiếm')
           setError(msg)
           message.error(msg)
         }
@@ -100,9 +99,7 @@ export function useTaskSearch(
       setNextCursor(res.nextCursor)
       setHasMore(res.hasMore)
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Không thể tải thêm kết quả'
+      const msg = getApiErrorMessage(err, 'Không thể tải thêm kết quả')
       message.error(msg)
     } finally {
       setLoadingMore(false)

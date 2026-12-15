@@ -20,12 +20,14 @@ interface NotificationDrawerProps {
   open: boolean
   onClose: () => void
   workspaceId?: string
+  filterWorkspaceId?: string
 }
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   open,
   onClose,
   workspaceId,
+  filterWorkspaceId,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'unread'>('unread')
   const {
@@ -36,7 +38,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     reload,
     markRead,
     markAllRead,
-  } = useNotifications(filterType === 'unread' ? false : undefined)
+  } = useNotifications(filterType === 'unread' ? false : undefined, filterWorkspaceId)
 
   useEffect(() => {
     if (open) {

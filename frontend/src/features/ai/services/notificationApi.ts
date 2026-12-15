@@ -12,6 +12,7 @@ export const notificationApi = {
     isRead?: boolean
     take?: number
     kind?: 'observer' | 'agent' | 'member'
+    workspaceId?: string
   }): Promise<NotificationListResponse> => {
     const queryParams: Record<string, string | number> = {}
     if (typeof params?.isRead === 'boolean') {
@@ -22,6 +23,9 @@ export const notificationApi = {
     }
     if (params?.kind) {
       queryParams.kind = params.kind
+    }
+    if (params?.workspaceId) {
+      queryParams.workspaceId = params.workspaceId
     }
     const res = await httpClient.get<NotificationListResponse>('/notifications', {
       params: queryParams,

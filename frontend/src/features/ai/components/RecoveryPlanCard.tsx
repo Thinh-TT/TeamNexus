@@ -20,6 +20,7 @@ import {
   CloseOutlined,
   UndoOutlined,
 } from '@ant-design/icons'
+import { getApiErrorMessage } from '../../../shared/api/errorMessages'
 import { aiActionApi } from '../services/aiActionApi'
 import type { AiActionLog, AiActionLogDetail } from '../types/aiAction.types'
 import type { RecoveryPlanSnapshot } from '../types/jev.types'
@@ -69,8 +70,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
       const updated = await aiActionApi.approveAiAction(actionLog.id)
       onActionSuccess?.(updated)
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      setError(axiosErr.response?.data?.message || 'Không thể phê duyệt kế hoạch phục hồi.')
+      setError(getApiErrorMessage(err, 'Không thể phê duyệt kế hoạch phục hồi.'))
     } finally {
       setIsActing(false)
     }
@@ -83,8 +83,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
       const updated = await aiActionApi.rejectAiAction(actionLog.id)
       onActionSuccess?.(updated)
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      setError(axiosErr.response?.data?.message || 'Không thể từ chối kế hoạch phục hồi.')
+      setError(getApiErrorMessage(err, 'Không thể từ chối kế hoạch phục hồi.'))
     } finally {
       setIsActing(false)
     }
@@ -97,8 +96,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
       const updated = await aiActionApi.undoAiAction(actionLog.id)
       onActionSuccess?.(updated)
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } }
-      setError(axiosErr.response?.data?.message || 'Không thể hoàn tác hành động.')
+      setError(getApiErrorMessage(err, 'Không thể hoàn tác hành động.'))
     } finally {
       setIsActing(false)
     }

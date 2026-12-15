@@ -209,7 +209,7 @@ describe('BoardView', () => {
   it('renders AI Smart Setup inside Công cụ AI dropdown and opens the modal on click', async () => {
     renderComponent()
 
-    const aiDropdownBtn = screen.getByTestId('board-ai-assistant-dropdown')
+    const aiDropdownBtn = await screen.findByTestId('board-ai-assistant-dropdown')
     expect(aiDropdownBtn).toBeInTheDocument()
     expect(aiDropdownBtn).toHaveTextContent('Công cụ AI')
     fireEvent.click(aiDropdownBtn)
@@ -307,7 +307,7 @@ describe('BoardView', () => {
     expect(screen.queryByRole('button', { name: /Cài đặt/i })).not.toBeInTheDocument()
   })
 
-  it('hides AI Observer in Công cụ AI dropdown when user is only a Member', async () => {
+  it('hides Manager-only AI tools and column management when user is only a Member, while keeping Hỏi AI', async () => {
     vi.mocked(httpClient.get).mockImplementation(async (url: string) => {
       if (url === '/workspaces') {
         return {
@@ -323,12 +323,50 @@ describe('BoardView', () => {
       expect(httpClient.get).toHaveBeenCalledWith('/workspaces')
     })
 
-    fireEvent.click(screen.getByTestId('board-ai-assistant-dropdown'))
-
     await waitFor(() => {
-      expect(screen.getByText('AI Smart Setup')).toBeInTheDocument()
-      expect(screen.queryByText('AI Observer')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('board-ai-assistant-dropdown')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Thêm cột' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Thêm cột mới')).not.toBeInTheDocument()
     })
+
+    expect(screen.getByTestId('board-ask-ai-btn')).toBeInTheDocument()
+    expect(aiActionApi.listAiActions).not.toHaveBeenCalled()
+  })
+
+  it('renders 404 Result screen without Retry when board cannot be accessed', () => {
+    const prevBoard = mockUseBoardResult.board
+    ;(mockUseBoardResult as Record<string, unknown>).board = null
+    ;(mockUseBoardResult as Record<string, unknown>).error =
+      'Không tìm thấy bảng công việc hoặc bạn không có quyền truy cập.'
+    ;(mockUseBoardResult as Record<string, unknown>).errorStatus = 404
+
+    renderComponent()
+
+    expect(screen.getByText('Không thể truy cập bảng công việc')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Thử lại/i })).not.toBeInTheDocument()
+
+    ;(mockUseBoardResult as Record<string, unknown>).board = prevBoard
+    ;(mockUseBoardResult as Record<string, unknown>).error = null
+    ;(mockUseBoardResult as Record<string, unknown>).errorStatus = null
+  })
+
+  it('renders error Result screen with Retry button on transient 5xx/network failure', () => {
+    const prevBoard = mockUseBoardResult.board
+    ;(mockUseBoardResult as Record<string, unknown>).board = null
+    ;(mockUseBoardResult as Record<string, unknown>).error =
+      'Máy chủ đang bận hoặc đang khởi động lại. Vui lòng thử lại sau ít giây.'
+    ;(mockUseBoardResult as Record<string, unknown>).errorStatus = 503
+
+    renderComponent()
+
+    expect(screen.getByText('Không thể tải bảng Kanban')).toBeInTheDocument()
+    const retryBtn = screen.getByRole('button', { name: /Thử lại/i })
+    fireEvent.click(retryBtn)
+    expect(mockUseBoardResult.refetch).toHaveBeenCalledTimes(1)
+
+    ;(mockUseBoardResult as Record<string, unknown>).board = prevBoard
+    ;(mockUseBoardResult as Record<string, unknown>).error = null
+    ;(mockUseBoardResult as Record<string, unknown>).errorStatus = null
   })
 
   it('displays reconnect button when disconnected and triggers reconnect on click', () => {
