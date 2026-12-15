@@ -1,7 +1,9 @@
 # Báo cáo QA trình duyệt Pha 17
 
-**Ngày kiểm thử:** 15/12/2026 (giờ Việt Nam)  
-**Phạm vi:** Auth, RBAC & Cold-start · Kanban Core & Real-time · Accountability & Observer  
+**Ngày kiểm thử:** 15/12/2026 (giờ Việt Nam)
+
+**Phạm vi:** Auth, RBAC & Cold-start · Kanban Core & Real-time · Accountability & Observer
+
 **Phiên bản local:** `66161c8` (`develop`). **Production:** `app.teamnexus.cloud` và `api.teamnexus.cloud`. Phiên bản triển khai: `92e5020f6dc7669bb7ae80bc36348c280deb6b59`
 
 Local dùng Chrome thường và ẩn danh để tách phiên, Vite và Kestrel loopback trên PostgreSQL 18 pgvector. Fixture dùng cookie thật của ứng dụng, provider AI giả tất định và workspace Observer riêng cho từng bộ dữ liệu. Lượt bổ sung production dùng phiên Chrome đã đăng nhập do người dùng chỉ định. Thao tác ghi diễn ra trong workspace riêng `QA Pha 17 - Cold-start` với một thẻ mẫu. Bằng chứng gồm trạng thái UI và log Network đã bỏ giá trị cookie.
@@ -112,4 +114,6 @@ Lượt này chưa xác minh lại phiên OAuth thực tế, cookie production h
 
 **Bằng chứng cục bộ.** `TestResults/phase17-fix-network.png` là ảnh dựng từ trích xuất Network đã che cookie, token và ID hành động. `phase17-fix-cold-persistent-retry.png`, `phase17-fix-undo-detail-error.png` và `phase17-fix-undo-collapsed.png` ghi trạng thái màn hình của các ca tương ứng.
 
-**Production chờ nghiệm thu.** GitHub ghi nhận bản triển khai Production gần nhất ở `92e5020` và PR phát hành [#74](https://github.com/Thinh-TT/TeamNexus/pull/74) đang mở. Auth OAuth trên Render và bản web trên Vercel cần được đối chiếu lại sau phát hành. Hai lần đăng nhập mới, hai lần hủy đồng ý tại Google/GitHub và phép đo Render spin-down tối đa 90 giây vẫn mở.
+**Cổng kỹ thuật local.** Lint, TypeScript, build frontend và EF model drift đã đạt. Vitest đạt **890/890** trên 141 tệp với ba worker. Hồi quy Auth, Landing và Undo trên mã đưa lên PR đạt **30/30**. Build backend có 0 lỗi và 3 cảnh báo NuGet `NU1900/NU1902/NU1903`. Bộ backend đầy đủ trên PostgreSQL 18 pgvector có **1.595 đạt, 1 lỗi, 0 bỏ qua**. Ca `AgentRun_CancelStopsTheRunAndRecordsCancelled` nhận `409` thay vì `200` ở lượt đầy đủ, sau đó chạy riêng đạt **1/1**.
+
+**Production chờ nghiệm thu.** Bản sửa nằm trong PR nháp [#75](https://github.com/Thinh-TT/TeamNexus/pull/75). GitHub ghi nhận bản triển khai Production gần nhất ở `92e5020` và PR phát hành [#74](https://github.com/Thinh-TT/TeamNexus/pull/74) đang mở. API trên Render và web trên Vercel cần được đối chiếu lại sau phát hành. Hai lần đăng nhập mới, hai lần hủy đồng ý tại Google/GitHub và phép đo Render spin-down tối đa 90 giây vẫn mở.
