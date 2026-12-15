@@ -69,7 +69,7 @@ public interface INotificationService
     /// The unread count is computed over the <b>same</b> filter, so the badge always explains the list.
     /// </param>
     Task<NotificationListResponse> ListAsync(
-        Guid userId, bool? isRead, IReadOnlyList<string>? kind, int take, CancellationToken ct = default);
+        Guid userId, bool? isRead, IReadOnlyList<string>? kind, int take, CancellationToken ct = default, Guid? workspaceId = null);
 
     /// <summary>Marks one notification read; 404 when it is not this recipient's (idempotent).</summary>
     Task<NotificationResponse> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken ct = default);
@@ -285,13 +285,18 @@ public sealed class NotificationService : INotificationService
     }
 
     public async Task<NotificationListResponse> ListAsync(
-        Guid userId, bool? isRead, IReadOnlyList<string>? kind, int take, CancellationToken ct = default)
+        Guid userId, bool? isRead, IReadOnlyList<string>? kind, int take, CancellationToken ct = default, Guid? workspaceId = null)
     {
         var limit = take <= 0 ? DefaultListTake : Math.Clamp(take, 1, MaxListTake);
 
         var query = _db.Notifications
             .AsNoTracking()
             .Where(n => n.RecipientUserId == userId);
+
+        if (workspaceId.HasValue)
+        {
+            query = query.Where(n => n.WorkspaceId == workspaceId.Value);
+        }
 
         if (isRead.HasValue)
         {
@@ -311,10 +316,15 @@ public sealed class NotificationService : INotificationService
             .ToListAsync(ct);
 
         // Unread count is a total, not the count within the page (badge semantics) — and it honours the
-        // same type filter, so `kind=observer&isRead=false` answers "how many Observer alerts are
-        // waiting for me", which is what the dashboard tile needs.
+        // same type & workspace filters, so `kind=observer&isRead=false&workspaceId=...` answers "how many
+        // Observer alerts are waiting for me in this workspace", which is what the dashboard tile needs.
         var unreadQuery = _db.Notifications
             .Where(n => n.RecipientUserId == userId && !n.IsRead);
+
+        if (workspaceId.HasValue)
+        {
+            unreadQuery = unreadQuery.Where(n => n.WorkspaceId == workspaceId.Value);
+        }
 
         if (kind is { Count: > 0 })
         {

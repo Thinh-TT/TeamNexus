@@ -29,6 +29,7 @@ public sealed class BoardHub : Hub
     public const string ColumnsReordered = nameof(ColumnsReordered);
     public const string ColumnDeleted = nameof(ColumnDeleted);
     public const string CommentAdded = nameof(CommentAdded);
+    public const string CommentUpdated = nameof(CommentUpdated);
     public const string CommentDeleted = nameof(CommentDeleted);
 
     /// <summary>

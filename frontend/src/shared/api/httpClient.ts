@@ -125,7 +125,10 @@ httpClient.interceptors.response.use(
         return httpClient(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError)
-        window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+        const refreshStatus = (refreshError as { response?: { status?: number } })?.response?.status
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+        }
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

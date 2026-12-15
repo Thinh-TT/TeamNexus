@@ -15,8 +15,10 @@ namespace TeamNexus.Api.Tests.Infrastructure;
 public sealed class RecordingBoardEventPublisher : IBoardEventPublisher
 {
     private readonly List<(Guid BoardId, TaskResponse Task)> _taskUpdated = [];
+    private readonly List<(Guid BoardId, CommentResponse Comment)> _commentUpdated = [];
 
     public IReadOnlyList<(Guid BoardId, TaskResponse Task)> TaskUpdatedEvents => _taskUpdated;
+    public IReadOnlyList<(Guid BoardId, CommentResponse Comment)> CommentUpdatedEvents => _commentUpdated;
 
     public Task TaskUpdated(Guid boardId, TaskResponse task, CancellationToken ct = default)
     {
@@ -47,6 +49,12 @@ public sealed class RecordingBoardEventPublisher : IBoardEventPublisher
 
     public Task CommentAdded(Guid boardId, CommentResponse comment, CancellationToken ct = default)
         => Task.CompletedTask;
+
+    public Task CommentUpdated(Guid boardId, CommentResponse comment, CancellationToken ct = default)
+    {
+        _commentUpdated.Add((boardId, comment));
+        return Task.CompletedTask;
+    }
 
     public Task CommentDeleted(Guid boardId, Guid commentId, Guid taskId, CancellationToken ct = default)
         => Task.CompletedTask;

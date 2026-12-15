@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AxiosError } from 'axios'
+import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/errorMessages'
 import { notificationApi } from '../services/notificationApi'
 import type { NotificationResponse } from '../types/notification.types'
 
@@ -15,7 +15,10 @@ export interface UseNotificationsResult {
   refreshUnreadCount: () => Promise<void>
 }
 
-export function useNotifications(initialIsReadFilter?: boolean): UseNotificationsResult {
+export function useNotifications(
+  initialIsReadFilter?: boolean,
+  filterWorkspaceId?: string
+): UseNotificationsResult {
   const [items, setItems] = useState<NotificationResponse[]>([])
   const [unreadCount, setUnreadCount] = useState<number>(0)
   const [status, setStatus] = useState<'idle' | 'loading' | 'marking'>('idle')
@@ -25,43 +28,44 @@ export function useNotifications(initialIsReadFilter?: boolean): UseNotification
   const currentFilterRef = useRef<boolean | undefined>(initialIsReadFilter)
 
   const extractError = (err: unknown) => {
-    const axErr = err as AxiosError<{ error?: string }>
-    const code = axErr.response?.status ?? null
-    setHttpStatus(code)
-    const msg =
-      axErr.response?.data?.error ??
-      axErr.message ??
-      'Không thể xử lý yêu cầu thông báo.'
-    setError(msg)
+    setHttpStatus(getApiErrorStatus(err))
+    setError(getApiErrorMessage(err, 'Không thể xử lý yêu cầu thông báo.'))
   }
 
-  const reload = useCallback(async (isReadFilter?: boolean) => {
-    currentFilterRef.current = isReadFilter
-    setStatus('loading')
-    setError(null)
-    setHttpStatus(null)
-    try {
-      const res = await notificationApi.listNotifications({
-        isRead: isReadFilter,
-        take: 50,
-      })
-      setItems(res.items)
-      setUnreadCount(res.unreadCount)
-    } catch (err: unknown) {
-      extractError(err)
-    } finally {
-      setStatus('idle')
-    }
-  }, [])
+  const reload = useCallback(
+    async (isReadFilter?: boolean) => {
+      currentFilterRef.current = isReadFilter
+      setStatus('loading')
+      setError(null)
+      setHttpStatus(null)
+      try {
+        const res = await notificationApi.listNotifications({
+          isRead: isReadFilter,
+          take: 50,
+          ...(filterWorkspaceId ? { workspaceId: filterWorkspaceId } : {}),
+        })
+        setItems(res.items)
+        setUnreadCount(res.unreadCount)
+      } catch (err: unknown) {
+        extractError(err)
+      } finally {
+        setStatus('idle')
+      }
+    },
+    [filterWorkspaceId]
+  )
 
   const refreshUnreadCount = useCallback(async () => {
     try {
-      const res = await notificationApi.listNotifications({ take: 1 })
+      const res = await notificationApi.listNotifications({
+        take: 1,
+        ...(filterWorkspaceId ? { workspaceId: filterWorkspaceId } : {}),
+      })
       setUnreadCount(res.unreadCount)
     } catch {
       // Background poll failure is non-fatal
     }
-  }, [])
+  }, [filterWorkspaceId])
 
   const markRead = useCallback(async (notificationId: string) => {
     setStatus('marking')

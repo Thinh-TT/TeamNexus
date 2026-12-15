@@ -26,6 +26,7 @@ public interface IBoardEventPublisher
 
     // Comment events
     Task CommentAdded(Guid boardId, CommentResponse comment, CancellationToken ct = default);
+    Task CommentUpdated(Guid boardId, CommentResponse comment, CancellationToken ct = default);
     Task CommentDeleted(Guid boardId, Guid commentId, Guid taskId, CancellationToken ct = default);
 
     /// <summary>
@@ -72,6 +73,9 @@ public sealed class BoardEventPublisher : IBoardEventPublisher
 
     public Task CommentAdded(Guid boardId, CommentResponse comment, CancellationToken ct = default)
         => Publish(boardId, BoardHub.CommentAdded, comment, ct);
+
+    public Task CommentUpdated(Guid boardId, CommentResponse comment, CancellationToken ct = default)
+        => Publish(boardId, BoardHub.CommentUpdated, comment, ct);
 
     public Task CommentDeleted(Guid boardId, Guid commentId, Guid taskId, CancellationToken ct = default)
         => Publish(boardId, BoardHub.CommentDeleted, new { commentId, taskId }, ct);

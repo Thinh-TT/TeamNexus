@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { httpClient } from '../../../../shared/api/httpClient'
-import { searchApi } from '../searchApi'
+import { searchApi, normalizeDueFilterBound } from '../searchApi'
 
 vi.mock('../../../../shared/api/httpClient', () => ({
   httpClient: {
@@ -57,6 +57,28 @@ describe('searchApi service', () => {
 
     expect(httpClient.get).toHaveBeenCalledWith(
       `/workspaces/${wsId}/tasks/search?assigneeId=u-1`
+    )
+  })
+
+  it('expands YYYY-MM-DD calendar due dates to local start/end of day ISO bounds (BUG-17-QA-02)', async () => {
+    const startIso = normalizeDueFilterBound('2026-12-17', 'start')
+    const endIso = normalizeDueFilterBound('2026-12-17', 'end')
+
+    expect(startIso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    expect(endIso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    expect(new Date(endIso).getTime() - new Date(startIso).getTime()).toBe(86_399_999)
+
+    vi.mocked(httpClient.get).mockResolvedValueOnce({
+      data: { items: [], nextCursor: null, hasMore: false, hasQuery: false },
+    })
+
+    await searchApi.searchTasks(wsId, {
+      dueFrom: '2026-12-17',
+      dueTo: '2026-12-17',
+    })
+
+    expect(httpClient.get).toHaveBeenCalledWith(
+      `/workspaces/${wsId}/tasks/search?dueFrom=${encodeURIComponent(startIso)}&dueTo=${encodeURIComponent(endIso)}`
     )
   })
 })

@@ -145,6 +145,7 @@ public static class DependencyInjection
         // ---- OAuth providers (Phase 1 §3.1) ----------------------------------
         // Each provider registers only when its credentials are configured, so the
         // app still boots with a subset (login/{provider} answers 400 otherwise).
+        var frontendBaseUrl = (configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
         var githubClientId = configuration["Authentication:GitHub:ClientId"]?.Trim();
         var githubClientSecret = configuration["Authentication:GitHub:ClientSecret"]?.Trim();
 
@@ -161,6 +162,17 @@ public static class DependencyInjection
                 // The provider handler does not surface the avatar; map it ourselves
                 // (JSON key "avatar_url" from GitHub's /user endpoint).
                 options.ClaimActions.MapJsonKey("urn:github:avatar", "avatar_url");
+
+                options.Events.OnRemoteFailure = context =>
+                {
+                    var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("TeamNexus.Modules.Auth.OAuthRemoteFailure");
+                    logger.LogWarning(context.Failure, "External OAuth remote failure for scheme {Scheme}.", context.Scheme.Name);
+                    context.Response.Redirect($"{frontendBaseUrl}/login?auth=error");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
             });
         }
 
@@ -182,6 +194,17 @@ public static class DependencyInjection
                 // (verified against dotnet/aspnetcore release/10.0 GoogleOptions.cs),
                 // so map "picture" from the userinfo endpoint explicitly.
                 options.ClaimActions.MapJsonKey("urn:google:picture", "picture");
+
+                options.Events.OnRemoteFailure = context =>
+                {
+                    var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("TeamNexus.Modules.Auth.OAuthRemoteFailure");
+                    logger.LogWarning(context.Failure, "External OAuth remote failure for scheme {Scheme}.", context.Scheme.Name);
+                    context.Response.Redirect($"{frontendBaseUrl}/login?auth=error");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
             });
         }
 

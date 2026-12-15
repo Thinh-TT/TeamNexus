@@ -533,6 +533,24 @@ public sealed class ObserverService : IObserverService
                 return null;
             }
 
+            // BUG-17-QA-05: avoid creating duplicate Pending recovery plans for the same card/board + kind.
+            var pendingSnapshots = await _db.AiActionLogs
+                .AsNoTracking()
+                .Where(x => x.Action == AiActionTypes.RecoveryPlan
+                            && x.EntityType == AiEntityTypes.Workspace
+                            && x.EntityId == workspaceId
+                            && x.Status == AiActionStatus.Pending)
+                .Select(x => x.AfterSnapshot)
+                .ToListAsync(ct);
+
+            if (HasMatchingPendingRecoveryPlan(pendingSnapshots, decision.ActionType, target.TaskId, target.BoardId))
+            {
+                _logger.LogInformation(
+                    "Recovery plan skipped for workspace {WorkspaceId}: a Pending {Kind} plan already exists for task {TaskId} / board {BoardId}.",
+                    workspaceId, decision.ActionType, target.TaskId, target.BoardId);
+                return null;
+            }
+
             // Task-scoped kinds need the card; EscalateManager does not, so it may be drafted even when no
             // single card is the culprit (e.g. a workspace-wide Overload signal).
             var payload = BuildRecoveryPayload(decision.ActionType, jevRisk, findings, signals, target, model);
@@ -586,6 +604,50 @@ public sealed class ObserverService : IObserverService
 
             return null;
         }
+    }
+
+    public static bool HasMatchingPendingRecoveryPlan(
+        IEnumerable<string?> pendingAfterSnapshots,
+        string kind,
+        Guid taskId,
+        Guid boardId)
+    {
+        foreach (var raw in pendingAfterSnapshots)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            RecoveryPlanPayload? existing;
+            try
+            {
+                existing = JsonSerializer.Deserialize<RecoveryPlanPayload>(raw, Json);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (existing is null || !string.Equals(existing.Kind, kind, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (string.Equals(kind, RecoveryPlanKinds.EscalateManager, StringComparison.OrdinalIgnoreCase))
+            {
+                if (existing.BoardId == boardId)
+                {
+                    return true;
+                }
+            }
+            else if (existing.TaskId == taskId)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

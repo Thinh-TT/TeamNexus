@@ -2,6 +2,7 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AiActionLogItem } from '../AiActionLogItem'
+import { getUndoConfirmDescription } from '../../utils/aiActionHelpers'
 import type { AiActionLog, AiActionLogDetail } from '../../types/aiAction.types'
 
 const mockPendingLog: AiActionLog = {
@@ -453,5 +454,55 @@ describe('AiActionLogItem', () => {
     expect(
       await screen.findByText(/Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ/i)
     ).toBeInTheDocument()
+  })
+
+  it('shows action-specific Undo confirmation text for RecoveryPlan variants (UX-17-QA-03)', () => {
+    expect(
+      getUndoConfirmDescription('RecoveryPlan', {
+        ...mockApprovedLog,
+        basis: {},
+        beforeSnapshot: null,
+        afterSnapshot: { kind: 'ReassignTask' } as unknown as AiActionLogDetail['afterSnapshot'],
+        appliedSnapshot: null,
+        createdTaskIds: [],
+      })
+    ).toContain('Người phụ trách của thẻ sẽ được khôi phục')
+
+    expect(
+      getUndoConfirmDescription('RecoveryPlan', {
+        ...mockApprovedLog,
+        basis: {},
+        beforeSnapshot: null,
+        afterSnapshot: { kind: 'ExtendDeadline' } as unknown as AiActionLogDetail['afterSnapshot'],
+        appliedSnapshot: null,
+        createdTaskIds: [],
+      })
+    ).toContain('Hạn chót của thẻ sẽ được khôi phục')
+
+    expect(
+      getUndoConfirmDescription('RecoveryPlan', {
+        ...mockApprovedLog,
+        basis: {},
+        beforeSnapshot: null,
+        afterSnapshot: { kind: 'SplitSubtasks' } as unknown as AiActionLogDetail['afterSnapshot'],
+        appliedSnapshot: null,
+        createdTaskIds: [],
+      })
+    ).toContain('Các thẻ con được tách ra từ kế hoạch phục hồi sẽ bị xóa mềm')
+
+    expect(
+      getUndoConfirmDescription('RecoveryPlan', {
+        ...mockApprovedLog,
+        basis: {},
+        beforeSnapshot: null,
+        afterSnapshot: { kind: 'EscalateManager' } as unknown as AiActionLogDetail['afterSnapshot'],
+        appliedSnapshot: null,
+        createdTaskIds: [],
+      })
+    ).toContain('không thay đổi dữ liệu thẻ')
+
+    expect(getUndoConfirmDescription('RecoveryPlan', null)).toContain(
+      'Các thay đổi do kế hoạch phục hồi áp dụng'
+    )
   })
 })

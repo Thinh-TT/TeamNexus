@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { message } from 'antd'
+import { getApiErrorMessage, getApiErrorStatus } from '../../../shared/api/errorMessages'
 import { boardApi } from '../services/boardApi'
 import { useBoardStore } from '../stores/boardStore'
 import { jevApi } from '../../ai/services/jevApi'
@@ -26,6 +27,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     connectionStatus,
     isLoading,
     error,
+    errorStatus,
     setBoard,
     setWorkspaceLabels,
     addWorkspaceLabel,
@@ -61,10 +63,8 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       setBoard(boardData)
       setWorkspaceLabels(labelsData)
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Không thể tải dữ liệu bảng'
-      setError(errorMsg)
+      const errorMsg = getApiErrorMessage(err, 'Không thể tải dữ liệu bảng')
+      setError(errorMsg, getApiErrorStatus(err))
       message.error(errorMsg)
     } finally {
       setLoading(false)
@@ -87,9 +87,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       message.success(`Đã tạo cột "${created.name}"`)
       return created
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Tạo cột thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Tạo cột thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -103,9 +101,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       message.success('Cập nhật cột thành công')
       return updated
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Cập nhật cột thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Cập nhật cột thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -128,9 +124,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       await boardApi.reorderColumns(boardId, { items })
     } catch (err: unknown) {
       optimisticReorderColumns(prevColumns)
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Sắp xếp cột thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Sắp xếp cột thất bại')
       message.error(errorMsg)
     }
   }
@@ -142,9 +136,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       applyColumnDeleted(columnId)
       message.success('Đã xoá cột thành công')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string }; status?: number } })?.response?.data
-          ?.error ?? 'Xoá cột thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Xoá cột thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -159,9 +151,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       message.success(`Đã tạo thẻ "${created.title}"`)
       return created
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Tạo thẻ thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Tạo thẻ thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -175,9 +165,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       message.success('Cập nhật thẻ thành công')
       return updated
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Cập nhật thẻ thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Cập nhật thẻ thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -204,9 +192,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     } catch (err: unknown) {
       // 3. Rollback on failure
       rollback()
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Di chuyển thẻ thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Di chuyển thẻ thất bại')
       message.error(errorMsg)
     }
   }
@@ -218,9 +204,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       applyTaskDeleted(taskId)
       message.success('Đã xoá thẻ thành công')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Xoá thẻ thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Xoá thẻ thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -235,9 +219,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       message.success(`Đã tạo nhãn "${created.name}"`)
       return created
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Tạo nhãn thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Tạo nhãn thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -251,9 +233,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       setWorkspaceLabels(currentLabels.filter((l) => l.id !== labelId))
       message.success('Đã xoá nhãn')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Xoá nhãn thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Xoá nhãn thất bại')
       message.error(errorMsg)
       throw err
     }
@@ -268,9 +248,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       }
       message.success('Đã gắn nhãn')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Gắn nhãn thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Gắn nhãn thất bại')
       message.error(errorMsg)
     }
   }
@@ -285,12 +263,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       applyTaskUpdated(result.task)
       return result.task
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
-          ?.error ??
-        (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data
-          ?.message ??
-        'Không thể áp dụng gợi ý AI'
+      const errorMsg = getApiErrorMessage(err, 'Không thể áp dụng gợi ý AI')
       message.error(errorMsg)
       throw err
     }
@@ -302,9 +275,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
       detachLabelLocally(taskId, labelId)
       message.success('Đã gỡ nhãn')
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        'Gỡ nhãn thất bại'
+      const errorMsg = getApiErrorMessage(err, 'Gỡ nhãn thất bại')
       message.error(errorMsg)
     }
   }
@@ -365,6 +336,7 @@ export const useBoard = (workspaceId?: string, boardId?: string) => {
     reconnect,
     isLoading,
     error,
+    errorStatus,
     refetch: fetchBoardData,
     setActiveTask,
     // Column actions

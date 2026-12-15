@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskDetailModal } from '../TaskDetailModal'
 import { boardApi } from '../../services/boardApi'
 import { jevApi } from '../../../ai/services/jevApi'
+import { useBoardStore } from '../../stores/boardStore'
 import { useTriageCacheStore } from '../../../ai/store/useTriageCacheStore'
 import type { ColumnResponse, TaskResponse } from '../../types/board.types'
 
@@ -608,5 +609,55 @@ describe('TaskDetailModal', () => {
       fireEvent.click(screen.getByTestId('jev-option-priority-High'))
     })
     expect(onApplyTriage).toHaveBeenCalledWith(mockTask.id, { priority: 'High' })
+  })
+
+  it('syncs real-time CommentAdded, CommentUpdated, and CommentDeleted while modal is open (BUG-17-QA-04, KAN-02)', async () => {
+    vi.mocked(boardApi.getComments).mockResolvedValueOnce([])
+
+    renderModal()
+
+    expect(await screen.findByText(/Chưa có bình luận nào/i)).toBeInTheDocument()
+
+    const incoming = {
+      id: 'comm-rt-1',
+      taskId: mockTask.id,
+      authorId: 'u-2',
+      authorName: 'QA Manager',
+      content: 'Bình luận thời gian thực',
+      createdAt: '2026-12-15T13:15:00Z',
+      updatedAt: '2026-12-15T13:15:00Z',
+    }
+
+    act(() => {
+      useBoardStore.getState().applyCommentAdded(incoming)
+    })
+
+    expect(await screen.findByText('Bình luận thời gian thực')).toBeInTheDocument()
+    expect(screen.getByText(/Bình luận \(1\)/)).toBeInTheDocument()
+
+    // Duplicate CommentAdded with same id must not create duplicate row
+    act(() => {
+      useBoardStore.getState().applyCommentAdded(incoming)
+    })
+    expect(screen.getAllByText('Bình luận thời gian thực')).toHaveLength(1)
+
+    // Real-time update
+    act(() => {
+      useBoardStore.getState().applyCommentUpdated({
+        ...incoming,
+        content: 'Bình luận đã sửa realtime',
+      })
+    })
+    expect(await screen.findByText('Bình luận đã sửa realtime')).toBeInTheDocument()
+    expect(screen.queryByText('Bình luận thời gian thực')).not.toBeInTheDocument()
+
+    // Real-time delete
+    act(() => {
+      useBoardStore.getState().applyCommentDeleted('comm-rt-1', mockTask.id)
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Bình luận đã sửa realtime')).not.toBeInTheDocument()
+      expect(screen.getByText(/Chưa có bình luận nào/i)).toBeInTheDocument()
+    })
   })
 })

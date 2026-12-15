@@ -378,6 +378,33 @@ public sealed class NotificationTriggerApiTests : IClassFixture<DatabaseFixture>
     }
 
     [Fact]
+    public async Task ListNotifications_WithWorkspaceId_FiltersBothItemsAndUnreadCount()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var (manager, wsA, _, _) = await SeedBoardAsync(scenario);
+        var wsB = await scenario.CreateWorkspaceAsync(manager, "Workspace B");
+        var wsEmpty = await scenario.CreateWorkspaceAsync(manager, "Workspace Empty");
+
+        await SeedNotificationAsync(scenario, wsA.Workspace.Id, manager.Id, NotificationTypes.OverdueTask, "Cảnh báo A");
+        await SeedNotificationAsync(scenario, wsB.Id, manager.Id, NotificationTypes.AtRiskDeadline, "Cảnh báo B");
+
+        using var client = await scenario.AsUserAsync(manager);
+
+        var onlyA = await client.GetJsonAsync<NotificationListDto>(
+            $"/api/notifications?kind=observer&isRead=false&workspaceId={wsA.Workspace.Id}");
+        Assert.NotNull(onlyA);
+        Assert.Single(onlyA!.Items);
+        Assert.Equal("Cảnh báo A", onlyA.Items[0].Title);
+        Assert.Equal(1, onlyA.UnreadCount);
+
+        var onlyEmpty = await client.GetJsonAsync<NotificationListDto>(
+            $"/api/notifications?kind=observer&isRead=false&workspaceId={wsEmpty.Id}");
+        Assert.NotNull(onlyEmpty);
+        Assert.Empty(onlyEmpty!.Items);
+        Assert.Equal(0, onlyEmpty.UnreadCount);
+    }
+
+    [Fact]
     public async Task KindMember_IncludesMentions_AndKindAgent_IncludesAgentAlerts()
     {
         await using var scenario = await _database.CreateScenarioAsync();

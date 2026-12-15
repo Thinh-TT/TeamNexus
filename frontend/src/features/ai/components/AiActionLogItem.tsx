@@ -28,7 +28,7 @@ import type {
   AiActionLogDetail,
   AiActionStatus,
 } from '../types/aiAction.types'
-import { formatDateTime } from '../utils/aiActionHelpers'
+import { formatDateTime, getUndoConfirmDescription } from '../utils/aiActionHelpers'
 import { RecoveryPlanCard } from './RecoveryPlanCard'
 
 const { Text, Paragraph } = Typography
@@ -117,26 +117,6 @@ interface AiActionLogItemProps {
   onUndo: (logId: string) => Promise<unknown>
   onFetchDetail?: (logId: string) => Promise<AiActionLogDetail | null>
   isProcessing?: boolean
-}
-
-const getUndoConfirmDescription = (action: string): string => {
-  switch (action) {
-    case 'CreateBoardFromTemplate':
-      return 'Board và mọi thẻ trong đó sẽ bị ẩn khỏi không gian làm việc. Bạn có chắc chắn muốn hoàn tác?'
-    case 'UpdateTaskFields':
-      return 'Các trường của thẻ sẽ được khôi phục về giá trị trước khi áp dụng. Bạn có chắc chắn muốn hoàn tác?'
-    case 'MoveTaskToColumn':
-    case 'GitHubPrMoveTask':
-      return 'Thẻ công việc sẽ được chuyển trở lại cột trước đó. Bạn có chắc chắn muốn hoàn tác?'
-    case 'PostComment':
-      return 'Bình luận do hành động này đăng sẽ bị xóa mềm khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
-    case 'PostAttachment':
-      return 'Tệp đính kèm do hành động này tạo sẽ bị xóa khỏi thẻ. Bạn có chắc chắn muốn hoàn tác?'
-    case 'CreateKnowledgeDocument':
-      return 'Hành động sẽ được đánh dấu Đã hoàn tác (tài liệu tri thức đang chờ xử lý sẽ không bị xóa tự động). Bạn có chắc chắn muốn hoàn tác?'
-    default:
-      return 'Các thẻ công việc do hành động này tạo sẽ bị xóa mềm khỏi bảng. Bạn có chắc chắn muốn hoàn tác?'
-  }
 }
 
 const renderStatusTag = (status: AiActionStatus) => {
@@ -673,7 +653,7 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
           <Flex justify="flex-end" style={{ marginTop: 4 }}>
             <Popconfirm
               title="Xác nhận hoàn tác"
-              description={getUndoConfirmDescription(log.action)}
+              description={getUndoConfirmDescription(log.action, detail)}
               onConfirm={handleUndo}
               okText="Hoàn tác"
               cancelText="Hủy"

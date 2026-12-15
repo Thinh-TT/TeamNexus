@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { httpClient } from '../../../shared/api'
+import { isTransientServerOrNetworkError } from '../../../shared/api/errorMessages'
 
 export interface User {
   id: string
@@ -18,7 +19,7 @@ interface AuthState {
   logout: () => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
@@ -37,7 +38,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       } catch {
         // non-blocking
       }
-    } catch {
+    } catch (err) {
+      if (get().isAuthenticated && isTransientServerOrNetworkError(err)) {
+        set({ isLoading: false })
+        return
+      }
       set({
         user: null,
         isAuthenticated: false,

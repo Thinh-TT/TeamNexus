@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RootHomePage } from '../RootHomePage'
 import { useAuth } from '../../../auth/hooks/useAuth'
@@ -81,6 +81,29 @@ describe('RootHomePage Router Coordinator', () => {
     )
 
     expect(screen.getByTestId('mock-dashboard-page')).toBeInTheDocument()
+    expect(screen.queryByTestId('mock-landing-page')).not.toBeInTheDocument()
+  })
+
+  it('redirects /?auth=error to /login?auth=error when unauthenticated (BUG-17-QA-01)', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: null,
+      isLoading: false,
+      isAuthenticated: false,
+      checkAuth: vi.fn(),
+      loginWithProvider: vi.fn(),
+      logout: vi.fn(),
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/?auth=error']}>
+        <Routes>
+          <Route path="/" element={<RootHomePage />} />
+          <Route path="/login" element={<div data-testid="mock-login-page">Login Page</div>} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByTestId('mock-login-page')).toBeInTheDocument()
     expect(screen.queryByTestId('mock-landing-page')).not.toBeInTheDocument()
   })
 })
