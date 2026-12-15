@@ -503,6 +503,10 @@ public sealed class GitHubWebhookIssueAndCommentTests : IClassFixture<DatabaseFi
         public Task<TaskTriageResponse?> TriageForSystemAsync(
             Guid boardId, string title, string? description, CancellationToken ct = default)
             => throw new InvalidOperationException("boom");
+
+        public Task<ApplyTaskTriageResponse> ApplyTriageAsync(
+            Guid boardId, Guid taskId, ApplyTaskTriageRequest request, Guid userId, CancellationToken ct = default)
+            => throw new InvalidOperationException("The webhook path must not call interactive apply triage.");
     }
 
     // ---- 3. Issue Link State Machine Tests (Closed / Reopened) -------------

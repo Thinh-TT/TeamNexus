@@ -325,19 +325,35 @@ public sealed class TaskAutomationService : ITaskAutomation
                     .ToListAsync(ct))
                     .ToHashSet();
 
+                var taxonomyEntries = await _db.WorkspaceTaxonomies
+                    .AsNoTracking()
+                    .Where(x => x.WorkspaceId == board.WorkspaceId)
+                    .ToListAsync(ct);
+
                 foreach (var tagName in distinctTags)
                 {
-                    var label = existingLabels.FirstOrDefault(
-                        l => string.Equals(l.Name, tagName, StringComparison.OrdinalIgnoreCase));
+                    var matchingTaxonomy = taxonomyEntries.FirstOrDefault(x =>
+                        string.Equals(x.Key, tagName, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(x.Label, tagName, StringComparison.OrdinalIgnoreCase));
+
+                    var label = existingLabels.FirstOrDefault(l =>
+                        string.Equals(l.Name, tagName, StringComparison.OrdinalIgnoreCase)
+                        || (matchingTaxonomy is not null
+                            && (string.Equals(l.Name, matchingTaxonomy.Key, StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(l.Name, matchingTaxonomy.Label, StringComparison.OrdinalIgnoreCase))));
 
                     if (label is null)
                     {
+                        var color = TaxonomyDefaults.IsValidColor(matchingTaxonomy?.ColorHex)
+                            ? matchingTaxonomy!.ColorHex!.Trim().ToUpperInvariant()
+                            : LabelPalette[existingLabels.Count % LabelPalette.Length];
+
                         label = new Label
                         {
                             Id = Guid.NewGuid(),
                             WorkspaceId = board.WorkspaceId,
                             Name = tagName,
-                            Color = LabelPalette[existingLabels.Count % LabelPalette.Length],
+                            Color = color,
                             CreatedAt = DateTimeOffset.UtcNow,
                         };
                         _db.Labels.Add(label);

@@ -38,6 +38,10 @@ public static class TaskTriageEndpoints
             .RequireAuthorization()
             .AddEndpointFilter<AntiforgeryValidationEndpointFilter>();
 
+        group.MapPost("/{taskId:guid}/triage/apply", ApplyTriageAsync)
+            .RequireAuthorization()
+            .AddEndpointFilter<AntiforgeryValidationEndpointFilter>();
+
         return endpoints;
     }
 
@@ -56,4 +60,13 @@ public static class TaskTriageEndpoints
         ITaskTriageService triage,
         CancellationToken ct)
         => Results.Ok(await triage.SuggestAssigneesAsync(boardId, taskId, http.RequireUserId(), ct));
+
+    private static async Task<IResult> ApplyTriageAsync(
+        Guid boardId,
+        Guid taskId,
+        ApplyTaskTriageRequest request,
+        HttpContext http,
+        ITaskTriageService triage,
+        CancellationToken ct)
+        => Results.Ok(await triage.ApplyTriageAsync(boardId, taskId, request, http.RequireUserId(), ct));
 }

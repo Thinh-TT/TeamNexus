@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using TeamNexus.Modules.Ai.DTOs;
 using TeamNexus.Modules.Ai.Services.Jev;
+using TeamNexus.Modules.Board.DTOs;
 using TeamNexus.Modules.Board.Services;
 using TeamNexus.Persistence.Data;
 using TeamNexus.Persistence.Data.Entities;
@@ -44,6 +48,13 @@ public interface ITaskTriageService
     /// </summary>
     Task<TaskTriageResponse?> TriageForSystemAsync(
         Guid boardId, string title, string? description, CancellationToken ct = default);
+
+    /// <summary>
+    /// Atomically applies selected Jev triage suggestions (taxonomy-validated domain/workType labels and/or
+    /// priority) onto an existing task for any workspace member.
+    /// </summary>
+    Task<ApplyTaskTriageResponse> ApplyTriageAsync(
+        Guid boardId, Guid taskId, ApplyTaskTriageRequest request, Guid userId, CancellationToken ct = default);
 }
 
 public sealed class TaskTriageService : ITaskTriageService
@@ -59,6 +70,8 @@ public sealed class TaskTriageService : ITaskTriageService
     private readonly ITaxonomyService _taxonomies;
     private readonly IJevDecisionService _jev;
     private readonly IMemberWorkloadReader _workloads;
+    private readonly ITaskService _tasks;
+    private readonly IMemoryCache _cache;
     private readonly Jev.JevOptions _options;
     private readonly ILogger<TaskTriageService> _logger;
 
@@ -68,6 +81,8 @@ public sealed class TaskTriageService : ITaskTriageService
         ITaxonomyService taxonomies,
         IJevDecisionService jev,
         IMemberWorkloadReader workloads,
+        ITaskService tasks,
+        IMemoryCache cache,
         Microsoft.Extensions.Options.IOptions<Jev.JevOptions> options,
         ILogger<TaskTriageService> logger)
     {
@@ -76,6 +91,8 @@ public sealed class TaskTriageService : ITaskTriageService
         _taxonomies = taxonomies;
         _jev = jev;
         _workloads = workloads;
+        _tasks = tasks;
+        _cache = cache;
         _options = options.Value;
         _logger = logger;
     }
@@ -116,6 +133,13 @@ public sealed class TaskTriageService : ITaskTriageService
         var domains = await _taxonomies.GetSeedsAsync(board.WorkspaceId, TaxonomyKind.Domain, ct);
         var workTypes = await _taxonomies.GetSeedsAsync(board.WorkspaceId, TaxonomyKind.WorkType, ct);
 
+        var cacheKey = BuildTriageCacheKey(board.WorkspaceId, title, request.Description, domains, workTypes);
+        if (!request.ForceRefresh && _cache.TryGetValue(cacheKey, out TaskTriageResponse? cached) && cached is not null)
+        {
+            _logger.LogDebug("Triage cache hit for board {BoardId}.", boardId);
+            return cached with { LatencyMs = 0 };
+        }
+
         var context = new TaskTriageContext(
             title,
             request.Description,
@@ -126,11 +150,94 @@ public sealed class TaskTriageService : ITaskTriageService
 
         var response = CreateTriageResponse(result);
 
+        if (!response.Degraded)
+        {
+            _cache.Set(cacheKey, response, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(30),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(2),
+            });
+        }
+
         _logger.LogDebug(
             "Triage for board {BoardId}: advice={Advice}, confidence={Confidence}, degraded={Degraded}.",
             boardId, result.RoutingAdvice, result.ConfidenceScore, response.Degraded);
 
         return response;
+    }
+
+    public async Task<ApplyTaskTriageResponse> ApplyTriageAsync(
+        Guid boardId, Guid taskId, ApplyTaskTriageRequest request, Guid userId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var board = await _db.Boards
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == boardId, ct)
+            ?? throw new NotFoundException("Board not found.");
+
+        await _access.RequireMemberAsync(board.WorkspaceId, userId, ct);
+
+        var hasDomain = !string.IsNullOrWhiteSpace(request.Domain);
+        var hasWorkType = !string.IsNullOrWhiteSpace(request.WorkType);
+        var hasPriority = !string.IsNullOrWhiteSpace(request.Priority);
+
+        if (!hasDomain && !hasWorkType && !hasPriority)
+        {
+            throw new BadRequestException("Cần chọn ít nhất một đề xuất để áp dụng.");
+        }
+
+        var labelsToAttach = new List<TaxonomyLabelSpec>(2);
+
+        if (hasDomain)
+        {
+            var requestedDomain = request.Domain!.Trim();
+            var domains = await _taxonomies.GetSeedsAsync(board.WorkspaceId, TaxonomyKind.Domain, ct);
+            var matched = domains.FirstOrDefault(seed =>
+                string.Equals(seed.Key, requestedDomain, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(seed.Label, requestedDomain, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BadRequestException(
+                    $"Miền kỹ thuật '{requestedDomain}' không thuộc từ điển phân loại của workspace.");
+
+            labelsToAttach.Add(new TaxonomyLabelSpec(matched.Key, matched.Label, matched.ColorHex));
+        }
+
+        if (hasWorkType)
+        {
+            var requestedWorkType = request.WorkType!.Trim();
+            var workTypes = await _taxonomies.GetSeedsAsync(board.WorkspaceId, TaxonomyKind.WorkType, ct);
+            var matched = workTypes.FirstOrDefault(seed =>
+                string.Equals(seed.Key, requestedWorkType, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(seed.Label, requestedWorkType, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BadRequestException(
+                    $"Loại hình '{requestedWorkType}' không thuộc từ điển phân loại của workspace.");
+
+            labelsToAttach.Add(new TaxonomyLabelSpec(matched.Key, matched.Label, matched.ColorHex));
+        }
+
+        var result = await _tasks.ApplyTaxonomyTriageAsync(
+            boardId,
+            taskId,
+            userId,
+            hasPriority ? request.Priority!.Trim() : null,
+            labelsToAttach,
+            ct);
+
+        return new ApplyTaskTriageResponse(result.Task, result.CreatedLabels);
+    }
+
+    private static string BuildTriageCacheKey(
+        Guid workspaceId,
+        string title,
+        string? description,
+        IReadOnlyList<TaxonomySeed> domains,
+        IReadOnlyList<TaxonomySeed> workTypes)
+    {
+        var domainSig = string.Join("|", domains.Select(d => $"{d.Key}:{d.Label}"));
+        var workTypeSig = string.Join("|", workTypes.Select(w => $"{w.Key}:{w.Label}"));
+        var raw = $"{workspaceId:N}\n{domainSig}\n{workTypeSig}\n{title.Trim()}\n{description?.Trim() ?? string.Empty}";
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
+        return $"jev:triage:{hash}";
     }
 
     public async Task<TaskTriageResponse?> TriageForSystemAsync(

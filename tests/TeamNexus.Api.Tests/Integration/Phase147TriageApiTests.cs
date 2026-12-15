@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using TeamNexus.Api.Tests.Infrastructure;
+using TeamNexus.Modules.Ai.DTOs;
 using TeamNexus.Modules.Ai.Services.Jev;
 using TeamNexus.Modules.Board.Services;
 using TeamNexus.Persistence.Data.Entities;
@@ -293,6 +295,142 @@ public sealed class Phase147TriageApiTests : IClassFixture<DatabaseFixture>
         Assert.DoesNotContain(board.Id.ToString(), raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(workspace.Id.ToString(), raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(admin.Id.ToString(), raw, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Triage_CachesSuccessfulResultOnRepeatedCalls_AndBypassesWhenForceRefreshIsTrue()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var (admin, _, board) = await SeedAsync(scenario);
+        using var client = await scenario.AsUserAsync(admin);
+
+        var fakeProvider = Assert.IsType<FakeJevDecisionProvider>(
+            scenario.Services.GetRequiredService<IJevDecisionProvider>());
+        var callsBefore = fakeProvider.CallCount;
+
+        const string Title = "Tối ưu truy vấn bảng tasks trong cache";
+        const string Description = "Kiểm tra cache server";
+
+        var first = await client.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/triage",
+            new { title = Title, description = Description });
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(callsBefore + 1, fakeProvider.CallCount);
+
+        var second = await client.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/triage",
+            new { title = Title, description = Description });
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        var secondBody = await second.Content.ReadFromJsonAsync<TriageDto>();
+        Assert.NotNull(secondBody);
+        Assert.Equal(0, secondBody!.LatencyMs);
+        Assert.Equal(callsBefore + 1, fakeProvider.CallCount);
+
+        var refreshed = await client.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/triage",
+            new { title = Title, description = Description, forceRefresh = true });
+        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+        Assert.Equal(callsBefore + 2, fakeProvider.CallCount);
+    }
+
+    [Fact]
+    public async Task ApplyTriage_AllowsMemberToCreateAndAttachTaxonomyLabelsAndPriorityAtomically()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var admin = await scenario.CreateUserAsync("Quản trị");
+        var member = await scenario.CreateUserAsync("Thành viên");
+        var workspace = await scenario.CreateWorkspaceAsync(
+            admin, "Workspace Apply", (member, WorkspaceRole.Member));
+        var (board, todo, _) = await scenario.CreateBoardAsync(workspace, "Board Apply");
+        var task = await scenario.CreateTaskAsync(board, todo, admin, "Fix UI stuttering");
+
+        using var memberClient = await scenario.AsUserAsync(member);
+
+        var response = await memberClient.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+            new ApplyTaskTriageRequest(Domain: "UI/UX", WorkType: "Bug", Priority: "High"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApplyTaskTriageResponse>();
+        Assert.NotNull(body);
+        Assert.Equal("High", body!.Task.Priority);
+        Assert.Equal(2, body.CreatedLabels.Count);
+        Assert.Contains(body.Task.Labels, l => l.Name == "UI/UX" && l.Color == "#A0D911");
+        Assert.Contains(body.Task.Labels, l => l.Name == "Bug" && l.Color == "#FF4D4F");
+    }
+
+    [Fact]
+    public async Task ApplyTriage_ReusesExistingWorkspaceLabelsCaseInsensitivelyWithoutDuplicating()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var admin = await scenario.CreateUserAsync("Quản trị");
+        var workspace = await scenario.CreateWorkspaceAsync(admin);
+        var (board, todo, _) = await scenario.CreateBoardAsync(workspace, "Board Reuse");
+        var task = await scenario.CreateTaskAsync(board, todo, admin, "Write Vercel guide");
+
+        await scenario.WithDbContextAsync(async db =>
+        {
+            db.Labels.Add(new Label
+            {
+                WorkspaceId = workspace.Id,
+                Name = "documentation",
+                Color = "#112233",
+            });
+            await db.SaveChangesAsync();
+        });
+
+        using var client = await scenario.AsUserAsync(admin);
+
+        var response = await client.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+            new ApplyTaskTriageRequest(Domain: "DevOps", WorkType: "Documentation", Priority: "Low"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApplyTaskTriageResponse>();
+        Assert.NotNull(body);
+        Assert.Single(body!.CreatedLabels);
+        Assert.Equal("DevOps", body.CreatedLabels[0].Name);
+        Assert.Contains(body.Task.Labels, l => l.Name == "documentation");
+        Assert.Contains(body.Task.Labels, l => l.Name == "DevOps");
+        Assert.Equal("Low", body.Task.Priority);
+        Assert.Equal(2, await scenario.CountAsync<Label>(l => l.WorkspaceId == workspace.Id));
+    }
+
+    [Fact]
+    public async Task ApplyTriage_RejectsUnknownTaxonomyOrEmptyPayloadWithBadRequest_AndOutsiderWithNotFound()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var admin = await scenario.CreateUserAsync("Quản trị");
+        var workspace = await scenario.CreateWorkspaceAsync(admin);
+        var (board, todo, _) = await scenario.CreateBoardAsync(workspace, "Board Guards");
+        var outsider = await scenario.CreateUserAsync("Người ngoài");
+        var task = await scenario.CreateTaskAsync(board, todo, admin, "Test guards");
+
+        // Note: TestScenario holds a single shared browser CookieContainer, so each identity must
+        // finish its requests before AsUserAsync switches the active session.
+        using (var adminClient = await scenario.AsUserAsync(admin))
+        {
+            var emptyRes = await adminClient.PostJsonAsync(
+                $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+                new ApplyTaskTriageRequest());
+            Assert.Equal(HttpStatusCode.BadRequest, emptyRes.StatusCode);
+
+            var invalidDomainRes = await adminClient.PostJsonAsync(
+                $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+                new ApplyTaskTriageRequest(Domain: "ArbitraryCustomTag"));
+            Assert.Equal(HttpStatusCode.BadRequest, invalidDomainRes.StatusCode);
+        }
+
+        using var outsiderClient = await scenario.AsUserAsync(outsider);
+        var outsiderRes = await outsiderClient.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+            new ApplyTaskTriageRequest(Priority: "High"));
+        Assert.Equal(HttpStatusCode.NotFound, outsiderRes.StatusCode);
+
+        var outsiderEmptyRes = await outsiderClient.PostJsonAsync(
+            $"/api/boards/{board.Id}/tasks/{task.Id}/triage/apply",
+            new ApplyTaskTriageRequest());
+        Assert.Equal(HttpStatusCode.NotFound, outsiderEmptyRes.StatusCode);
     }
 
     // ---- DTOs ---------------------------------------------------------------------------------

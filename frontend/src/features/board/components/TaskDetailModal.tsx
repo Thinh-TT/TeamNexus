@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   CalendarOutlined,
   CheckCircleFilled,
@@ -67,7 +67,10 @@ import { AgentRunPanel, AttachmentList, useAgentRuns } from '../../ai'
 import { AiChatPanel } from '../../ai/components/AiChatPanel'
 import { JevTriagePanel } from '../../ai/components/JevTriagePanel'
 import { AssigneeSuggestion } from '../../ai/components/AssigneeSuggestion'
-import { useJevTriage } from '../../ai/hooks/useJevTriage'
+import { type TriageSkipReason, useJevTriage } from '../../ai/hooks/useJevTriage'
+import { jevApi } from '../../ai/services/jevApi'
+import { useTriageCacheStore } from '../../ai/store/useTriageCacheStore'
+import type { ApplyTaskTriageRequest, TriageOption } from '../../ai/types/jev.types'
 
 interface TaskDetailModalProps {
   task: TaskResponse | null
@@ -89,7 +92,43 @@ interface TaskDetailModalProps {
   onCreateLabel: (data: CreateLabelRequest) => Promise<LabelResponse | undefined>
   onAttachLabel: (taskId: string, labelId: string) => Promise<unknown>
   onDetachLabel: (taskId: string, labelId: string) => Promise<unknown>
+  onApplyTriage?: (taskId: string, data: ApplyTaskTriageRequest) => Promise<TaskResponse | undefined>
   onRefreshBoard?: () => void
+}
+
+const DEFAULT_DOMAIN_ALIASES: Record<string, string[]> = {
+  backend: ['backend'],
+  frontend: ['frontend'],
+  devops: ['devops', 'devops / infra'],
+  database: ['database'],
+  mobile: ['mobile'],
+  'ui/ux': ['ui/ux'],
+  'qa/testing': ['qa/testing', 'qa / testing'],
+}
+
+const DEFAULT_WORK_TYPE_ALIASES: Record<string, string[]> = {
+  feature: ['feature'],
+  bug: ['bug'],
+  refactor: ['refactor'],
+  techdebt: ['techdebt', 'tech debt'],
+  security: ['security'],
+  documentation: ['documentation'],
+}
+
+const DEFAULT_TAXONOMY_COLORS: Record<string, string> = {
+  backend: '#1677FF',
+  frontend: '#722ED1',
+  devops: '#13C2C2',
+  database: '#FA8C16',
+  mobile: '#EB2F96',
+  'ui/ux': '#A0D911',
+  'qa/testing': '#FAAD14',
+  feature: '#1677FF',
+  bug: '#FF4D4F',
+  refactor: '#13C2C2',
+  techdebt: '#FA8C16',
+  security: '#CF1322',
+  documentation: '#8C8C8C',
 }
 
 const PRESET_LABEL_COLORS = [
@@ -120,6 +159,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onCreateLabel,
   onAttachLabel,
   onDetachLabel,
+  onApplyTriage,
   onRefreshBoard,
 }) => {
   const { user } = useAuth()
@@ -166,22 +206,141 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
   // Description tab mode (Soạn vs Xem trước)
   const [descMode, setDescMode] = useState<'write' | 'preview'>('write')
+  const [isApplyingTriage, setIsApplyingTriage] = useState(false)
+  const [applyingOptionKey, setApplyingOptionKey] = useState<string | null>(null)
+
   const titleWatch = Form.useWatch('title', form)
   const descriptionWatch = Form.useWatch('description', form)
+
+  const cachedTaxonomy = useTriageCacheStore((s) =>
+    workspaceId ? s.taxonomiesByWorkspace[workspaceId] : undefined
+  )
+  const setWorkspaceTaxonomies = useTriageCacheStore((s) => s.setWorkspaceTaxonomies)
+  const isTaskDismissed = useTriageCacheStore((s) => s.isTaskDismissed)
+
+  useEffect(() => {
+    if (!open || !workspaceId || cachedTaxonomy) return
+    let active = true
+    jevApi
+      .getTaxonomies?.(workspaceId)
+      ?.then((data) => {
+        if (active && data) {
+          setWorkspaceTaxonomies(workspaceId, data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [open, workspaceId, cachedTaxonomy, setWorkspaceTaxonomies])
+
+  const { domainAliasSet, workTypeAliasSet, taxonomyAliasesByKey, taxonomyColorByKey } =
+    useMemo(() => {
+      const domainSet = new Set<string>()
+      const workTypeSet = new Set<string>()
+      const aliases: Record<string, string[]> = {}
+      const colors: Record<string, string> = { ...DEFAULT_TAXONOMY_COLORS }
+
+      if (cachedTaxonomy) {
+        for (const d of cachedTaxonomy.domains) {
+          const k = d.key.trim().toLowerCase()
+          const l = d.label.trim().toLowerCase()
+          const list = Array.from(new Set([k, l]))
+          domainSet.add(k)
+          domainSet.add(l)
+          aliases[k] = list
+          aliases[l] = list
+          if (d.colorHex) {
+            colors[k] = d.colorHex
+            colors[l] = d.colorHex
+          }
+        }
+        for (const w of cachedTaxonomy.workTypes) {
+          const k = w.key.trim().toLowerCase()
+          const l = w.label.trim().toLowerCase()
+          const list = Array.from(new Set([k, l]))
+          workTypeSet.add(k)
+          workTypeSet.add(l)
+          aliases[k] = list
+          aliases[l] = list
+          if (w.colorHex) {
+            colors[k] = w.colorHex
+            colors[l] = w.colorHex
+          }
+        }
+      } else {
+        for (const [key, list] of Object.entries(DEFAULT_DOMAIN_ALIASES)) {
+          list.forEach((alias) => domainSet.add(alias))
+          aliases[key] = list
+          list.forEach((alias) => {
+            aliases[alias] = list
+          })
+        }
+        for (const [key, list] of Object.entries(DEFAULT_WORK_TYPE_ALIASES)) {
+          list.forEach((alias) => workTypeSet.add(alias))
+          aliases[key] = list
+          list.forEach((alias) => {
+            aliases[alias] = list
+          })
+        }
+      }
+
+      return {
+        domainAliasSet: domainSet,
+        workTypeAliasSet: workTypeSet,
+        taxonomyAliasesByKey: aliases,
+        taxonomyColorByKey: colors,
+      }
+    }, [cachedTaxonomy])
+
+  const currentColumn = columns.find((c) => c.id === task?.columnId)
+  const isDoneColumn = Boolean(currentColumn?.isDone)
+  const effectiveTitle = titleWatch !== undefined ? titleWatch : (task?.title || '')
+  const effectiveDescription =
+    descriptionWatch !== undefined ? descriptionWatch : task?.description
+
+  const attachedLabelNames = useMemo(
+    () => (task?.labels ?? []).map((l) => l.name),
+    [task?.labels]
+  )
+
+  const hasDomainLabel = Boolean(
+    task?.labels?.some((l) => domainAliasSet.has(l.name.trim().toLowerCase()))
+  )
+  const hasWorkTypeLabel = Boolean(
+    task?.labels?.some((l) => workTypeAliasSet.has(l.name.trim().toLowerCase()))
+  )
+  const isFullyClassified = Boolean(task?.priority) && hasDomainLabel && hasWorkTypeLabel
+
+  const skipReason: TriageSkipReason = !open || !task
+    ? null
+    : isDoneColumn
+      ? 'done'
+      : isFullyClassified
+        ? 'already_classified'
+        : isTaskDismissed(task.id, effectiveTitle, effectiveDescription)
+          ? 'dismissed'
+          : null
 
   const {
     triageData,
     isLoading: isTriageLoading,
     isDegraded: isTriageDegraded,
+    isFromCache: isTriageFromCache,
+    isSkipped: isTriageSkipped,
+    reset: resetTriage,
+    dismissTriage,
     triggerTriage,
   } = useJevTriage({
     boardId: task?.boardId || '',
-    title: titleWatch || task?.title || '',
-    description: descriptionWatch || task?.description,
+    taskId: task?.id,
+    title: effectiveTitle,
+    description: effectiveDescription,
     enabled: open && Boolean(task?.boardId),
+    skipReason,
   })
 
-  // Sync task data into form and fetch comments
+  // Sync task data into form
   useEffect(() => {
     if (!task || !open) return
 
@@ -192,12 +351,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       priority: task.priority || null,
       dueDate: task.dueDate ? dayjs(task.dueDate) : null,
     })
+  }, [
+    task?.id,
+    task?.title,
+    task?.description,
+    task?.columnId,
+    task?.priority,
+    task?.dueDate,
+    open,
+    form,
+    task,
+  ])
+
+  // Fetch comments only when opening a card or switching to another card
+  useEffect(() => {
+    const currentTaskId = task?.id
+    if (!currentTaskId || !open) return
 
     let ignore = false
     const fetchComments = async () => {
       setLoadingComments(true)
       try {
-        const data = await boardApi.getComments(task.id)
+        const data = await boardApi.getComments(currentTaskId)
         if (!ignore) setComments(data)
       } catch {
         if (!ignore) message.error('Không thể tải bình luận')
@@ -211,7 +386,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     return () => {
       ignore = true
     }
-  }, [task, open, form])
+  }, [task?.id, open])
 
   if (!task) return null
 
@@ -356,11 +531,144 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     },
   ]
 
-  const currentColumn = columns.find((c) => c.id === task.columnId)
-  const isDoneColumn = currentColumn?.isDone
   const isInReviewColumn = Boolean(currentColumn?.isInReview)
   const currentColumnName = currentColumn?.name ?? 'Kanban'
   const taskCode = formatTaskCode(task.taskNumber)
+
+  const findAttachedLabelForCandidate = (candidate: string) => {
+    const lower = candidate.trim().toLowerCase()
+    const aliases = taxonomyAliasesByKey[lower] ?? [lower]
+    return task.labels?.find((lbl) => {
+      const lblLower = lbl.name.trim().toLowerCase()
+      return lblLower === lower || aliases.includes(lblLower)
+    })
+  }
+
+  const applyTriageSuggestions = async (
+    payload: ApplyTaskTriageRequest,
+    successMessage: string
+  ) => {
+    if (onApplyTriage) {
+      const updated = await onApplyTriage(task.id, payload)
+      if (payload.priority) {
+        form.setFieldValue('priority', updated?.priority ?? payload.priority)
+      }
+      message.success(successMessage)
+      return
+    }
+
+    // Fallback when TaskDetailModal is rendered standalone (e.g. unit tests without BoardView).
+    if (
+      payload.priority &&
+      payload.priority.trim().toLowerCase() !== (task.priority ?? '').trim().toLowerCase()
+    ) {
+      form.setFieldValue('priority', payload.priority)
+      const values = form.getFieldsValue()
+      await onUpdateTask(task.id, {
+        title: (values.title || task.title).trim(),
+        description: values.description ? values.description.trim() : task.description,
+        priority: payload.priority as UpdateTaskRequest['priority'],
+        dueDate: values.dueDate ? values.dueDate.toISOString() : task.dueDate,
+        assigneeId: task.assigneeId,
+      })
+    }
+
+    const requestedNames = [payload.domain, payload.workType].filter(
+      (v): v is string => Boolean(v && v.trim())
+    )
+    for (const rawName of requestedNames) {
+      const trimmed = rawName.trim()
+      if (findAttachedLabelForCandidate(trimmed)) continue
+
+      const lower = trimmed.toLowerCase()
+      const aliases = taxonomyAliasesByKey[lower] ?? [lower]
+      let targetLabel = workspaceLabels.find((wl) => {
+        const wlLower = wl.name.trim().toLowerCase()
+        return wlLower === lower || aliases.includes(wlLower)
+      })
+
+      if (!targetLabel) {
+        const color = taxonomyColorByKey[lower] ?? '#0075DE'
+        targetLabel = await onCreateLabel({ name: trimmed, color })
+      }
+
+      if (targetLabel) {
+        await onAttachLabel(task.id, targetLabel.id)
+      }
+    }
+
+    message.success(successMessage)
+  }
+
+  const handleApplyDirectTriage = async (sug: {
+    domain?: string | null
+    workType?: string | null
+    priority?: string | null
+  }) => {
+    const payload: ApplyTaskTriageRequest = {}
+    const appliedParts: string[] = []
+
+    if (sug.domain && !findAttachedLabelForCandidate(sug.domain)) {
+      payload.domain = sug.domain
+      appliedParts.push(sug.domain)
+    }
+    if (sug.workType && !findAttachedLabelForCandidate(sug.workType)) {
+      payload.workType = sug.workType
+      appliedParts.push(sug.workType)
+    }
+    if (
+      sug.priority &&
+      sug.priority.trim().toLowerCase() !== (task.priority ?? '').trim().toLowerCase()
+    ) {
+      payload.priority = sug.priority
+      appliedParts.push(`Ưu tiên ${sug.priority}`)
+    }
+
+    if (appliedParts.length === 0) {
+      message.info('Thẻ đã có đầy đủ các gợi ý này.')
+      return
+    }
+
+    setIsApplyingTriage(true)
+    try {
+      await applyTriageSuggestions(payload, `Đã áp dụng: ${appliedParts.join(', ')}`)
+    } finally {
+      setIsApplyingTriage(false)
+    }
+  }
+
+  const handleSelectTriageOption = async (opt: TriageOption) => {
+    const optionKey = `${opt.field}:${opt.value}`
+    setApplyingOptionKey(optionKey)
+    try {
+      if (opt.field === 'priority') {
+        if (opt.value.trim().toLowerCase() === (task.priority ?? '').trim().toLowerCase()) {
+          message.info(`Mức ưu tiên hiện tại đã là ${opt.value}.`)
+          return
+        }
+        await applyTriageSuggestions(
+          { priority: opt.value },
+          `Đã chọn mức ưu tiên: ${opt.value}`
+        )
+        return
+      }
+
+      if (opt.field === 'domain' || opt.field === 'workType') {
+        const existingAttached = findAttachedLabelForCandidate(opt.value)
+        if (existingAttached) {
+          await onDetachLabel(task.id, existingAttached.id)
+          return
+        }
+
+        await applyTriageSuggestions(
+          opt.field === 'domain' ? { domain: opt.value } : { workType: opt.value },
+          `Đã gắn nhãn: ${opt.value}`
+        )
+      }
+    } finally {
+      setApplyingOptionKey(null)
+    }
+  }
 
   const handleCopyTaskCode = async () => {
     if (!taskCode) return
@@ -384,6 +692,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       open={open}
       onCancel={() => {
         setDescMode('write')
+        resetTriage()
+        form.resetFields()
         onClose()
       }}
       width={880}
@@ -745,25 +1055,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 triageData={triageData}
                 isLoading={isTriageLoading}
                 isDegraded={isTriageDegraded}
-                onRefresh={() =>
-                  void triggerTriage(
-                    titleWatch || task.title || '',
-                    descriptionWatch ?? task.description
-                  )
+                isSkipped={isTriageSkipped}
+                skipReason={skipReason}
+                isFromCache={isTriageFromCache}
+                currentPriority={task.priority}
+                attachedLabelNames={attachedLabelNames}
+                taxonomyAliasesByKey={taxonomyAliasesByKey}
+                isApplying={isApplyingTriage}
+                applyingOptionKey={applyingOptionKey}
+                onManualTrigger={() =>
+                  void triggerTriage(effectiveTitle, effectiveDescription, {
+                    forceRefresh: skipReason === 'already_classified',
+                  })
                 }
-                onApplyDirect={async (sug) => {
-                  if (sug.priority) {
-                    form.setFieldValue('priority', sug.priority)
-                    await handleSaveMetadata()
-                    message.success('Đã áp dụng mức ưu tiên từ AI.')
-                  }
+                onRefresh={() =>
+                  void triggerTriage(effectiveTitle, effectiveDescription, { forceRefresh: true })
+                }
+                onDismiss={dismissTriage}
+                onApplyDirect={(sug) => {
+                  void handleApplyDirectTriage(sug)
                 }}
-                onSelectOption={async (opt) => {
-                  if (opt.field === 'priority') {
-                    form.setFieldValue('priority', opt.value)
-                    await handleSaveMetadata()
-                    message.success(`Đã chọn mức ưu tiên: ${opt.value}`)
-                  }
+                onSelectOption={(opt) => {
+                  void handleSelectTriageOption(opt)
                 }}
               />
             </div>
@@ -1218,6 +1531,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   okButtonProps={{ danger: true }}
                   onConfirm={async () => {
                     await onDeleteTask(task.id)
+                    resetTriage()
                     onClose()
                   }}
                 >

@@ -1,5 +1,7 @@
 import { httpClient } from '../../../shared/api'
 import type {
+  ApplyTaskTriageRequest,
+  ApplyTaskTriageResponse,
   AssigneeSuggestionResponse,
   TaskTriageRequest,
   TaskTriageResponse,
@@ -21,6 +23,22 @@ export const jevApi = {
       `/boards/${boardId}/tasks/triage`,
       data,
       { signal }
+    )
+    return res.data
+  },
+
+  /**
+   * Calls POST /api/boards/{boardId}/tasks/{taskId}/triage/apply to atomically attach
+   * taxonomy-validated domain/workType labels and/or priority onto an existing task.
+   */
+  applyTriage: async (
+    boardId: string,
+    taskId: string,
+    data: ApplyTaskTriageRequest
+  ): Promise<ApplyTaskTriageResponse> => {
+    const res = await httpClient.post<ApplyTaskTriageResponse>(
+      `/boards/${boardId}/tasks/${taskId}/triage/apply`,
+      data
     )
     return res.data
   },

@@ -1,3 +1,5 @@
+import type { LabelResponse, TaskResponse } from '../../board/types/board.types'
+
 export type RoutingAdvice = 'DirectAssign' | 'OfferChoices' | 'ManualRequired'
 
 export interface TriageOption {
@@ -9,6 +11,18 @@ export interface TriageOption {
 export interface TaskTriageRequest {
   title: string
   description?: string | null
+  forceRefresh?: boolean
+}
+
+export interface ApplyTaskTriageRequest {
+  domain?: string | null
+  workType?: string | null
+  priority?: string | null
+}
+
+export interface ApplyTaskTriageResponse {
+  task: TaskResponse
+  createdLabels: LabelResponse[]
 }
 
 export type JevDecisionSource =

@@ -20,6 +20,14 @@ public interface ITaskService
     Task<TaskResponse> MoveTaskAsync(Guid taskId, MoveTaskRequest request, Guid userId, CancellationToken ct = default);
 
     Task DeleteTaskAsync(Guid taskId, Guid userId, CancellationToken ct = default);
+
+    Task<ApplyTaxonomyTriageResult> ApplyTaxonomyTriageAsync(
+        Guid boardId,
+        Guid taskId,
+        Guid userId,
+        string? priority,
+        IReadOnlyList<TaxonomyLabelSpec> labelsToAttach,
+        CancellationToken ct = default);
 }
 
 public sealed class TaskService : ITaskService
@@ -364,6 +372,136 @@ public sealed class TaskService : ITaskService
             ObserverActivityActions.TaskDeleted,
             ActivityPayload(new { columnId })), ct);
     }
+
+    public async Task<ApplyTaxonomyTriageResult> ApplyTaxonomyTriageAsync(
+        Guid boardId,
+        Guid taskId,
+        Guid userId,
+        string? priority,
+        IReadOnlyList<TaxonomyLabelSpec> labelsToAttach,
+        CancellationToken ct = default)
+    {
+        var task = await LoadTaskAsync(taskId, ct)
+            ?? throw new NotFoundException("Task not found.");
+
+        var workspaceId = await RequireMemberOfTaskBoardWithWorkspaceAsync(task, userId, ct);
+
+        if (task.BoardId != boardId)
+        {
+            throw new BadRequestException("Thẻ không thuộc bảng này.");
+        }
+
+        var changed = false;
+        var createdLabels = new List<Label>();
+        var appliedLabelNames = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(priority))
+        {
+            var parsedPriority = ParsePriority(priority.Trim());
+            if (task.Priority != parsedPriority)
+            {
+                task.Priority = parsedPriority;
+                changed = true;
+            }
+        }
+
+        if (labelsToAttach.Count > 0)
+        {
+            var distinctSpecs = labelsToAttach
+                .Where(s => !string.IsNullOrWhiteSpace(s.Key))
+                .GroupBy(s => s.Key.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .ToList();
+
+            if (distinctSpecs.Count > 0)
+            {
+                var existingLabels = await _db.Labels
+                    .Where(l => l.WorkspaceId == workspaceId)
+                    .ToListAsync(ct);
+
+                var existingTaskLabelIds = (await _db.TaskLabels
+                    .Where(tl => tl.TaskId == task.Id)
+                    .Select(tl => tl.LabelId)
+                    .ToListAsync(ct))
+                    .ToHashSet();
+
+                foreach (var spec in distinctSpecs)
+                {
+                    var trimmedKey = spec.Key.Trim();
+                    var trimmedDisplay = string.IsNullOrWhiteSpace(spec.Label) ? trimmedKey : spec.Label.Trim();
+
+                    var label = existingLabels.FirstOrDefault(l =>
+                        string.Equals(l.Name, trimmedKey, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(l.Name, trimmedDisplay, StringComparison.OrdinalIgnoreCase));
+
+                    if (label is null)
+                    {
+                        var labelName = trimmedKey.Length <= 80 ? trimmedKey : trimmedKey[..80];
+                        var labelColor = TaxonomyDefaults.IsValidColor(spec.ColorHex)
+                            ? spec.ColorHex!.Trim().ToUpperInvariant()
+                            : TriageLabelPalette[existingLabels.Count % TriageLabelPalette.Length];
+
+                        label = new Label
+                        {
+                            Id = Guid.NewGuid(),
+                            WorkspaceId = workspaceId,
+                            Name = labelName,
+                            Color = labelColor,
+                            CreatedAt = DateTimeOffset.UtcNow,
+                        };
+                        _db.Labels.Add(label);
+                        existingLabels.Add(label);
+                        createdLabels.Add(label);
+                    }
+
+                    if (existingTaskLabelIds.Add(label.Id))
+                    {
+                        _db.TaskLabels.Add(new TaskLabel
+                        {
+                            TaskId = task.Id,
+                            LabelId = label.Id,
+                        });
+                        appliedLabelNames.Add(label.Name);
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        if (changed)
+        {
+            task.UpdatedAt = DateTimeOffset.UtcNow;
+            await _db.SaveChangesAsync(ct);
+
+            await _activityLog.RecordAsync(new ActivityLogEntry(
+                workspaceId,
+                task.BoardId,
+                userId,
+                ObserverEntityTypes.Task,
+                task.Id,
+                ObserverActivityActions.TaskUpdated,
+                ActivityPayload(new
+                {
+                    priority = task.Priority?.ToString(),
+                    appliedLabels = appliedLabelNames,
+                    source = "jev_triage",
+                })), ct);
+        }
+
+        var response = await GetTaskByIdAsync(taskId, userId, ct);
+
+        if (changed)
+        {
+            await _events.TaskUpdated(task.BoardId, response, ct);
+        }
+
+        return new ApplyTaxonomyTriageResult(
+            response,
+            createdLabels.Select(DtoMapping.MapLabel).ToList());
+    }
+
+    private static readonly string[] TriageLabelPalette =
+        ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#06B6D4"];
 
     // ---- helpers ----------------------------------------------------------
 

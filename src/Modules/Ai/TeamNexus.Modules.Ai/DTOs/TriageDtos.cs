@@ -1,10 +1,27 @@
+using TeamNexus.Modules.Board.DTOs;
+
 namespace TeamNexus.Modules.Ai.DTOs;
 
 /// <summary>
-/// Triage request for a task that does not exist yet (Giai đoạn 14.7 §A3). Deliberately just the two fields
+/// Triage request for a task that does not exist yet (Giai đoạn 14.7 §A3). Deliberately just the fields
 /// the decision needs — no board ids, no assignee, nothing the server can look up itself.
 /// </summary>
-public sealed record TaskTriageRequest(string Title, string? Description);
+public sealed record TaskTriageRequest(string Title, string? Description, bool ForceRefresh = false);
+
+/// <summary>
+/// Applies selected Jev triage suggestions (domain/workType taxonomy labels and/or priority) onto an existing task.
+/// </summary>
+public sealed record ApplyTaskTriageRequest(
+    string? Domain = null,
+    string? WorkType = null,
+    string? Priority = null);
+
+/// <summary>
+/// Result of applying Jev triage suggestions to a task, including any workspace labels materialized from taxonomy.
+/// </summary>
+public sealed record ApplyTaskTriageResponse(
+    TaskResponse Task,
+    IReadOnlyList<LabelResponse> CreatedLabels);
 
 /// <summary>One ranked option inside a triage response.</summary>
 /// <param name="Field">Which suggestion it belongs to: <c>domain</c>, <c>workType</c> or <c>priority</c>.</param>

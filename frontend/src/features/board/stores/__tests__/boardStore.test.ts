@@ -333,5 +333,30 @@ describe('boardStore', () => {
       const taskWithoutLabel = useBoardStore.getState().tasksByColumn['col-1'].find((t) => t.id === 'task-1')!
       expect(taskWithoutLabel.labels).toHaveLength(0)
     })
+
+    it('addWorkspaceLabel and mergeWorkspaceLabels: appends and deduplicates without stale overwrites', () => {
+      const labelA: LabelResponse = {
+        id: 'lbl-a',
+        workspaceId: 'ws-1',
+        name: 'Frontend',
+        color: '#722ED1',
+        createdAt: '2026-09-09T00:00:00Z',
+      }
+      const labelB: LabelResponse = {
+        id: 'lbl-b',
+        workspaceId: 'ws-1',
+        name: 'Bug',
+        color: '#FF4D4F',
+        createdAt: '2026-09-09T00:00:00Z',
+      }
+
+      useBoardStore.getState().addWorkspaceLabel(labelA)
+      useBoardStore.getState().addWorkspaceLabel(labelA)
+      useBoardStore.getState().mergeWorkspaceLabels([labelA, labelB])
+
+      const labels = useBoardStore.getState().workspaceLabels
+      expect(labels).toHaveLength(2)
+      expect(labels.map((l) => l.name)).toEqual(['Frontend', 'Bug'])
+    })
   })
 })

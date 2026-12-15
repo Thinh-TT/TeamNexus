@@ -78,3 +78,16 @@ public sealed record TaskResponse(
     Guid? ActiveAgentRunId,
     long TaskNumber = 0,
     IReadOnlyList<TaskExternalLinkSummaryResponse>? ExternalLinks = null);
+
+/// <summary>
+/// Canonical workspace taxonomy label metadata passed into <see cref="Services.ITaskService.ApplyTaxonomyTriageAsync"/>
+/// so the Board module can reuse or materialize labels with consistent names and colors.
+/// </summary>
+public sealed record TaxonomyLabelSpec(string Key, string Label, string? ColorHex);
+
+/// <summary>
+/// Atomic outcome of applying Jev triage suggestions (priority + taxonomy labels) to an existing task.
+/// </summary>
+public sealed record ApplyTaxonomyTriageResult(
+    TaskResponse Task,
+    IReadOnlyList<LabelResponse> CreatedLabels);
