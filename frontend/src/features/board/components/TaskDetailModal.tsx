@@ -63,6 +63,7 @@ import type {
   WorkspaceMemberResponse,
 } from '../types/board.types'
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers'
+import { useBoardStore } from '../stores/boardStore'
 import { AgentRunPanel, AttachmentList, useAgentRuns } from '../../ai'
 import { AiChatPanel } from '../../ai/components/AiChatPanel'
 import { JevTriagePanel } from '../../ai/components/JevTriagePanel'
@@ -388,6 +389,36 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     }
   }, [task?.id, open])
 
+  // Sync real-time comment events (Added / Updated / Deleted) while modal is open
+  useEffect(() => {
+    const currentTaskId = task?.id
+    if (!open || !currentTaskId) return
+
+    let lastSeq = useBoardStore.getState().lastCommentEvent?.seq ?? 0
+    return useBoardStore.subscribe((state) => {
+      const evt = state.lastCommentEvent
+      if (!evt || evt.seq <= lastSeq) return
+      lastSeq = evt.seq
+
+      if (evt.taskId !== currentTaskId) return
+
+      if (evt.type === 'added' && evt.comment) {
+        const incoming = evt.comment
+        setComments((prev) =>
+          prev.some((c) => c.id === incoming.id)
+            ? prev.map((c) => (c.id === incoming.id ? incoming : c))
+            : [...prev, incoming]
+        )
+      } else if (evt.type === 'updated' && evt.comment) {
+        const updated = evt.comment
+        setComments((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+      } else if (evt.type === 'deleted' && evt.commentId) {
+        const deletedId = evt.commentId
+        setComments((prev) => prev.filter((c) => c.id !== deletedId))
+      }
+    })
+  }, [open, task?.id])
+
   if (!task) return null
 
   const handleSaveMetadata = async () => {
@@ -448,7 +479,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
         mentionUserIds: mentionUserIds.length > 0 ? mentionUserIds : undefined,
       }
       const newComment = await boardApi.createComment(task.id, req)
-      setComments((prev) => [...prev, newComment])
+      setComments((prev) =>
+        prev.some((c) => c.id === newComment.id)
+          ? prev.map((c) => (c.id === newComment.id ? newComment : c))
+          : [...prev, newComment]
+      )
       setNewCommentContent('')
       message.success('Đã gửi bình luận')
     } catch {
@@ -522,13 +557,25 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       ),
       onClick: () => onAttachLabel(task.id, lbl.id),
     })),
-    ...(unattachedLabels.length > 0 ? [{ type: 'divider' as const }] : []),
-    {
-      key: 'create_new_label',
-      icon: <PlusOutlined />,
-      label: 'Tạo nhãn mới',
-      onClick: () => setIsCreatingLabel(true),
-    },
+    ...(isManagerOrAdmin
+      ? [
+          ...(unattachedLabels.length > 0 ? [{ type: 'divider' as const }] : []),
+          {
+            key: 'create_new_label',
+            icon: <PlusOutlined />,
+            label: 'Tạo nhãn mới',
+            onClick: () => setIsCreatingLabel(true),
+          },
+        ]
+      : unattachedLabels.length === 0
+        ? [
+            {
+              key: 'no_labels',
+              disabled: true,
+              label: 'Không còn nhãn nào để gắn',
+            },
+          ]
+        : []),
   ]
 
   const isInReviewColumn = Boolean(currentColumn?.isInReview)

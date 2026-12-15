@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { ExclamationCircleOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Card, Empty, Flex, Spin, Typography } from 'antd'
 import { notificationApi } from '../../ai/services/notificationApi'
@@ -16,13 +16,14 @@ export const ObserverAlertsPanel: React.FC<ObserverAlertsPanelProps> = ({ worksp
   const [loading, setLoading] = useState(true)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     setLoading(true)
     try {
       const res = await notificationApi.listNotifications({
         isRead: false,
         kind: 'observer',
         take: 10,
+        workspaceId,
       })
       setAlerts(res.items)
       setUnreadCount(res.unreadCount)
@@ -33,13 +34,13 @@ export const ObserverAlertsPanel: React.FC<ObserverAlertsPanelProps> = ({ worksp
     } finally {
       setLoading(false)
     }
-  }
+  }, [workspaceId])
 
   useEffect(() => {
     Promise.resolve().then(() => {
       fetchAlerts()
     })
-  }, [workspaceId])
+  }, [fetchAlerts])
 
   return (
     <>
@@ -136,6 +137,7 @@ export const ObserverAlertsPanel: React.FC<ObserverAlertsPanelProps> = ({ worksp
           fetchAlerts()
         }}
         workspaceId={workspaceId}
+        filterWorkspaceId={workspaceId}
       />
     </>
   )

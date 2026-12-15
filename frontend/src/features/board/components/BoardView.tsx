@@ -13,7 +13,12 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable'
 import {
   ArrowLeftOutlined,
   BellOutlined,
@@ -33,8 +38,10 @@ import {
   Dropdown,
   Flex,
   Input,
+  Result,
   Segmented,
   Select,
+  Space,
   Spin,
   Tag,
   Tooltip,
@@ -176,10 +183,13 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     connectionStatus,
     reconnect,
     isLoading,
+    error,
+    errorStatus,
     refetch,
     setActiveTask,
     createColumn,
     updateColumn,
+    reorderColumns,
     deleteColumn,
     createTask,
     updateTask,
@@ -217,6 +227,7 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
   // Drag & drop state
   const [activeDragTask, setActiveDragTask] = useState<TaskResponse | null>(null)
+  const [activeDragColumn, setActiveDragColumn] = useState<ColumnResponse | null>(null)
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('')
@@ -317,21 +328,18 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
   const [unreadNotificationCount, setUnreadNotificationCount] = useState<number>(0)
   const { isManagerOrAdmin } = useWorkspaceRole(workspaceId)
 
-  // Fetch pending AI actions count. Phase 14.5 §Track A (A2.3) removed the duplicate fetch that used to sit
-  // in the mount effect below: two calls to the same endpoint on every board open meant two round trips for
-  // one number, and the `refreshPendingCount` helper already existed for the post-approval refresh — so the
-  // mount path now just calls it.
+  // Fetch pending AI actions count (Manager/Admin only — avoids 403 noise for plain Members).
   const refreshPendingCount = useCallback(() => {
-    if (!boardId) return
+    if (!boardId || !isManagerOrAdmin) {
+      return
+    }
     aiActionApi
       .listAiActions(boardId, { status: 'Pending', take: 100 })
       .then((logs) => setPendingAiActionCount(logs.length))
       .catch((err: unknown) => {
-        // Phase 14.5 (A2.3): this used to swallow silently. A wrong badge with no trace is worse than a
-        // noisy log — the count is advisory, so the request must not fail, but the reason must be findable.
         console.warn('[BoardView] Không tải được số hành động AI đang chờ duyệt', err)
       })
-  }, [boardId])
+  }, [boardId, isManagerOrAdmin])
 
   // Fetch unread notification count
   const refreshNotificationCount = useCallback(() => {
@@ -370,6 +378,16 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
    */
   const boardCollisionDetection: CollisionDetection = useCallback(
     (args) => {
+      if (args.active.data.current?.type === 'Column') {
+        const columnContainers = args.droppableContainers.filter(
+          (c) => c.data.current?.type === 'Column'
+        )
+        return closestCorners({
+          ...args,
+          droppableContainers: columnContainers,
+        })
+      }
+
       const pointerCollisions = pointerWithin(args)
       const chatCollision = pointerCollisions.find(
         (c) => c.id === AGENT_CHAT_DROPZONE_ID || c.id === AGENT_CHAT_DOCK_DROPZONE_ID
@@ -462,6 +480,10 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event
     const activeData = active.data.current
+    if (activeData?.type === 'Column') {
+      setActiveDragColumn(activeData.column as ColumnResponse)
+      return
+    }
     if (activeData?.type === 'Task') {
       setActiveDragTask(activeData.task as TaskResponse)
     }
@@ -474,11 +496,29 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event
     setActiveDragTask(null)
+    setActiveDragColumn(null)
 
     if (!over) return
 
     const activeId = String(active.id)
     const overId = String(over.id)
+
+    if (active.data.current?.type === 'Column') {
+      if (!isManagerOrAdmin) return
+      const targetColId = columns.some((c) => c.id === overId)
+        ? overId
+        : (over.data.current?.task?.columnId as string | undefined)
+      if (!targetColId || targetColId === activeId) return
+
+      const oldIndex = columns.findIndex((c) => c.id === activeId)
+      const newIndex = columns.findIndex((c) => c.id === targetColId)
+      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return
+
+      const reordered = arrayMove(columns, oldIndex, newIndex)
+      const items = reordered.map((c, idx) => ({ id: c.id, position: idx }))
+      await reorderColumns?.(items)
+      return
+    }
 
     // AI Agent Chat (Phase 14.5 §B): a card dragged onto the chat panel is ATTACHED, not moved.
     //
@@ -552,6 +592,31 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     )
   }
 
+  if (!isLoading && !board && error) {
+    const isNotFound = errorStatus === 404
+    return (
+      <Flex align="center" justify="center" style={{ minHeight: '80vh', padding: 24 }}>
+        <Result
+          status={isNotFound ? '404' : 'error'}
+          title={isNotFound ? 'Không thể truy cập bảng công việc' : 'Không thể tải bảng Kanban'}
+          subTitle={error}
+          extra={
+            <Space>
+              <Button onClick={() => navigate(`/workspaces/${workspaceId}/boards`)}>
+                Danh sách bảng
+              </Button>
+              {!isNotFound && (
+                <Button type="primary" icon={<ReloadOutlined />} onClick={refetch}>
+                  Thử lại
+                </Button>
+              )}
+            </Space>
+          }
+        />
+      </Flex>
+    )
+  }
+
   return (
     <div
       style={{
@@ -616,71 +681,69 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
               </span>
             </Tooltip>
 
-            {/* Consolidated AI Assistant Dropdown */}
-            <span style={{ display: 'inline-flex', marginRight: 2 }}>
-              <Badge count={pendingAiActionCount} size="small" overflowCount={99} offset={[-2, 2]}>
-              <Dropdown
-                trigger={['click']}
-                placement="bottomRight"
-                menu={{
-                  items: [
-                    {
-                      key: 'ai-smart-setup',
-                      icon: <RobotOutlined style={{ color: '#0075de' }} />,
-                      label: 'AI Smart Setup',
-                      onClick: () => setSmartSetupModalOpen(true),
-                    },
-                    ...(isManagerOrAdmin
-                      ? [
-                          {
-                            key: 'ai-observer',
-                            icon: <RadarChartOutlined style={{ color: '#615d59' }} />,
-                            label: 'AI Observer',
-                            onClick: () => setObserverRunsOpen(true),
-                          },
-                        ]
-                      : []),
-                    {
-                      key: 'ai-history',
-                      icon: (
-                        <HistoryOutlined
-                          style={{ color: pendingAiActionCount > 0 ? '#dd5b00' : '#615d59' }}
-                        />
-                      ),
-                      label: (
-                        <Flex align="center" justify="space-between" gap={12}>
-                          <span>Lịch sử AI</span>
-                          {pendingAiActionCount > 0 && (
-                            <Badge
-                              count={pendingAiActionCount}
-                              size="small"
-                              style={{ backgroundColor: '#dd5b00' }}
-                            />
-                          )}
-                        </Flex>
-                      ),
-                      onClick: () => setAiHistoryOpen(true),
-                    },
-                  ],
-                }}
-              >
-                <Button
-                  icon={<RobotOutlined style={{ color: '#0075de' }} />}
-                  data-testid="board-ai-assistant-dropdown"
-                  style={{
-                    borderRadius: 6,
-                    borderColor: 'rgba(0, 0, 0, 0.12)',
-                    color: '#191919',
-                    fontWeight: 500,
-                    backgroundColor: '#ffffff',
-                    fontSize: 13,
+            {/* Consolidated AI Assistant Dropdown (Manager/Admin only) */}
+            {isManagerOrAdmin && (
+              <span style={{ display: 'inline-flex', marginRight: 2 }}>
+                <Badge count={pendingAiActionCount} size="small" overflowCount={99} offset={[-2, 2]}>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'ai-smart-setup',
+                        icon: <RobotOutlined style={{ color: '#0075de' }} />,
+                        label: 'AI Smart Setup',
+                        onClick: () => setSmartSetupModalOpen(true),
+                      },
+                      {
+                        key: 'ai-observer',
+                        icon: <RadarChartOutlined style={{ color: '#615d59' }} />,
+                        label: 'AI Observer',
+                        onClick: () => setObserverRunsOpen(true),
+                      },
+                      {
+                        key: 'ai-history',
+                        icon: (
+                          <HistoryOutlined
+                            style={{ color: pendingAiActionCount > 0 ? '#dd5b00' : '#615d59' }}
+                          />
+                        ),
+                        label: (
+                          <Flex align="center" justify="space-between" gap={12}>
+                            <span>Lịch sử AI</span>
+                            {pendingAiActionCount > 0 && (
+                              <Badge
+                                count={pendingAiActionCount}
+                                size="small"
+                                style={{ backgroundColor: '#dd5b00' }}
+                              />
+                            )}
+                          </Flex>
+                        ),
+                        onClick: () => setAiHistoryOpen(true),
+                      },
+                    ],
                   }}
                 >
-                  Công cụ AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
-                </Button>
-              </Dropdown>
-              </Badge>
-            </span>
+                  <Button
+                    icon={<RobotOutlined style={{ color: '#0075de' }} />}
+                    data-testid="board-ai-assistant-dropdown"
+                    style={{
+                      borderRadius: 6,
+                      borderColor: 'rgba(0, 0, 0, 0.12)',
+                      color: '#191919',
+                      fontWeight: 500,
+                      backgroundColor: '#ffffff',
+                      fontSize: 13,
+                    }}
+                  >
+                    Công cụ AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
+                  </Button>
+                </Dropdown>
+                </Badge>
+              </span>
+            )}
 
             <Tooltip title="Mở Trợ lý AI Rovo (Alt+A)">
               <Button
@@ -723,22 +786,24 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
               style={{ borderRadius: 6 }}
             />
 
-            {/* Compact Add Column Icon Button */}
-            <Tooltip title="Thêm cột mới">
-              <Button
-                icon={<PlusOutlined />}
-                aria-label="Thêm cột"
-                onClick={() => {
-                  setEditingColumn(null)
-                  setColumnModalOpen(true)
-                }}
-                style={{
-                  borderRadius: 6,
-                  borderColor: 'rgba(0, 0, 0, 0.12)',
-                  color: '#191919',
-                }}
-              />
-            </Tooltip>
+            {/* Compact Add Column Icon Button (Manager/Admin only) */}
+            {isManagerOrAdmin && (
+              <Tooltip title="Thêm cột mới">
+                <Button
+                  icon={<PlusOutlined />}
+                  aria-label="Thêm cột"
+                  onClick={() => {
+                    setEditingColumn(null)
+                    setColumnModalOpen(true)
+                  }}
+                  style={{
+                    borderRadius: 6,
+                    borderColor: 'rgba(0, 0, 0, 0.12)',
+                    color: '#191919',
+                  }}
+                />
+              </Tooltip>
+            )}
           </Flex>
         </Flex>
       </div>
@@ -914,53 +979,82 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                   alignItems: 'flex-start',
                 }}
               >
-                {columns.map((column) => (
-                  <KanbanColumn
-                    key={column.id}
-                    column={column}
-                    tasks={filteredTasksByColumn[column.id] || []}
-                    workspaceMembers={workspaceMembers}
-                    onTaskClick={(task) => setActiveTask(task)}
-                    onEditColumn={(col) => {
-                      setEditingColumn(col)
+                <SortableContext
+                  items={columns.map((c) => c.id)}
+                  strategy={horizontalListSortingStrategy}
+                >
+                  {columns.map((column) => (
+                    <KanbanColumn
+                      key={column.id}
+                      column={column}
+                      tasks={filteredTasksByColumn[column.id] || []}
+                      workspaceMembers={workspaceMembers}
+                      canManageColumns={isManagerOrAdmin}
+                      onTaskClick={(task) => setActiveTask(task)}
+                      onEditColumn={(col) => {
+                        setEditingColumn(col)
+                        setColumnModalOpen(true)
+                      }}
+                      onDeleteColumn={deleteColumn}
+                      onCreateTask={createTask}
+                      onSendToAiChat={sendTaskToAgentChat}
+                    />
+                  ))}
+                </SortableContext>
+
+                {/* "+ Thêm cột" Ghost Button at the end of columns (Manager/Admin only) */}
+                {isManagerOrAdmin && (
+                  <div
+                    style={{
+                      minWidth: 248,
+                      width: 248,
+                      borderRadius: 10,
+                      border: '1px dashed rgba(0, 0, 0, 0.14)',
+                      padding: '10px 12px',
+                      textAlign: 'center',
+                      backgroundColor: 'transparent',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.16s ease, background-color 0.16s ease',
+                    }}
+                    onClick={() => {
+                      setEditingColumn(null)
                       setColumnModalOpen(true)
                     }}
-                    onDeleteColumn={deleteColumn}
-                    onCreateTask={createTask}
-                    onSendToAiChat={sendTaskToAgentChat}
-                  />
-                ))}
-
-                {/* "+ Thêm cột" Ghost Button at the end of columns */}
-                <div
-                  style={{
-                    minWidth: 248,
-                    width: 248,
-                    borderRadius: 10,
-                    border: '1px dashed rgba(0, 0, 0, 0.14)',
-                    padding: '10px 12px',
-                    textAlign: 'center',
-                    backgroundColor: 'transparent',
-                    cursor: 'pointer',
-                    transition: 'border-color 0.16s ease, background-color 0.16s ease',
-                  }}
-                  onClick={() => {
-                    setEditingColumn(null)
-                    setColumnModalOpen(true)
-                  }}
-                >
-                  <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
-                    <PlusOutlined style={{ fontSize: 12 }} />
-                    <span>Thêm cột mới</span>
-                  </Flex>
-                </div>
+                  >
+                    <Flex align="center" justify="center" gap={6} style={{ color: '#615d59', fontSize: 13.5, fontWeight: 500 }}>
+                      <PlusOutlined style={{ fontSize: 12 }} />
+                      <span>Thêm cột mới</span>
+                    </Flex>
+                  </div>
+                )}
               </div>
 
               {renderBoardAiSurfaces(true)}
 
-              {/* Drag Overlay for smooth card pickup ghost preview */}
+              {/* Drag Overlay for smooth card/column pickup ghost preview */}
               <DragOverlay>
-                {activeDragTask ? (
+                {activeDragColumn ? (
+                  <div
+                    style={{
+                      width: 300,
+                      borderRadius: 10,
+                      backgroundColor: '#f6f5f4',
+                      border: '1.5px solid #0075de',
+                      padding: '12px 14px',
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                      opacity: 0.92,
+                    }}
+                  >
+                    <Flex align="center" justify="space-between">
+                      <Typography.Text strong style={{ fontSize: 13.5, color: '#191919' }}>
+                        {activeDragColumn.name}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {(filteredTasksByColumn[activeDragColumn.id] || []).length} thẻ
+                      </Typography.Text>
+                    </Flex>
+                  </div>
+                ) : activeDragTask ? (
                   <TaskCard
                     task={activeDragTask}
                     isDoneColumn={
@@ -1020,34 +1114,38 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
         }}
       />
 
-      <SmartSetupModal
-        open={smartSetupModalOpen}
-        onClose={() => {
-          setSmartSetupModalOpen(false)
-          refreshPendingCount()
-        }}
-        workspaceId={workspaceId}
-        boardId={boardId}
-        workspaceLabels={workspaceLabels}
-        columns={columns}
-        onApplied={() => {
-          refetch()
-          refreshPendingCount()
-        }}
-      />
+      {isManagerOrAdmin && (
+        <>
+          <SmartSetupModal
+            open={smartSetupModalOpen}
+            onClose={() => {
+              setSmartSetupModalOpen(false)
+              refreshPendingCount()
+            }}
+            workspaceId={workspaceId}
+            boardId={boardId}
+            workspaceLabels={workspaceLabels}
+            columns={columns}
+            onApplied={() => {
+              refetch()
+              refreshPendingCount()
+            }}
+          />
 
-      <AiActionHistoryDrawer
-        open={aiHistoryOpen}
-        onClose={() => {
-          setAiHistoryOpen(false)
-          refreshPendingCount()
-        }}
-        boardId={boardId}
-        onBoardChanged={() => {
-          refetch()
-          refreshPendingCount()
-        }}
-      />
+          <AiActionHistoryDrawer
+            open={aiHistoryOpen}
+            onClose={() => {
+              setAiHistoryOpen(false)
+              refreshPendingCount()
+            }}
+            boardId={boardId}
+            onBoardChanged={() => {
+              refetch()
+              refreshPendingCount()
+            }}
+          />
+        </>
+      )}
 
       <NotificationDrawer
         open={notificationOpen}

@@ -128,7 +128,12 @@ beforeEach(() => {
   vi.mocked(aiActionApi.listAiActions).mockResolvedValue([])
   vi.mocked(observerApi.listObserverRuns).mockResolvedValue([])
   vi.mocked(notificationApi.listNotifications).mockResolvedValue({ unreadCount: 0, items: [] })
-  vi.mocked(httpClient.get).mockResolvedValue({ data: [] })
+  vi.mocked(httpClient.get).mockImplementation(async (url: string) => {
+    if (url === '/workspaces') {
+      return { data: [{ id: 'ws-1', name: 'Workspace 1', role: 'Manager' }] }
+    }
+    return { data: [] }
+  })
 
   mockedUnifiedApi.bootstrap.mockResolvedValue({
     enabled: true,

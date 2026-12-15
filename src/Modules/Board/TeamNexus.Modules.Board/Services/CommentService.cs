@@ -259,10 +259,17 @@ public sealed class CommentService : ICommentService
         await AuthorizeAsync(comment, userId, ct);
         ValidateContent(request.Content);
 
+        var boardId = comment.Task?.BoardId;
         comment.Content = request.Content.Trim();
         await _db.SaveChangesAsync(ct);
 
-        return await LoadCommentAsync(commentId, ct);
+        var response = await LoadCommentAsync(commentId, ct);
+        if (boardId.HasValue)
+        {
+            await _events.CommentUpdated(boardId.Value, response, ct);
+        }
+
+        return response;
     }
 
     public async Task DeleteCommentAsync(Guid commentId, Guid userId, CancellationToken ct = default)

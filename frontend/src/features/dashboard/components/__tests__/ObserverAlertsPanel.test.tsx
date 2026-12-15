@@ -42,6 +42,7 @@ describe('ObserverAlertsPanel', () => {
         isRead: false,
         kind: 'observer',
         take: 10,
+        workspaceId: wsId,
       })
     })
 

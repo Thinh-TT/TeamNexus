@@ -51,6 +51,7 @@ export const useBoardHub = (
     applyColumnsReordered,
     applyColumnDeleted,
     applyCommentAdded,
+    applyCommentUpdated,
     applyCommentDeleted,
     applyAgentRunProgress,
   } = useBoardStore()
@@ -121,6 +122,10 @@ export const useBoardHub = (
 
     connection.on('CommentAdded', (comment: CommentResponse) => {
       applyCommentAdded(comment)
+    })
+
+    connection.on('CommentUpdated', (comment: CommentResponse) => {
+      applyCommentUpdated(comment)
     })
 
     connection.on('CommentDeleted', (payload: CommentDeletedEventPayload) => {
@@ -223,6 +228,7 @@ export const useBoardHub = (
     applyColumnsReordered,
     applyColumnDeleted,
     applyCommentAdded,
+    applyCommentUpdated,
     applyCommentDeleted,
     applyAgentRunProgress,
   ])

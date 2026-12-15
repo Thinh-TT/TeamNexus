@@ -138,7 +138,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
       const currentStatus = actionLog?.status || 'Pending'
 
       return (
-        <div style={{ padding: '16px 0' }}>
+        <div style={{ padding: '16px 0', overflowY: 'auto', flex: 1, minHeight: 0 }}>
           {error && (
             <Alert
               type="error"
@@ -338,7 +338,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
     // Step 2: Review and Edit Proposals
     if (status === 'ready' || status === 'submitting') {
       return (
-        <Flex vertical gap={16}>
+        <Flex vertical gap={12} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
           {/* AI Summary Banner */}
           {summary && (
             <Alert
@@ -418,8 +418,11 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
             />
           ) : (
             <div
+              data-testid="smart-setup-tasks-scroll"
               style={{
-                maxHeight: '440px',
+                flex: 1,
+                minHeight: 160,
+                maxHeight: 'calc(100vh - 380px)',
                 overflowY: 'auto',
                 paddingRight: 6,
               }}
@@ -440,10 +443,10 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
             </div>
           )}
 
-          <Divider style={{ margin: '8px 0' }} />
+          <Divider style={{ margin: '4px 0', flexShrink: 0 }} />
 
           {/* Actions Footer for Step 2 */}
-          <Flex align="center" justify="space-between">
+          <Flex align="center" justify="space-between" style={{ flexShrink: 0, paddingTop: 4 }}>
             <Button
               icon={<RedoOutlined />}
               onClick={backToPrompt}
@@ -486,7 +489,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
 
     // Step 1: Prompt Input View (idle, generating, or error)
     return (
-      <Flex vertical gap={16}>
+      <Flex vertical gap={16} style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
         {/* Intro banner */}
         <div
           style={{
@@ -642,9 +645,15 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
       destroyOnHidden
       getContainer={false}
       styles={{
-        body: { paddingTop: 12 },
+        body: {
+          paddingTop: 12,
+          maxHeight: 'calc(100vh - 120px)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        },
       }}
-      style={{ top: 40 }}
+      style={{ top: 24 }}
     >
       {renderStepContent()}
     </Modal>

@@ -54,6 +54,23 @@ public sealed class AuthApiTests : IClassFixture<DatabaseFixture>
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task ExternalLogin_WithoutTempCookie_RedirectsToLoginWithAuthError()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        using var client = scenario.Factory.CreateClient(
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+            });
+
+        var response = await client.GetAsync("/api/auth/external-login");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+        Assert.EndsWith("/login?auth=error", response.Headers.Location!.ToString(), StringComparison.Ordinal);
+    }
+
     // ---- token validation ---------------------------------------------------
 
     [Fact]

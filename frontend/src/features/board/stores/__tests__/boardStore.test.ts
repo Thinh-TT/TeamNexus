@@ -309,10 +309,21 @@ describe('boardStore', () => {
       useBoardStore.getState().applyCommentAdded(newComment)
       const taskAfterAdd = useBoardStore.getState().tasksByColumn['col-1'].find((t) => t.id === 'task-1')!
       expect(taskAfterAdd.commentCount).toBe(1)
+      expect(useBoardStore.getState().lastCommentEvent?.type).toBe('added')
+      expect(useBoardStore.getState().lastCommentEvent?.comment?.id).toBe('comm-1')
+
+      useBoardStore.getState().applyCommentUpdated({
+        ...newComment,
+        content: 'Updated comment',
+      })
+      expect(useBoardStore.getState().lastCommentEvent?.type).toBe('updated')
+      expect(useBoardStore.getState().lastCommentEvent?.comment?.content).toBe('Updated comment')
 
       useBoardStore.getState().applyCommentDeleted('comm-1', 'task-1')
       const taskAfterDel = useBoardStore.getState().tasksByColumn['col-1'].find((t) => t.id === 'task-1')!
       expect(taskAfterDel.commentCount).toBe(0)
+      expect(useBoardStore.getState().lastCommentEvent?.type).toBe('deleted')
+      expect(useBoardStore.getState().lastCommentEvent?.commentId).toBe('comm-1')
     })
 
     it('attachLabelLocally and detachLabelLocally: updates task labels', () => {

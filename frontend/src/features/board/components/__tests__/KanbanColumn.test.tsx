@@ -176,4 +176,40 @@ describe('KanbanColumn', () => {
     expect(screen.getByTestId('in-review-col-icon')).toBeInTheDocument()
     expect(screen.getByTestId('in-review-col-tag')).toHaveTextContent('Đang duyệt PR')
   })
+
+  it('hides column management menu and disables drag handle when canManageColumns is false (UX-17-QA-01)', () => {
+    renderWithDnd(
+      <KanbanColumn
+        column={mockColumn}
+        tasks={mockTasks}
+        canManageColumns={false}
+        onTaskClick={vi.fn()}
+        onEditColumn={vi.fn()}
+        onDeleteColumn={vi.fn()}
+        onCreateTask={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: 'Quản lý cột' })).not.toBeInTheDocument()
+    const dragHandle = screen.getByTestId('column-drag-handle-col-1')
+    expect(dragHandle.style.cursor).toBe('default')
+  })
+
+  it('enables grab cursor and column management menu when canManageColumns is true (BUG-17-QA-03)', () => {
+    renderWithDnd(
+      <KanbanColumn
+        column={mockColumn}
+        tasks={mockTasks}
+        canManageColumns
+        onTaskClick={vi.fn()}
+        onEditColumn={vi.fn()}
+        onDeleteColumn={vi.fn()}
+        onCreateTask={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Quản lý cột' })).toBeInTheDocument()
+    const dragHandle = screen.getByTestId('column-drag-handle-col-1')
+    expect(dragHandle.style.cursor).toBe('grab')
+  })
 })

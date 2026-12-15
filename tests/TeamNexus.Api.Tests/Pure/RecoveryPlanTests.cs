@@ -279,3 +279,42 @@ public sealed class AiActionSnapshotReaderTests
         Assert.Equal("k", AiActionService.ReadString("""{"RecoveryKind":"k"}""", "recoveryKind"));
     }
 }
+
+/// <summary>
+/// BUG-17-QA-05 — Pure deduplication checks for Pending RecoveryPlan proposals.
+/// </summary>
+public sealed class ObserverRecoveryPlanDeduplicationTests
+{
+    [Fact]
+    public void HasMatchingPendingRecoveryPlan_MatchesSameTaskAndKind()
+    {
+        var taskId = Guid.NewGuid();
+        var otherTaskId = Guid.NewGuid();
+        var boardId = Guid.NewGuid();
+        string?[] pending =
+        [
+            $$"""{"kind":"ReassignTask","summary":"s","taskId":"{{taskId}}","boardId":"{{boardId}}"}""",
+            "{not-valid-json",
+            null,
+        ];
+
+        Assert.True(ObserverService.HasMatchingPendingRecoveryPlan(pending, RecoveryPlanKinds.ReassignTask, taskId, boardId));
+        Assert.False(ObserverService.HasMatchingPendingRecoveryPlan(pending, RecoveryPlanKinds.ExtendDeadline, taskId, boardId));
+        Assert.False(ObserverService.HasMatchingPendingRecoveryPlan(pending, RecoveryPlanKinds.ReassignTask, otherTaskId, boardId));
+    }
+
+    [Fact]
+    public void HasMatchingPendingRecoveryPlan_MatchesEscalateManagerByBoardId()
+    {
+        var taskId = Guid.NewGuid();
+        var boardId = Guid.NewGuid();
+        var otherBoardId = Guid.NewGuid();
+        string?[] pending =
+        [
+            $$"""{"kind":"EscalateManager","summary":"s","boardId":"{{boardId}}"}""",
+        ];
+
+        Assert.True(ObserverService.HasMatchingPendingRecoveryPlan(pending, RecoveryPlanKinds.EscalateManager, taskId, boardId));
+        Assert.False(ObserverService.HasMatchingPendingRecoveryPlan(pending, RecoveryPlanKinds.EscalateManager, taskId, otherBoardId));
+    }
+}

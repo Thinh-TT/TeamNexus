@@ -1,4 +1,5 @@
 import React from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { Flex, Spin, Typography } from 'antd'
 import { NexusLogo } from '../../../shared/components/NexusLogo'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -7,6 +8,7 @@ import { LandingPage } from './LandingPage'
 
 export const RootHomePage: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth()
+  const [searchParams] = useSearchParams()
 
   if (isLoading) {
     return (
@@ -37,6 +39,10 @@ export const RootHomePage: React.FC = () => {
 
   if (isAuthenticated) {
     return <DashboardPage />
+  }
+
+  if (searchParams.get('auth') === 'error') {
+    return <Navigate to="/login?auth=error" replace />
   }
 
   return <LandingPage />

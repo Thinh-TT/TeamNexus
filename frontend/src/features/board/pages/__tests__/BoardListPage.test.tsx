@@ -68,7 +68,7 @@ describe('BoardListPage', () => {
     expect(screen.getByTestId('mock-board-template-modal')).toBeInTheDocument()
   })
 
-  it('does NOT render "Tạo board bằng AI" button for standard Member', async () => {
+  it('hides Manager-only board creation and edit/delete actions for standard Member', async () => {
     vi.spyOn(useWorkspaceRoleModule, 'useWorkspaceRole').mockReturnValue({
       role: 'Member',
       isManagerOrAdmin: false,
@@ -87,6 +87,8 @@ describe('BoardListPage', () => {
 
     expect(await screen.findByText('Sprint 1')).toBeInTheDocument()
     expect(screen.queryByTestId('board-template-btn')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Tạo Bảng Mới/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tạo Bảng Mới/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Sửa bảng/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xoá bảng/i })).not.toBeInTheDocument()
   })
 })

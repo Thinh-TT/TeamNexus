@@ -45,6 +45,7 @@ public static class NotificationEndpoints
         string? isRead,
         string? kind,
         int? take,
+        Guid? workspaceId,
         HttpContext http,
         INotificationService notifications,
         CancellationToken ct)
@@ -52,7 +53,12 @@ public static class NotificationEndpoints
         // take <= 0 falls back to the service default (20); the service clamps to 1..100.
         // kind is parsed strictly here: an unknown family must be a 400, never "no notifications".
         var result = await notifications.ListAsync(
-            http.RequireUserId(), ParseIsRead(isRead), NotificationVocabulary.Parse(kind), take ?? 0, ct);
+            http.RequireUserId(),
+            ParseIsRead(isRead),
+            NotificationVocabulary.Parse(kind),
+            take ?? 0,
+            ct,
+            workspaceId);
 
         return Results.Ok(result);
     }
