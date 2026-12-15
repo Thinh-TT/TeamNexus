@@ -117,3 +117,37 @@ Lượt này chưa xác minh lại phiên OAuth thực tế, cookie production h
 **Cổng kỹ thuật local.** Lint, TypeScript, build frontend và EF model drift đã đạt. Vitest đạt **890/890** trên 141 tệp với ba worker. Hồi quy Auth, Landing và Undo trên mã đưa lên PR đạt **30/30**. Build backend có 0 lỗi và 3 cảnh báo NuGet `NU1900/NU1902/NU1903`. Bộ backend đầy đủ trên PostgreSQL 18 pgvector có **1.595 đạt, 1 lỗi, 0 bỏ qua**. Ca `AgentRun_CancelStopsTheRunAndRecordsCancelled` nhận `409` thay vì `200` ở lượt đầy đủ, sau đó chạy riêng đạt **1/1**.
 
 **Production chờ nghiệm thu.** Bản sửa nằm trong PR nháp [#75](https://github.com/Thinh-TT/TeamNexus/pull/75). GitHub ghi nhận bản triển khai Production gần nhất ở `92e5020` và PR phát hành [#74](https://github.com/Thinh-TT/TeamNexus/pull/74) đang mở. API trên Render và web trên Vercel cần được đối chiếu lại sau phát hành. Hai lần đăng nhập mới, hai lần hủy đồng ý tại Google/GitHub và phép đo Render spin-down tối đa 90 giây vẫn mở.
+
+## Phiên 17.10 — Nghiệm thu production sau phát hành ngày 15/12/2026
+
+PR [#75](https://github.com/Thinh-TT/TeamNexus/pull/75) đã merge vào `develop`. PR [#76](https://github.com/Thinh-TT/TeamNexus/pull/76) đã đưa bản sửa lên `main` tại `bf2cfaf63b206c4ee9295bcd698b389b78707184`. CI frontend và backend của PR phát hành đều đạt. Vercel Production hiển thị `Ready` cho `app.teamnexus.cloud` với cùng SHA. Render báo deploy API `Live` cho `bf2cfaf` lúc 16:21 giờ Việt Nam. [Vercel Production](https://vercel.com/thinh-tt/team-nexus/GdmoFsQ7Ps1wpNjc2QN5HNYKPPJ7) · [Render Deploy](https://dashboard.render.com/web/srv-dak39pu1egvs739d54cg/deploys/dep-dcggbhuq1p3s73d08qf0)
+
+| Ca | Kết quả trên production |
+| --- | --- |
+| BUG-17-QA-01 · Không có phiên OAuth tạm | **Đạt.** Chrome trống mở `/api/auth/external-login`. Lượt sau khi Render báo Live đến `/login?auth=error` và hiện cảnh báo tiếng Việt sau **1,5 giây**. |
+| AUTH-01 · Từ chối ở callback Google và GitHub | **Đạt với callback giả lập sau khi deploy Live.** API tạo OAuth challenge đến đúng host của từng nhà cung cấp. Khi Chrome gọi callback với `access_denied` và phiên challenge hợp lệ, cả hai nhánh đến `/login?auth=error` và hiện cảnh báo. Lượt Google lúc 16:20:59 trả `500` và Render ghi lỗi xác thực từ chối truy cập ngay trước mốc Live 16:21. Lượt kiểm tra lại khoảng 16:24 đã đạt trên cả hai nhà cung cấp. |
+| AUTH-01 · Đăng nhập mới và hủy đồng ý tại nhà cung cấp | **Chờ xác minh.** Người dùng xác nhận chưa có phiên QA. Phiên này dùng hồ sơ Chrome trống và kiểm tra callback của TeamNexus. |
+| COLD-01 · BUG-17-QA-06 · Mở bảng sau spin-down | **Chờ xác minh.** Đã xem được Render Events và Logs. Chưa có lượt mở bảng sau spin-down với phiên QA nên chưa đo tiêu chí **≤90 giây** trên bản phát hành này. Kết quả mô phỏng Chrome local vẫn ở Phiên 17.9. |
+
+**K13.** Đối chiếu SHA trực tiếp trên Vercel Production và Render Deploys, sau đó kiểm tra lại các callback công khai khi Render đã báo Live. Ba ảnh cục bộ trong `TestResults/` gồm `phase17-prod-179-oauth-missing-session.png`, `phase17-prod-179-oauth-google-simulated-denial.png` và `phase17-prod-179-oauth-github-simulated-denial.png`. Bằng chứng lưu trong báo cáo không chứa giá trị trạng thái OAuth hoặc cookie.
+
+### Bổ sung nghiệm thu OAuth trực tiếp
+
+| Ca | Kết quả quan sát |
+| --- | --- |
+| AUTH-01 · Đăng nhập Google | **Đạt đăng nhập thực tế.** Người dùng bắt đầu từ trang đăng nhập TeamNexus. Google tự đăng nhập và đưa trình duyệt về `/`. Đã xác minh trang chủ hiển thị danh sách không gian làm việc, gồm `QA Pha 17 - Cold-start`. |
+| AUTH-01 · Hủy đồng ý Google | **Đạt trên production.** Người dùng chọn một tài khoản Google QA khác chưa từng cấp quyền TeamNexus và hủy ở phía Google. Sau bàn giao, Chrome hiển thị `/login?auth=error` và cảnh báo “Đăng nhập không thành công hoặc bị hủy”. |
+| AUTH-01 · GitHub trực tiếp | **Hoãn theo quyết định của người dùng.** Chỉ có một tài khoản GitHub. Giữ bằng chứng callback từ chối giả lập đã đạt và kết quả Google trực tiếp. Chưa xác minh đăng nhập hoặc hủy cấp quyền trực tiếp tại GitHub. |
+
+### Bổ sung phép đo cold-start trên bảng production
+
+| Mốc ngày 15/12/2026 (giờ Việt Nam) | Quan sát |
+| --- | --- |
+| 17:02:08 | Bảng `QA Cold-start Render` hiện thẻ TN-1 và “Đã kết nối”. Điều hướng tab QA về trang trống để ngắt truy cập, giữ phiên đăng nhập. |
+| 17:22:18 | Mở thẳng URL bảng sau **20 phút 10,4 giây** không truy cập từ tab QA. Trong lúc chờ, trình duyệt giữ URL bảng và hiển thị “Đang kiểm tra đăng nhập...”. |
+| 17:23:03 | Render Application Logs ghi `Application started` trên instance `2njc4`, khoảng 45 giây sau khi mở bảng. Deploy mới nhất vẫn là `bf2cfaf`, Live từ 16:21. |
+| 17:23:23 | Lần lấy mẫu đầu tiên thấy đồng thời thẻ TN-1 và “Đã kết nối” ở **65,1 giây**. Bảng mở vào đúng URL, không tải lại hoặc đăng nhập lại. |
+
+**COLD-01 đạt ngưỡng 90 giây** trong lượt đo này. Log Render xác nhận tiến trình API khởi động trong cửa sổ đo, không có deploy mới. Chưa thấy sự kiện spin-down riêng trong Events. Render Request Logs bị vô hiệu hóa cho dịch vụ này và trình duyệt tích hợp không cung cấp HTTP status của lượt đo. Bằng chứng trên xác nhận người dùng giữ được phiên và vào bảng, còn chuỗi mã `me`/`refresh` của riêng lượt này chưa được quan sát trực tiếp.
+
+**Kiểm tra sau cold-start.** Lịch sử AI ở bảng và cấp workspace QA đều trống, nên chưa mở được hộp xác nhận hoàn tác cho một RecoveryPlan đã duyệt trên production. Sau khi xem lịch sử, mở lại bảng xác nhận thẻ TN-1 vẫn hiện và SignalR đã kết nối. Ca hoàn tác và ca chủ động chèn lỗi refresh `503` có bằng chứng Chrome local ở Phiên 17.9.
