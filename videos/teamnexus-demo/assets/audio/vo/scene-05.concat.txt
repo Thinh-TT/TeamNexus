@@ -1,0 +1,7 @@
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\scene-05.p0.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\_sil_180ms.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\scene-05.p1.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\_sil_180ms.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\scene-05.p2.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\_sil_180ms.wav'
+file 'e:\TeamNexus\videos\teamnexus-demo\assets\audio\vo\scene-05.p3.wav'
