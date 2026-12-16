@@ -96,6 +96,24 @@ describe('NotificationItem', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/boards/board-999')
   })
 
+  it.each(['CommentMention', 'CommentOnTask'])('opens the task from the global %s notification', (type) => {
+    const onNavigate = vi.fn()
+    render(
+      <MemoryRouter>
+        <NotificationItem
+          notification={{ ...mockNotification, type, payload: { boardId: 'board-999', taskId: 'task-22' } }}
+          onMarkRead={vi.fn()}
+          onNavigate={onNavigate}
+        />
+      </MemoryRouter>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết thông báo' }))
+    fireEvent.click(screen.getByRole('button', { name: /Mở thẻ liên quan/ }))
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/boards/board-999?taskId=task-22')
+    expect(onNavigate).toHaveBeenCalledOnce()
+  })
+
   it('renders translated labels with raw codes for Phase 7 agent notifications', () => {
     const typesToTest = [
       { type: 'AgentRunFailed', expected: 'Agent thất bại (AgentRunFailed)' },

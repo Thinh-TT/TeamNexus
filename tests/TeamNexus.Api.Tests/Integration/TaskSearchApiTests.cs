@@ -171,7 +171,9 @@ public sealed class TaskSearchApiTests : IClassFixture<DatabaseFixture>
         Assert.Equal("Việc của tôi", mine.Items[0].Task.Title);
 
         var theirs = await SearchRequiredAsync(client, workspace.Id, query: null, assigneeId: colleague.Id);
-        Assert.Single(theirs.Items);
+        var assignedTask = Assert.Single(theirs.Items).Task;
+        Assert.Equal(colleague.Id, assignedTask.AssigneeId);
+        Assert.Equal(colleague.DisplayName, assignedTask.AssigneeName);
 
         // Someone who is not in the workspace is a bad request: silently returning nothing would hide
         // a client bug (the id came from somewhere the workspace does not know about).
@@ -464,6 +466,50 @@ public sealed class TaskSearchApiTests : IClassFixture<DatabaseFixture>
         // Newest first across the whole result set.
         Assert.Equal("Thẻ 29", seen[0]);
         Assert.Equal("Thẻ 00", seen[^1]);
+    }
+
+    [Fact]
+    public async Task RankedKeysetPaging_MatchesTheUnpaginatedOrderAcrossRelevanceTiers()
+    {
+        await using var scenario = await _database.CreateScenarioAsync();
+        var (me, workspace, board, todo, _) = await SeedAsync(scenario);
+        var time = new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero);
+        var exact = await SeedTaskAsync(scenario, board, todo, "Thẻ gốc", me.Id, updatedAt: time);
+        await using (var db = scenario.NewDbContext())
+        {
+            await db.Database.ExecuteSqlRawAsync("UPDATE tasks SET task_number = 123 WHERE id = {0}", exact.Id);
+        }
+
+        var title = await SeedTaskAsync(scenario, board, todo, "Theo dõi TN-123", me.Id, updatedAt: time.AddMinutes(1));
+        var description = await SeedTaskAsync(scenario, board, todo, "Ghi chú mới", me.Id,
+            description: "Liên quan TN-123", updatedAt: time.AddMinutes(2));
+        var olderDescription = await SeedTaskAsync(scenario, board, todo, "Ghi chú cũ", me.Id,
+            description: "Liên quan TN-123", updatedAt: time.AddMinutes(-1));
+
+        using var client = await scenario.AsUserAsync(me);
+        var all = await SearchRequiredAsync(client, workspace.Id, query: "TN-123", take: 20);
+        Assert.Equal(new[] { exact.Id, title.Id, description.Id, olderDescription.Id }, all.Items.Select(i => i.Task.Id));
+
+        string? cursor = null;
+        var pagedIds = new List<Guid>();
+        for (var i = 0; i < all.Items.Count; i++)
+        {
+            var url = BuildUrl(workspace.Id, "TN-123", null, null, false, null, null, null, false, null, 1, cursor);
+            var page = await client.GetJsonAsync<SearchDto>(url);
+            Assert.NotNull(page);
+            pagedIds.Add(Assert.Single(page.Items).Task.Id);
+            Assert.Equal(i < all.Items.Count - 1, page.HasMore);
+            cursor = page.NextCursor;
+            Assert.Equal(page.HasMore, cursor is not null);
+        }
+
+        Assert.Equal(all.Items.Select(i => i.Task.Id), pagedIds);
+
+        var legacyCursor = $"{exact.UpdatedAt:O}|{exact.Id:D}";
+        var legacyUrl = BuildUrl(workspace.Id, "TN-123", null, null, false, null, null, null, false, null, 1, legacyCursor);
+        var legacyPage = await client.GetJsonAsync<SearchDto>(legacyUrl);
+        Assert.NotNull(legacyPage);
+        Assert.Equal(title.Id, Assert.Single(legacyPage.Items).Task.Id);
     }
 
     [Fact]

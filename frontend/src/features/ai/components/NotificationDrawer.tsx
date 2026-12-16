@@ -156,6 +156,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   key={item.id}
                   notification={item}
                   onMarkRead={markRead}
+                  onNavigate={onClose}
                   workspaceId={workspaceId}
                   marking={status === 'marking'}
                 />

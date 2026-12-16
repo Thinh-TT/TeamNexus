@@ -21,7 +21,7 @@
 | **3. Hybrid AI, Personas & RAG** | Jev Auto-Triage / ONNX Cascade, Smart Assignee, Task/Board Chat SSE & **Unified AI Agent Chat (Rovo-inspired, 19 MCP-parity tools, 3 scopes)**, `pgvector` RAG | ✅ Đã nâng cấp & kiểm chứng Pure/FE | Nâng cấp Unified Agent Chat đa ngữ cảnh (`2026-12-13`, Phiên 17.1–17.4) & tối ưu luồng Jev Auto-Triage Hybrid cache + áp dụng/toggle nhãn taxonomy (`2026-12-14`, Phiên 17.5) | 5 |
 | **4. Accountability & Observer** | `Pending → Approve / Reject → Undo`, AI Observer, `AtRiskDeadline`, `RecoveryPlan`, `ProjectHealth` | ✅ Đạt các ca tái kiểm Chrome local | Đạt các ca Smart Setup, từ chối, duyệt đồng thời, chống trùng RecoveryPlan và lọc cảnh báo. Xác nhận hoàn tác hiện đúng tác động kể cả khi mục thu gọn. [Phiên 17.9](../report/phase-17-browser-qa-report.md#phiên-179--xác-minh-bản-sửa-ngày-15122026) | 4 |
 | **5. Tích hợp & Stateless MCP** | Slack/Discord Outbox, GitHub PR/Issue Webhooks (`TN-123`), `POST /mcp` (14 Tools / 5 Resources / 3 Prompts), Tab MCP UI | ✅ Đạt | Slack/Discord đạt ping và `TaskAssigned`. GitHub đạt PR/Issue đến Kanban và Undo, cập nhật chip Issue qua hai tab và ping sau khi API production khởi động lại. Antigravity đọc `TN-3`, audit ghi 84 ms, token cũ trả HTTP 401 sau thu hồi. Build 0 cảnh báo, 0 lỗi, backend 1.597/1.597, frontend 890/890. [Nhật ký QA](./phase-17-integrations-and-stateless-mcp-qa-plan.md#tái-kiểm-ngày-16122026). | 5 |
-| **6. Báo cáo, Email & Tìm kiếm** | Dashboard, Keyset Search, `@mention`, Burndown/Velocity, Xuất PDF/Excel, Daily Digest | ⏳ Chưa kiểm tra | *(Cập nhật sau)* | 3 |
+| **6. Báo cáo, Email & Tìm kiếm** | Dashboard, Keyset Search, `@mention`, Burndown/Velocity, Xuất PDF/Excel, Daily Digest | ✅ Kiểm thử local và smoke production | Edge và API đã xác minh các luồng trong phạm vi. Daily Digest dùng trình gửi giả lập. Gửi email thật chưa xác minh. [Phiên 17.11](../report/phase-17-browser-qa-report.md#phiên-1711--báo-cáo-email--tìm-kiếm) | 3 |
 | **7. UI/UX & Trải nghiệm Sản phẩm** | Giao diện tiếng Việt, **panel "Hỏi AI" toàn cục (`Compact 400px / Wide 620px`, `Alt+A`)**, Markdown & Starter Prompts, luồng demo mượt | ✅ Đã nâng cấp & kiểm chứng FE | Hoàn thiện side-panel kiểu Rovo toàn app, Markdown an toàn, kéo-thả thẻ vào chat & phê duyệt AI nội tuyến (2026-12-13) | 4 |
 
 ---
@@ -162,3 +162,13 @@
 - **Hoàn tác RecoveryPlan.** Chưa có đề xuất đã duyệt trong lịch sử QA production để mở hộp xác nhận. Ca này có bằng chứng Chrome local ở Phiên 17.9.
 
 [Báo cáo nghiệm thu production](../report/phase-17-browser-qa-report.md#phiên-1710--nghiệm-thu-production-sau-phát-hành-ngày-15122026)
+
+### Phiên 17.11 — Báo cáo, Email & Tìm kiếm (2026-12-16)
+
+**Quyết định.** `K14` dựng PostgreSQL `pgvector` và dữ liệu QA riêng. `K15` đồng bộ thứ tự cursor với độ khớp và khoá lượt Daily Digest ở PostgreSQL. `K16` dùng định danh có sẵn trên thông báo bình luận để mở đúng thẻ từ Hồ sơ.
+
+**Lỗi và tái kiểm.** `BUG-17-QA-07..11` gồm bỏ sót kết quả ở ranh giới hạng khớp, gửi Digest trùng khi hai host chạy chồng lượt, thanh Hỏi AI che nút tải thêm, thiếu liên kết thẻ trong thông báo và kết quả Search thiếu tên người phụ trách. Tái kiểm Edge đã hiện đủ 27 kết quả, mở đúng thẻ trong phiên người nhận và hiển thị đúng tên người được giao. Bản triển khai `acf9277` trên Vercel và Render đạt kiểm tra chỉ đọc Dashboard, tìm `TN-1` và xuất hai định dạng trên workspace QA.
+
+**Cổng kỹ thuật.** Backend build 0 cảnh báo, 0 lỗi, EF không lệch model, bộ theo phạm vi **161/161** và bộ đầy đủ **1.600/1.600**, 0 bỏ qua. Frontend lint, TypeScript và Vite build thành công, Vitest **893/893** trên 141 tệp.
+
+**Giới hạn.** `L5` Daily Digest dùng trình gửi giả lập, gửi thật chưa xác minh. `L6` bản sửa có bằng chứng local và đang chờ phát hành. [Ma trận và bằng chứng](../report/phase-17-browser-qa-report.md#phiên-1711--báo-cáo-email--tìm-kiếm)

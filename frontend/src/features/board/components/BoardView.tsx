@@ -48,7 +48,7 @@ import {
   Typography,
   message,
 } from 'antd'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useWorkspaceRole } from '../../../shared/hooks/useWorkspaceRole'
 import { useBoard } from '../hooks/useBoard'
 import type {
@@ -174,6 +174,7 @@ const renderConnectionStatus = (
 
 export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const {
     board,
     columns,
@@ -200,6 +201,21 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
     detachLabel,
     applyTaskTriage,
   } = useBoard(workspaceId, boardId)
+
+  const linkedTaskId = searchParams.get('taskId')
+  const linkedTask = linkedTaskId && board?.id === boardId
+    ? Object.values(tasksByColumn).flat().find((task) => task.id === linkedTaskId)
+    : undefined
+  const detailTask = linkedTask ?? activeTask
+
+  const closeTaskDetail = () => {
+    setActiveTask(null)
+    if (linkedTaskId) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('taskId')
+      setSearchParams(next, { replace: true })
+    }
+  }
 
   const [isColdStarting, setIsColdStarting] = useState(false)
 
@@ -1071,14 +1087,14 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
 
       {/* Modals & Drawers */}
       <TaskDetailModal
-        open={!!activeTask}
-        task={activeTask}
+        open={!!detailTask}
+        task={detailTask}
         columns={columns}
         workspaceLabels={workspaceLabels}
         workspaceId={workspaceId}
         workspaceMembers={workspaceMembers}
         isManagerOrAdmin={isManagerOrAdmin}
-        onClose={() => setActiveTask(null)}
+        onClose={closeTaskDetail}
         onUpdateTask={updateTask}
         onMoveTask={moveTask}
         onDeleteTask={deleteTask}
