@@ -151,3 +151,37 @@ PR [#75](https://github.com/Thinh-TT/TeamNexus/pull/75) đã merge vào `develop
 **COLD-01 đạt ngưỡng 90 giây** trong lượt đo này. Log Render xác nhận tiến trình API khởi động trong cửa sổ đo, không có deploy mới. Chưa thấy sự kiện spin-down riêng trong Events. Render Request Logs bị vô hiệu hóa cho dịch vụ này và trình duyệt tích hợp không cung cấp HTTP status của lượt đo. Bằng chứng trên xác nhận người dùng giữ được phiên và vào bảng, còn chuỗi mã `me`/`refresh` của riêng lượt này chưa được quan sát trực tiếp.
 
 **Kiểm tra sau cold-start.** Lịch sử AI ở bảng và cấp workspace QA đều trống, nên chưa mở được hộp xác nhận hoàn tác cho một RecoveryPlan đã duyệt trên production. Sau khi xem lịch sử, mở lại bảng xác nhận thẻ TN-1 vẫn hiện và SignalR đã kết nối. Ca hoàn tác và ca chủ động chèn lỗi refresh `503` có bằng chứng Chrome local ở Phiên 17.9.
+
+## Phiên 17.11 — Báo cáo, Email & Tìm kiếm
+
+**Ngày 16/12/2026.** Local dùng nhánh `develop` tại `4be26a7` cùng bản sửa trong phiên, PostgreSQL 18 `pgvector` với DB kiểm thử tách khỏi DB trình duyệt, và hai phiên MS Edge cho Admin workspace và Member. Các ca người ngoài dùng tài khoản QA riêng. Production dùng workspace **QA Pha 17 - Cold-start** với thao tác chỉ đọc. Vercel và Render cùng chạy `acf9277919dedf2d2f66450a59951f9f987a0864`. [Vercel](https://vercel.com/thinh-tt/team-nexus/Lafi11ADuFj7x4warTwJiX6UDFsS) · [Render](https://dashboard.render.com/web/srv-dak39pu1egvs739d54cg/deploys/dep-dch2h76k1f9s73bdbnd0)
+
+| Ca | Môi trường, vai trò và bằng chứng |
+| --- | --- |
+| **DASH-01** | **Edge local · Admin/Member.** Workspace QA có 34 thẻ, 2 hoàn thành, 32 đang mở và 1 quá hạn. Ba nhóm riêng của Admin là 0/2/2, của Member là 1/2/3 theo thứ tự quá hạn, sắp đến hạn, mới giao. API trả 0 thẻ và điểm 100 cho workspace trống, `404` cho người ngoài. Hồi quy kiểm tra giới hạn hiển thị, tổng thực, hoạt động và cô lập cảnh báo theo workspace. |
+| **SRCH-01** | **Edge local · Admin/Member.** `Ctrl+K` mở trang tìm kiếm. Truy vấn *Xếp hạng QA* hiện 25 thẻ ở lượt đầu và đủ 27 sau khi bấm tải thêm. Thẻ chỉ khớp mô tả `TN-46` đứng sau các thẻ khớp tiêu đề dù cập nhật mới hơn. API kết hợp bảng, người phụ trách, hai nhãn AND, ưu tiên cao, ngày hạn và trạng thái mở chỉ trả `TN-7`. Edge hiện đúng tên người phụ trách và hai nhãn. Hồi quy kiểm tra cursor cũ, chưa gán và mã chính xác. API trả `400` với cursor lỗi và `404` cho người ngoài. |
+| **SRCH-02** | **Edge local · Member.** Lịch đặt hai thẻ thử ở hai ô 16 và 17/12 giờ Việt Nam. Bấm ngày 16 chuyển đúng bộ lọc bảng và ngày, trả thẻ hạn lúc 23:59:59 ngày 16 cùng thẻ QA hạn trong ngày, loại thẻ hạn lúc 00:00 ngày 17. |
+| **MENT-01** | **Hai phiên Edge local · Admin → Member.** Chọn `@QA Thành viên` trên thẻ `TN-7` đã giao cho người đó. Trung tâm thông báo của Member hiện đúng một mục *Bình luận mới*. Sau bản sửa, nút *Mở thẻ liên quan* mở modal của đúng thẻ và hiển thị bình luận QA. API hồi quy kiểm tra người được nhắc khác người phụ trách, tự nhắc, chỉnh sửa, trùng ID, người ngoài và AI Agent. |
+| **REP-01** | **Edge và API local · Admin.** Burndown và Velocity hiển thị, API trả 32 thẻ còn mở cuối kỳ, 1 hoàn thành có thời điểm, tốc độ 0,2 thẻ/tuần. Một thẻ hoàn thành kiểu cũ nằm trong tổng đã xong và nằm ngoài số hoàn thành trong kỳ. Hồi quy thuần/API bao phủ mốc 60/61 ngày lịch, tuần bắt đầu Thứ Hai, UTC+7, bộ lọc bảng và kỳ trống. |
+| **EXP-01** | **Edge và API local · Admin/Manager/Member/người ngoài.** Edge nhận PDF và XLSX mang tên workspace QA. Trình xem Edge mở PDF 2 trang có tiếng Việt và số liệu 34/2/32/1. Workbook đọc được đủ 5 sheet, có tên bảng tiếng Việt và các giá trị 34/2/32/1 ở Tổng quan. Manager ở workspace thứ hai tải cả hai định dạng với `200`. API trả `400` với định dạng lạ, `403` cho Member, `404` cho người ngoài. |
+| **DIG-01** | **Edge local · Member và API với trình gửi giả lập.** Tắt Digest trong Hồ sơ, tải lại vẫn tắt, sau đó khôi phục bật. Ca đồng hồ cố định xác nhận 07:59:59 chưa chạy và 08:00 UTC+7 đến hạn. Hồi quy kiểm tra gộp workspace, liên kết Dashboard và `/profile#notifications`, opt-out, không có việc mở, lỗi transport, lượt chạy trùng và lượt chạy sau khi khởi động lại. Sau bản sửa, hai host chồng lượt và một host khởi động lại tạo đúng một lần gọi trình gửi và một audit `Failed`. **Gửi email thật chưa xác minh.** |
+| **PROD-01** | **Edge production · Admin workspace QA.** Dashboard hiển thị bảng `QA Cold-start Render`. Truy vấn `TN-1` trả đúng thẻ kiểm tra Render. Edge mở PDF 2 trang đúng phạm vi bảng QA, gồm 4 thẻ đang mở, và lưu XLSX 15.485 byte có đủ 5 sheet. Hai tệp dùng tên dự phòng `teamnexus-report.pdf` và `teamnexus-report.xlsx`. [Hợp đồng xuất tệp Phase 6](../tasks/old-tasks/phase-6-reporting-export.md#61-types-api-utils) |
+
+### Lỗi xác nhận và bản sửa
+
+| Mã | Tái hiện và kết quả |
+| --- | --- |
+| **BUG-17-QA-07 · P2** | Keyset xét thời gian và ID trong khi truy vấn còn xếp theo mức khớp. Ca `take=1` báo hết trang sớm dù bản lấy đủ có bốn thẻ. Cursor có từ khóa mang thêm hạng khớp nội bộ và theo đúng thứ tự của truy vấn. Cursor cũ vẫn dùng được khi thẻ mốc còn trong tập kết quả. |
+| **BUG-17-QA-08 · P2** | Tạm dừng lượt Digest đầu sau khi đọc audit, rồi chạy host thứ hai. Bản gốc gọi trình gửi hai lần. Khoá phiên PostgreSQL điều phối các host trước bước đọc audit và chỉ giữ trong lượt chạy. Audit đã có tiếp tục quyết định hành vi các lượt sau và qua khởi động lại. |
+| **BUG-17-QA-09 · P2** | Thanh Hỏi AI che nút *Tải thêm kết quả* khi cuộn xuống cuối trang. Chừa khoảng cuộn dưới danh sách. Tái kiểm Edge bấm nút được và hiện đủ 27 thẻ. |
+| **BUG-17-QA-10 · P2** | Thông báo bình luận đã có ID workspace/bảng/thẻ nhưng từ Hồ sơ thiếu hành động mở thẻ. Dùng workspace trên thông báo để mở đúng chi tiết trong bảng và đóng ngăn thông báo. Cả `CommentMention` và `CommentOnTask` có hồi quy frontend. |
+| **BUG-17-QA-11 · P2** | Thẻ `TN-7` đã giao Member nhưng Search gắn nhãn *Chưa gán*. Truy vấn nạp người phụ trách để hợp đồng `assigneeName` hiện có được điền đúng. Ca API lọc theo thành viên đối chiếu cả ID và tên. |
+
+**Quyết định.** `K14` dùng PostgreSQL và tài khoản QA cô lập cho các ca ghi. `K15` giữ nguyên API công khai, DTO và schema, dùng phần mở rộng nội bộ của cursor và khoá PostgreSQL cho luồng Digest. `K16` dùng dữ liệu trên thông báo để điều hướng tới thẻ; luồng mở bảng cũ vẫn áp dụng khi payload thiếu ID thẻ.
+
+**Giới hạn.** `L5` Daily Digest dùng trình gửi giả lập theo phạm vi đã chốt. `L6` smoke production chạy trên bản đã phát hành `acf9277`. Các bản sửa của phiên có bằng chứng local. `L7` Edge dùng trình xem PDF để đọc nội dung. XLSX được mở dưới dạng workbook OOXML để đối chiếu sheet và dữ liệu, gồm cả tệp production đã lưu bằng Edge.
+
+### Cổng kỹ thuật
+
+- **Backend.** Build toàn solution đạt **0 cảnh báo, 0 lỗi**. EF xác nhận không có thay đổi model. Bộ theo phạm vi đạt **161/161**. Toàn bộ backend đạt **1.600/1.600**, 0 lỗi, 0 bỏ qua, trong **5 phút 24 giây** trên PostgreSQL 18 `pgvector`. Tăng 3 ca so với mốc hạng mục 5.
+- **Frontend.** Lint và `tsc -b` thành công. Hai tệp hồi quy đã sửa đạt **28/28**. Vitest đầy đủ đạt **893/893** trên **141 tệp**, tăng 3 ca. Vite build thành công, vẫn có hai cảnh báo đã quan sát ở bản gốc về dynamic import của `UnifiedAgentChatPanel` và kích thước chunk. Công cụ EF cũng ghi cảnh báo phiên bản CLI `10.0.8` cũ hơn runtime `10.0.16`.

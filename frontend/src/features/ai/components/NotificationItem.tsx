@@ -25,6 +25,7 @@ import {
 interface NotificationItemProps {
   notification: NotificationResponse
   onMarkRead: (id: string) => Promise<void>
+  onNavigate?: () => void
   workspaceId?: string
   marking?: boolean
 }
@@ -32,6 +33,7 @@ interface NotificationItemProps {
 export const NotificationItem: React.FC<NotificationItemProps> = ({
   notification,
   onMarkRead,
+  onNavigate,
   workspaceId,
   marking,
 }) => {
@@ -41,11 +43,18 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
   const payload = notification.payload
   const severity = payload?.severity
   const boardId = payload?.boardId
+  const targetWorkspaceId = notification.workspaceId || workspaceId
+  const commentTaskId = notification.type === 'CommentMention' || notification.type === 'CommentOnTask'
+    ? payload?.taskId
+    : undefined
 
   const handleOpenBoard = () => {
-    if (boardId && workspaceId) {
-      navigate(`/workspaces/${workspaceId}/boards/${boardId}`)
-    }
+    if (!boardId || !targetWorkspaceId) return
+
+    const boardPath = `/workspaces/${targetWorkspaceId}/boards/${boardId}`
+    const taskQuery = commentTaskId ? `?taskId=${encodeURIComponent(commentTaskId)}` : ''
+    navigate(boardPath + taskQuery)
+    onNavigate?.()
   }
 
   return (
@@ -107,6 +116,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
               size="small"
               type="text"
               icon={expanded ? <UpOutlined /> : <DownOutlined />}
+              aria-label={expanded ? 'Thu gọn thông báo' : 'Xem chi tiết thông báo'}
               onClick={() => setExpanded(!expanded)}
               style={{ fontSize: 11, color: '#64748b' }}
             />
@@ -147,7 +157,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
             </Typography.Paragraph>
 
             <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
-              {boardId && workspaceId ? (
+              {boardId && targetWorkspaceId ? (
                 <Button
                   size="small"
                   type="link"
@@ -155,7 +165,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
                   onClick={handleOpenBoard}
                   style={{ padding: 0, fontSize: 12 }}
                 >
-                  Mở bảng Kanban liên quan
+                  {commentTaskId ? 'Mở thẻ liên quan' : 'Mở bảng Kanban liên quan'}
                 </Button>
               ) : (
                 <div />

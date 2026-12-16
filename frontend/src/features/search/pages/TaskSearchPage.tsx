@@ -117,7 +117,7 @@ export const TaskSearchPage: React.FC = () => {
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container" style={{ maxWidth: 1040 }}>
-        <Flex vertical gap={20}>
+        <Flex vertical gap={20} style={{ paddingBottom: 64 }}>
           {/* Header controls */}
           <Flex justify="space-between" align="flex-end" wrap="wrap" gap={12}>
             <Flex align="center" gap={10}>

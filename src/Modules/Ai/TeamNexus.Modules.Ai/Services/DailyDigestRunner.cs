@@ -63,6 +63,9 @@ public interface IDailyDigestRunner
 /// </summary>
 public sealed class DailyDigestRunner : IDailyDigestRunner
 {
+    // Fixed PostgreSQL session lock ("TN_DIGST"). Keep this stable across application versions.
+    private const long RunLockKey = 0x544E5F4449475354;
+
     private readonly TeamNexusDbContext _db;
     private readonly IDailyDigestService _content;
     private readonly IDigestGateway _gateway;
@@ -104,6 +107,36 @@ public sealed class DailyDigestRunner : IDailyDigestRunner
             return DigestRunResult.NotRun;
         }
 
+        // Acquiring the database lock before reading audit rows prevents overlapping instances
+        // from both deciding to deliver. The audit rows still cover later polls and restarts.
+        await _db.Database.OpenConnectionAsync(ct);
+        try
+        {
+            var acquired = await _db.Database.SqlQuery<bool>(
+                $"SELECT pg_try_advisory_lock({RunLockKey}) AS \"Value\"").SingleAsync(ct);
+            if (!acquired)
+            {
+                return DigestRunResult.NotRun;
+            }
+
+            try
+            {
+                return await RunDueAsync(todayLocal, offset, ct);
+            }
+            finally
+            {
+                await _db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_unlock({RunLockKey})", CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await _db.Database.CloseConnectionAsync();
+        }
+    }
+
+    private async Task<DigestRunResult> RunDueAsync(DateOnly todayLocal, int offset, CancellationToken ct)
+    {
         // Midnight UTC of the recipient's day, used as the "already handled today" boundary. Comparing
         // against rows rather than a stored timestamp means a host restart cannot lose the state.
         var dayStartUtc = new DateTimeOffset(todayLocal.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)

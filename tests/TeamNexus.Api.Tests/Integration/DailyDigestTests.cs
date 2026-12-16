@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TeamNexus.Api.Tests.Infrastructure;
@@ -241,6 +243,33 @@ public sealed class DailyDigestTests : IClassFixture<DatabaseFixture>
         Assert.Equal(0, await scenario.CountAsync<EmailMessage>(m => m.Kind == EmailKinds.DailyDigest));
     }
 
+    [Fact]
+    public async Task DefaultSchedule_BecomesDueAtEightInVietnam()
+    {
+        var dueAt = new DateTimeOffset(2026, 2, 1, 1, 0, 0, TimeSpan.Zero);
+        await using var scenario = await _database.CreateClockScenarioAsync(new FixedTimeProvider(dueAt));
+        var seed = await SeedAsync(scenario);
+        await SeedTaskAsync(scenario, seed, "Đến giờ gửi", dueDate: OverdueDue);
+
+        using var earlyHost = new TeamNexusApiFactory
+        {
+            ConnectionString = TestScenario.ConnectionStringForTests,
+            DigestEnabled = true,
+            Clock = new FixedTimeProvider(dueAt.AddSeconds(-1)),
+        };
+        Assert.True((await RunAsync(earlyHost.Services, scenario)).Skipped);
+        Assert.Empty(await LoadDigestRowsAsync(scenario));
+
+        using var dueHost = new TeamNexusApiFactory
+        {
+            ConnectionString = TestScenario.ConnectionStringForTests,
+            DigestEnabled = true,
+            Clock = new FixedTimeProvider(dueAt),
+        };
+        Assert.Equal(1, (await RunAsync(dueHost.Services, scenario)).Sent);
+        Assert.Single(await LoadDigestRowsAsync(scenario));
+    }
+
     // ---- DR-2: the happy path ----------------------------------------------
 
     [Fact]
@@ -296,6 +325,44 @@ public sealed class DailyDigestTests : IClassFixture<DatabaseFixture>
         // Exactly one row, after two passes. This is what protects a free-tier host that sleeps and
         // restarts several times a day: the "already sent" state lives in the database, not in memory.
         Assert.Equal(1, await scenario.CountAsync<EmailMessage>(m => m.Kind == EmailKinds.DailyDigest));
+    }
+
+    [Fact]
+    public async Task ConcurrentPassAndRestart_AttemptOneDailySendEvenIfTheTransportFails()
+    {
+        await using var scenario = await _database.CreateClockScenarioAsync(new FixedTimeProvider(Now));
+        var seed = await SeedAsync(scenario);
+        await SeedTaskAsync(scenario, seed, "Trễ hạn rồi", dueDate: OverdueDue);
+
+        var sender = new FailingDigestSender();
+        using var firstFactory = DigestHost();
+        using var secondFactory = DigestHost();
+        using var firstHost = WithSender(firstFactory, sender);
+        using var secondHost = WithSender(secondFactory, sender);
+        await using var scope = firstHost.Services.CreateAsyncScope();
+        var gate = new GatedDigestContent(scope.ServiceProvider.GetRequiredService<IDailyDigestService>());
+        var firstRunner = ActivatorUtilities.CreateInstance<DailyDigestRunner>(scope.ServiceProvider, gate);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var first = firstRunner.RunOnceAsync(timeout.Token);
+        try
+        {
+            // Pause after the first host has read the audit table, but before it writes a queued row.
+            await gate.Entered.Task.WaitAsync(timeout.Token);
+            await RunAsync(secondHost.Services, scenario).WaitAsync(timeout.Token);
+        }
+        finally
+        {
+            gate.Resume.TrySetResult();
+            await first;
+        }
+
+        using var restartedFactory = DigestHost();
+        using var restartedHost = WithSender(restartedFactory, sender);
+        var restarted = await RunAsync(restartedHost.Services, scenario);
+
+        Assert.Equal(1, sender.Attempts);
+        Assert.Equal(1, restarted.SkippedAlreadySent);
+        Assert.Equal(EmailMessageStatus.Failed, Assert.Single(await LoadDigestRowsAsync(scenario)).Status);
     }
 
     // ---- DR-4: who is skipped -----------------------------------------------
@@ -373,6 +440,36 @@ public sealed class DailyDigestTests : IClassFixture<DatabaseFixture>
         DigestSendAtLocalHour = 0,
         Clock = new FixedTimeProvider(Now),
     };
+
+    private static WebApplicationFactory<Program> WithSender(TeamNexusApiFactory factory, IEmailSender sender)
+        => factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton(sender)));
+
+    private sealed class FailingDigestSender : IEmailSender
+    {
+        public int Attempts => _attempts;
+        private int _attempts;
+
+        public Task<EmailSendResult> SendAsync(EmailEnvelope envelope, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _attempts);
+            return Task.FromResult(EmailSendResult.Failed("QA transport failure"));
+        }
+    }
+
+    private sealed class GatedDigestContent(IDailyDigestService inner) : IDailyDigestService
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<DailyDigestContent?> BuildAsync(
+            Guid userId, DateOnly todayLocal, int maxWorkspaces, int maxItemsPerBucket, CancellationToken ct = default)
+        {
+            Entered.TrySetResult();
+            await Resume.Task.WaitAsync(ct);
+            return await inner.BuildAsync(userId, todayLocal, maxWorkspaces, maxItemsPerBucket, ct);
+        }
+    }
 
     /// <summary>
     /// Runs one digest pass on <paramref name="host"/>. The scenario is passed only to keep the database lock

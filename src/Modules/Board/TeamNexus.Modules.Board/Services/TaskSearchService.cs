@@ -11,18 +11,12 @@ namespace TeamNexus.Modules.Board.Services;
 /// <para>
 /// <b>Ordering:</b> relevance first when a text query is present — a task whose <i>title</i> matches
 /// is more useful than one that only mentions the word in its description — then
-/// <c>updated_at DESC, id DESC</c>, which is also the keyset key and therefore keeps paging stable
-/// while new tasks are being created.
-/// </para>
-/// <para>
-/// <b>Why not <c>due_date</c> as the cursor key:</b> it is nullable, so ordering it means NULLS
-/// LAST/FIRST semantics and a three-part cursor. <c>updated_at</c> is non-null on every row, which
-/// makes the cursor two opaque parts and the comparison a plain row-value compare.
+/// <c>updated_at DESC, id DESC</c>. The keyset follows that same ordering.
 /// </para>
 /// </summary>
 public sealed class TaskSearchService : ITaskSearchService
 {
-    /// <summary>Cursor format: <c>"{updatedAt:O}|{id:D}"</c>.</summary>
+    /// <summary>Cursor format: <c>"{updatedAt:O}|{id:D}"</c> with an optional relevance rank suffix.</summary>
     private const char CursorSeparator = '|';
 
     private readonly TeamNexusDbContext _db;
@@ -55,20 +49,50 @@ public sealed class TaskSearchService : ITaskSearchService
         await RequireAssigneeInWorkspaceAsync(request, ct);
         var cursor = ParseCursor(request.Cursor);
 
-        var query = BuildQuery(request, hasQuery, now, boardIds, labelScope, cursor);
+        var pattern = hasQuery ? $"%{EscapeLike(request.Query!)}%" : null;
+        var hasTaskNumber = TryParseTaskNumberQuery(request.Query, out var taskNumber);
+        var matches = BuildQuery(request, now, boardIds, labelScope, pattern, hasTaskNumber, taskNumber);
+        var ranked = matches.Select(task => new
+        {
+            Task = task,
+            Rank = pattern == null || (hasTaskNumber && task.TaskNumber == taskNumber)
+                ? 0 : EF.Functions.ILike(task.Title, pattern) ? 1 : 2,
+        });
+
+        if (cursor is { } key)
+        {
+            var rank = hasQuery ? key.Rank : 0;
+            if (rank is null)
+            {
+                // Recover the rank for a cursor issued by an older host during a rolling deploy.
+                rank = await ranked.Where(row => row.Task.Id == key.Id)
+                    .Select(row => (int?)row.Rank)
+                    .SingleOrDefaultAsync(ct)
+                    ?? throw new BadRequestException("Search cursor is stale. Restart the search.");
+            }
+
+            ranked = ranked.Where(row => row.Rank > rank || (row.Rank == rank &&
+                (row.Task.UpdatedAt < key.UpdatedAt ||
+                    (row.Task.UpdatedAt == key.UpdatedAt && row.Task.Id < key.Id))));
+        }
+
+        var ordered = hasQuery
+            ? ranked.OrderBy(row => row.Rank).ThenByDescending(row => row.Task.UpdatedAt)
+            : ranked.OrderByDescending(row => row.Task.UpdatedAt);
 
         // One extra row answers HasMore without a COUNT (same trick as WorkspaceActivityService).
-        var page = await query.Take(request.Take + 1).ToListAsync(ct);
+        var page = await ordered.ThenByDescending(row => row.Task.Id).Take(request.Take + 1).ToListAsync(ct);
 
         var hasMore = page.Count > request.Take;
-        var pageTasks = hasMore ? page.Take(request.Take).ToList() : page;
+        var pageTasks = page.Take(request.Take).Select(row => row.Task).ToList();
 
         var items = await MapPageAsync(pageTasks, ct);
 
         return new TaskSearchResponse(
             items,
             hasMore && pageTasks.Count > 0
-                ? FormatCursor(pageTasks[^1].UpdatedAt, pageTasks[^1].Id)
+                ? FormatCursor(pageTasks[^1].UpdatedAt, pageTasks[^1].Id,
+                    hasQuery ? page[pageTasks.Count - 1].Rank : null)
                 : null,
             hasMore,
             hasQuery);
@@ -157,14 +181,16 @@ public sealed class TaskSearchService : ITaskSearchService
     // ---- the query ---------------------------------------------------------
     private IQueryable<BoardTask> BuildQuery(
         TaskSearchRequest request,
-        bool hasQuery,
         DateTimeOffset now,
         IReadOnlyList<Guid> boardIds,
         IReadOnlyList<Guid> labelScope,
-        (DateTimeOffset UpdatedAt, Guid Id)? cursor)
+        string? pattern,
+        bool hasTaskNumber,
+        long taskNumber)
     {
         var query = _db.Tasks
             .AsNoTracking()
+            .Include(t => t.Assignee)
             .Where(t => boardIds.Contains(t.BoardId));
 
         if (request.BoardId is { } boardId)
@@ -184,29 +210,11 @@ public sealed class TaskSearchService : ITaskSearchService
             query = query.Where(t => t.AssigneeId == null);
         }
 
-        long parsedTaskNumber = 0;
-        var hasTaskNumberQuery = hasQuery && TryParseTaskNumberQuery(request.Query, out parsedTaskNumber);
-
-        if (hasQuery)
+        if (pattern is not null)
         {
-            // ILike is PostgreSQL's case-insensitive LIKE (same choice as SearchSystemDataTool, and
-            // the reason this feature needs no unaccent/full-text dependency).
-            // Phase 15.1 §T15.1.5: if the query matches `TN-123` / `tn-123` / `#123`, also match exact
-            // `t.TaskNumber == parsedTaskNumber`.
-            var pattern = $"%{EscapeLike(request.Query!)}%";
-            if (hasTaskNumberQuery)
-            {
-                query = query.Where(t =>
-                    t.TaskNumber == parsedTaskNumber
-                    || EF.Functions.ILike(t.Title, pattern)
-                    || (t.Description != null && EF.Functions.ILike(t.Description, pattern)));
-            }
-            else
-            {
-                query = query.Where(t =>
-                    EF.Functions.ILike(t.Title, pattern)
-                    || (t.Description != null && EF.Functions.ILike(t.Description, pattern)));
-            }
+            query = query.Where(t => (hasTaskNumber && t.TaskNumber == taskNumber)
+                || EF.Functions.ILike(t.Title, pattern)
+                || (t.Description != null && EF.Functions.ILike(t.Description, pattern)));
         }
 
         if (request.Priority.Length > 0)
@@ -253,37 +261,7 @@ public sealed class TaskSearchService : ITaskSearchService
             }
         }
 
-        if (cursor is { } c)
-        {
-            // Row-value comparison over the keyset (see the class doc comment). Guid comparison is
-            // translated by Npgsql to the server's ordering, so no client-side evaluation sneaks in.
-            query = query.Where(t =>
-                t.UpdatedAt < c.UpdatedAt
-                || (t.UpdatedAt == c.UpdatedAt && t.Id < c.Id));
-        }
-
-        // Rank 0 = the text matched the title, rank 1 = it only matched the description. Without a
-        // query every row is rank 0 and the ordering is purely by recency.
-        if (!hasQuery)
-        {
-            return query
-                .OrderByDescending(t => t.UpdatedAt)
-                .ThenByDescending(t => t.Id);
-        }
-
-        var titlePattern = $"%{EscapeLike(request.Query!)}%";
-        if (hasTaskNumberQuery)
-        {
-            return query
-                .OrderBy(t => t.TaskNumber == parsedTaskNumber ? 0 : EF.Functions.ILike(t.Title, titlePattern) ? 1 : 2)
-                .ThenByDescending(t => t.UpdatedAt)
-                .ThenByDescending(t => t.Id);
-        }
-
-        return query
-            .OrderBy(t => EF.Functions.ILike(t.Title, titlePattern) ? 0 : 1)
-            .ThenByDescending(t => t.UpdatedAt)
-            .ThenByDescending(t => t.Id);
+        return query;
     }
 
     // ---- page materialization ----------------------------------------------
@@ -351,40 +329,42 @@ public sealed class TaskSearchService : ITaskSearchService
 
     // ---- cursor ------------------------------------------------------------
 
-    private static string FormatCursor(DateTimeOffset updatedAt, Guid id)
-        => $"{updatedAt:O}{CursorSeparator}{id:D}";
+    private static string FormatCursor(DateTimeOffset updatedAt, Guid id, int? rank)
+    {
+        var key = $"{updatedAt:O}{CursorSeparator}{id:D}";
+        return rank is null ? key : $"{key}{CursorSeparator}{rank}";
+    }
 
     /// <summary>
-    /// Parses <c>"{updatedAt:O}|{id:D}"</c>. A malformed cursor is a 400 with a clear message — never
-    /// a 500, and never a silent "start from the beginning" (which would make the UI loop forever).
+    /// A malformed cursor returns 400 so the client does not silently fetch the first page again.
     /// </summary>
-    private static (DateTimeOffset UpdatedAt, Guid Id)? ParseCursor(string? cursor)
+    private static (DateTimeOffset UpdatedAt, Guid Id, int? Rank)? ParseCursor(string? cursor)
     {
         if (string.IsNullOrWhiteSpace(cursor))
         {
             return null;
         }
 
-        var separator = cursor.IndexOf(CursorSeparator);
-        if (separator <= 0 || separator == cursor.Length - 1)
+        var parts = cursor.Split(CursorSeparator);
+        const string error = "Invalid cursor: expected '<ISO-8601 timestamp>|<guid>' with an optional rank suffix.";
+        if (parts.Length is < 2 or > 3 ||
+            !DateTimeOffset.TryParse(parts[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var updatedAt) ||
+            !Guid.TryParse(parts[1], out var taskId))
         {
-            throw new BadRequestException("Invalid cursor: expected '<ISO-8601 timestamp>|<guid>'.");
+            throw new BadRequestException(error);
         }
 
-        var timestamp = cursor[..separator];
-        var id = cursor[(separator + 1)..];
-
-        if (!DateTimeOffset.TryParse(
-                timestamp,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out var updatedAt)
-            || !Guid.TryParse(id, out var taskId))
+        if (parts.Length == 2)
         {
-            throw new BadRequestException("Invalid cursor: expected '<ISO-8601 timestamp>|<guid>'.");
+            return (updatedAt.ToUniversalTime(), taskId, null);
         }
 
-        return (updatedAt, taskId);
+        if (!int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var rank) || rank is < 0 or > 2)
+        {
+            throw new BadRequestException(error);
+        }
+
+        return (updatedAt.ToUniversalTime(), taskId, rank);
     }
 
     /// <summary>

@@ -93,6 +93,15 @@ vi.mock('../../hooks/useBoard', () => ({
   useBoard: () => mockUseBoardResult,
 }))
 
+vi.mock('../TaskDetailModal', () => ({
+  TaskDetailModal: ({ open, task, onClose }: { open: boolean, task: TaskResponse | null, onClose: () => void }) =>
+    open && task ? (
+      <div role="dialog" aria-label={task.title}>
+        <button onClick={onClose}>Đóng</button>
+      </div>
+    ) : null,
+}))
+
 vi.mock('../../../../shared/api', () => ({
   httpClient: {
     get: vi.fn(),
@@ -149,13 +158,21 @@ describe('BoardView', () => {
     })
   })
 
-  const renderComponent = () => {
+  const renderComponent = (entry = '/') => {
     return render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[entry]}>
         <BoardView workspaceId="ws-1" boardId="board-1" />
       </MemoryRouter>
     )
   }
+
+  it('opens and closes the task selected by a notification link', () => {
+    renderComponent('/workspaces/ws-1/boards/board-1?taskId=task-2')
+
+    const modal = screen.getByRole('dialog', { name: 'Write Documentation' })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog', { name: 'Write Documentation' })).not.toBeInTheDocument()
+  })
 
   it('renders board title, connection status tag, and column cards', () => {
     renderComponent()
