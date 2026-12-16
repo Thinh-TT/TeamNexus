@@ -303,6 +303,40 @@ public sealed class WorkspaceWebhooksApiTests : IClassFixture<DatabaseFixture>
     }
 
     [Fact]
+    public async Task Runner_OnRateLimit_WaitsForRetryAfterAndSendsOnTheNextDuePass()
+    {
+        var handler = new StubWebhookHandler
+        {
+            Status = HttpStatusCode.TooManyRequests,
+            RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMinutes(1)),
+        };
+        await using var s = await _database.CreateScenarioAsync(webhookHandler: handler);
+        var (admin, _, ws) = await SeedAsync(s);
+        using var client = await s.AsUserAsync(admin);
+        await CreateEndpointAsync(client, ws.Id, "discord", DiscordUrl, "TaskAssigned");
+        await s.Services.GetRequiredService<IExternalAlertSink>().PublishAsync(
+            new ExternalAlertMessage(ws.Id, "TaskAssigned", "t", "m", null, [admin.Id], null, "rate-limit"));
+
+        using var scope = s.Services.CreateScope();
+        var runner = scope.ServiceProvider.GetRequiredService<WebhookOutboxRunner>();
+        var now = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).AddSeconds(2);
+        Assert.Equal(1, await runner.ProcessBatchAsync(now));
+
+        await using var db = s.NewDbContext();
+        var row = await db.WebhookDeliveryOutbox.AsNoTracking().SingleAsync();
+        Assert.Equal(429, row.LastHttpStatus);
+        Assert.Equal(now.AddMinutes(1), row.NextAttemptAt);
+        Assert.Equal(0, await runner.ProcessBatchAsync(now.AddSeconds(59)));
+
+        handler.Status = HttpStatusCode.NoContent;
+        handler.RetryAfter = null;
+        Assert.Equal(1, await runner.ProcessBatchAsync(now.AddMinutes(1)));
+        var delivered = await db.WebhookDeliveryOutbox.AsNoTracking().SingleAsync();
+        Assert.Equal("Sent", delivered.Status);
+        Assert.Equal(2, delivered.AttemptCount);
+    }
+
+    [Fact]
     public async Task Runner_StopsAfterMaxAttempts_AndMarksTheRowFailed()
     {
         var handler = new StubWebhookHandler { Status = HttpStatusCode.BadGateway };

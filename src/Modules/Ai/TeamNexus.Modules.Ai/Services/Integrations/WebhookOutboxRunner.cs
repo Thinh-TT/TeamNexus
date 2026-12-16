@@ -154,12 +154,17 @@ public sealed class WebhookOutboxRunner
                 return;
             }
 
+            var retryAfter = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                ? response.Headers.RetryAfter
+                : null;
+            var retryDelay = retryAfter?.Delta ?? retryAfter?.Date - utcNow;
             RecordFailure(
                 item,
                 endpoint,
                 utcNow,
                 statusCode,
-                $"Máy chủ đích ({endpoint.Provider}) phản hồi mã lỗi HTTP {statusCode}.");
+                $"Máy chủ đích ({endpoint.Provider}) phản hồi mã lỗi HTTP {statusCode}.",
+                retryDelay);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -178,7 +183,8 @@ public sealed class WebhookOutboxRunner
         WorkspaceWebhookEndpoint endpoint,
         DateTimeOffset utcNow,
         int? httpStatus,
-        string rawError)
+        string rawError,
+        TimeSpan? retryAfter = null)
     {
         var sanitized = SanitizeError(rawError, endpoint.TargetUrl);
 
@@ -198,7 +204,11 @@ public sealed class WebhookOutboxRunner
         else
         {
             item.Status = "Pending";
-            item.NextAttemptAt = utcNow.Add(GetRetryDelay(item.AttemptCount));
+            var backoff = GetRetryDelay(item.AttemptCount);
+            var delay = retryAfter is { } providerDelay && providerDelay > backoff
+                ? providerDelay
+                : backoff;
+            item.NextAttemptAt = utcNow.Add(delay);
         }
 
         var threshold = _options.Outbox.EffectiveCircuitBreakerThreshold;
