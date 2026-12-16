@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 
 namespace TeamNexus.Api.Tests.Infrastructure;
 
@@ -12,6 +13,8 @@ public sealed class StubWebhookHandler : HttpMessageHandler
 
     /// <summary>Status returned for every call; may be changed between passes.</summary>
     public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
+    public RetryConditionHeaderValue? RetryAfter { get; set; }
 
     public IReadOnlyList<(Uri Url, string Body)> Requests
     {
@@ -33,7 +36,9 @@ public sealed class StubWebhookHandler : HttpMessageHandler
             _requests.Add((request.RequestUri!, body));
         }
 
-        return new HttpResponseMessage(Status);
+        var response = new HttpResponseMessage(Status);
+        response.Headers.RetryAfter = RetryAfter;
+        return response;
     }
 }
 
