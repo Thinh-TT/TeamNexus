@@ -2,597 +2,459 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <title>Scene 02 — Hybrid AI &amp; Phân tầng ONNX</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Scene 02 — Hybrid AI, ONNX Cascade &amp; Human Gold Benchmark</title>
   </head>
   <body>
     <template>
       <style>
-        /* hf-inline-fonts */ @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-        #root {
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+
+        #f02-root {
           position: absolute;
           inset: 0;
+          width: 100%;
+          height: 100%;
           overflow: hidden;
-          font-family: "Be Vietnam Pro", sans-serif;
+          font-family: "Be Vietnam Pro", system-ui, sans-serif;
           color: #0f172a;
         }
-        .s2-canvas-bg {
+        .f02-bg {
           position: absolute;
           inset: 0;
           background:
-            radial-gradient(920px 600px at 12% 16%, rgba(16, 185, 129, 0.10), transparent 68%),
-            radial-gradient(940px 600px at 88% 82%, rgba(79, 70, 229, 0.14), transparent 70%),
+            radial-gradient(960px 560px at 82% 16%, rgba(79, 70, 229, 0.09), transparent 65%),
+            radial-gradient(900px 540px at 14% 88%, rgba(16, 185, 129, 0.08), transparent 65%),
             #f8fafc;
         }
-        .s2-dot-grid {
-          position: absolute;
-          inset: 0;
-          background-image: radial-gradient(rgba(79, 70, 229, 0.14) 1.5px, transparent 1.5px);
-          background-size: 36px 36px;
-          opacity: 0.65;
-        }
-        .s2-topbar {
-          position: absolute;
-          top: 52px;
-          left: 112px;
-          right: 112px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          z-index: 30;
-        }
-        .s2-chapter-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-          padding: 10px 22px;
-          border-radius: 9999px;
-          background: #ffffff;
-          border: 2px solid #a5b4fc;
-          font-size: 18px;
-          font-weight: 700;
-          color: #3730a3;
-          white-space: nowrap;
-          box-shadow: 0 10px 26px -12px rgba(79, 70, 229, 0.25);
-        }
-        .s2-chapter-badge {
-          background: #4f46e5;
-          color: #ffffff;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 15px;
-          font-weight: 700;
-          padding: 4px 10px;
-          border-radius: 9999px;
-        }
-        .s2-mono-pill {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 18px;
-          font-weight: 600;
-          color: #047857;
-          padding: 10px 20px;
-          border-radius: 9999px;
-          background: #ecfdf5;
-          border: 2px solid #a7f3d0;
-          white-space: nowrap;
-        }
+        .f02-mono { font-family: "JetBrains Mono", monospace; }
 
-        /* Act 2A: Hybrid Cascading Architecture */
-        .s2-flow-stage {
+        .f02-header-band {
           position: absolute;
-          inset: 0;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          padding: 118px 112px 72px;
-          box-sizing: border-box;
-        }
-        .s2-h1 {
-          margin: 0 0 14px;
-          font-size: 62px;
-          line-height: 1.15;
-          font-weight: 800;
-          letter-spacing: -0.025em;
-          text-align: center;
-          color: #0f172a;
-        }
-        .s2-sub {
-          margin: 0 0 40px;
-          font-size: 26px;
-          line-height: 1.4;
-          font-weight: 500;
-          color: #475569;
-          text-align: center;
-        }
-        .s2-pipeline {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 24px;
-          width: 1680px;
-        }
-        .s2-node {
+          top: 34px;
+          left: 64px;
+          right: 64px;
+          height: 78px;
           background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 22px;
-          padding: 28px;
-          box-sizing: border-box;
-          box-shadow: 0 22px 48px -18px rgba(15, 23, 42, 0.14);
-        }
-        .s2-node-input {
-          width: 340px;
-          border-color: #94a3b8;
-        }
-        .s2-node-onnx {
-          width: 580px;
-          border-color: #4f46e5;
-          background: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
-        }
-        .s2-branches {
+          border: 1px solid #e2e8f0;
+          border-radius: 16px;
+          padding: 0 28px;
           display: flex;
-          flex-direction: column;
-          gap: 22px;
-          width: 580px;
+          align-items: center;
+          justify-content: space-between;
+          box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+          z-index: 20;
         }
-        .s2-branch-fast {
-          border-color: #10b981;
-          background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
-        }
-        .s2-branch-cloud {
-          border-color: #7c3aed;
-          background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 100%);
-        }
-        .s2-arrow {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 32px;
-          font-weight: 700;
-          color: #4f46e5;
-          flex-shrink: 0;
-        }
-        .s2-tag-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-top: 16px;
-        }
-        .s2-chip {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 16px;
-          font-weight: 600;
-          padding: 7px 14px;
-          border-radius: 10px;
+        .f02-h-left { display: flex; align-items: center; gap: 16px; }
+        .f02-badge {
           background: #eef2ff;
-          color: #3730a3;
-          border: 1.5px solid #c7d2fe;
-          white-space: nowrap;
-        }
-        .s2-chip-green {
-          background: #d1fae5;
-          color: #065f46;
-          border-color: #6ee7b7;
-        }
-        .s2-node-label {
-          font-family: "JetBrains Mono", monospace;
+          border: 1px solid #c7d2fe;
+          color: #4338ca;
+          padding: 6px 14px;
+          border-radius: 8px;
           font-size: 16px;
           font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-bottom: 10px;
-          display: block;
-        }
-        .s2-node-title {
-          margin: 0 0 10px;
-          font-size: 28px;
-          line-height: 1.26;
-          font-weight: 700;
-          color: #0f172a;
-        }
-        .s2-node-desc {
-          margin: 0;
-          font-size: 20px;
-          line-height: 1.45;
-          font-weight: 500;
-          color: #334155;
-        }
-
-        /* Act 2B: Live Screen Browser Card */
-        .s2-browser-wrap {
-          position: absolute;
-          top: 122px;
-          left: 112px;
-          width: 1696px;
-          height: 896px;
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 22px;
-          box-shadow: 0 32px 72px -20px rgba(15, 23, 42, 0.22);
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          opacity: 0;
-        }
-        .s2-browser-chrome {
-          height: 48px;
-          background: #f1f5f9;
-          border-bottom: 1.5px solid #cbd5e1;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 22px;
-          flex-shrink: 0;
-          z-index: 4;
-        }
-        .s2-dots {
-          display: flex;
-          gap: 9px;
-          align-items: center;
-        }
-        .s2-dot { width: 13px; height: 13px; border-radius: 9999px; }
-        .s2-url-pill {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 16px;
-          font-weight: 600;
-          color: #1e293b;
-          background: #ffffff;
-          border: 1.5px solid #cbd5e1;
-          padding: 5px 18px;
-          border-radius: 9999px;
           white-space: nowrap;
         }
-        .s2-live-badge {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 14px;
-          font-weight: 700;
-          color: #065f46;
-          background: #d1fae5;
-          border: 1.5px solid #6ee7b7;
-          padding: 4px 12px;
-          border-radius: 9999px;
-          white-space: nowrap;
-        }
-        .s2-vid-viewport {
-          position: relative;
-          width: 100%;
-          height: 848px;
-          overflow: hidden;
-          background: #ffffff;
-        }
-        .s2-vid-zoom {
-          position: absolute;
-          inset: 0;
-          transform-origin: 48% 52%;
-        }
-        .s2-vid-el {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
-        /* Floating Triage Callouts during 16s..25s cleanly below right modal controls */
-        .s2-callout-card {
-          position: absolute;
-          right: 132px;
-          width: 380px;
-          background: rgba(255, 255, 255, 0.97);
-          border: 2px solid #4f46e5;
-          border-radius: 18px;
-          padding: 18px 22px;
-          box-shadow: 0 24px 48px -14px rgba(15, 23, 42, 0.25);
-          z-index: 25;
-        }
-        .s2-callout-kicker {
-          font-family: "JetBrains Mono", monospace;
+        .f02-title { font-size: 26px; font-weight: 800; color: #0f172a; }
+        .f02-h-pills { display: flex; align-items: center; gap: 12px; }
+        .f02-kpi-pill {
+          padding: 7px 14px;
+          border-radius: 9px;
           font-size: 15px;
           font-weight: 700;
-          color: #4f46e5;
-          margin-bottom: 6px;
-        }
-        .s2-callout-val {
-          font-size: 28px;
-          font-weight: 800;
-          color: #0f172a;
-          margin-bottom: 4px;
-        }
-        .s2-callout-txt {
-          font-size: 19px;
-          font-weight: 500;
-          color: #334155;
-        }
-
-        /* Act 2C: Gold Benchmark Proof & Counters */
-        .s2-proof-stage {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 44px;
-          padding: 132px 112px 76px;
-          box-sizing: border-box;
-        }
-        .s2-kpi-col {
-          width: 710px;
-          display: flex;
-          flex-direction: column;
-          gap: 22px;
-          flex-shrink: 0;
-        }
-        .s2-proof-h2 {
-          margin: 0 0 6px;
-          font-size: 46px;
-          line-height: 1.18;
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          color: #0f172a;
-        }
-        .s2-kpi-card {
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 20px;
-          padding: 24px 30px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.14);
-        }
-        .s2-kpi-num {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 56px;
-          font-weight: 700;
-          font-variant-numeric: tabular-nums;
-          line-height: 1;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          color: #047857;
           white-space: nowrap;
         }
-        .s2-kpi-meta {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
+        .f02-kpi-pill.violet {
+          background: #f5f3ff;
+          border-color: #ddd6fe;
+          color: #6d28d9;
         }
-        .s2-kpi-label {
-          font-size: 24px;
-          font-weight: 700;
-          color: #0f172a;
+
+        /* Panel A: Distillation + Cascade Routing (0 -> 14.5s) */
+        #f02-stage-cascade {
+          position: absolute;
+          top: 136px;
+          left: 64px;
+          right: 64px;
+          bottom: 44px;
+          display: grid;
+          grid-template-columns: 1.08fr 0.92fr;
+          gap: 28px;
         }
-        .s2-kpi-sub {
-          font-size: 19px;
-          font-weight: 500;
-          color: #475569;
-        }
-        .s2-chart-card {
-          flex: 1;
+        .f02-card {
           background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 22px;
-          padding: 22px;
-          box-sizing: border-box;
-          box-shadow: 0 26px 56px -20px rgba(15, 23, 42, 0.18);
+          border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          padding: 34px 36px;
+          box-shadow: 0 16px 40px -14px rgba(15, 23, 42, 0.08);
           display: flex;
           flex-direction: column;
-          gap: 14px;
+          justify-content: space-between;
+          gap: 22px;
         }
-        .s2-chart-img {
+        .f02-card-title { font-size: 28px; font-weight: 800; color: #0f172a; }
+        .f02-card-sub { font-size: 19px; color: #334155; line-height: 1.45; margin-top: 6px; }
+        .f02-flow-stack { display: flex; flex-direction: column; gap: 18px; }
+        .f02-tier-box {
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 20px 24px;
+          background: #f8fafc;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 18px;
+        }
+        .f02-tier-box.local { background: #ecfdf5; border-color: #6ee7b7; border-left: 6px solid #059669; }
+        .f02-tier-box.cloud { background: #eef2ff; border-color: #c7d2fe; border-left: 6px solid #4f46e5; }
+        .f02-tier-box.manual { background: #fffbeb; border-color: #fde68a; border-left: 6px solid #d97706; }
+        .f02-tier-name { font-size: 21px; font-weight: 700; color: #0f172a; }
+        .f02-tier-desc { font-size: 16px; color: #334155; margin-top: 4px; }
+        .f02-tier-gate {
+          font-size: 18px;
+          font-weight: 700;
+          padding: 8px 16px;
+          border-radius: 10px;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          color: #0f172a;
+          white-space: nowrap;
+        }
+        .f02-bar-section { display: flex; flex-direction: column; gap: 22px; }
+        .f02-bar-row { display: flex; flex-direction: column; gap: 10px; }
+        .f02-bar-labels { display: flex; justify-content: space-between; font-size: 19px; font-weight: 700; color: #0f172a; }
+        .f02-bar-track {
           width: 100%;
-          height: 610px;
+          height: 36px;
+          background: #f1f5f9;
+          border-radius: 10px;
+          overflow: hidden;
+          border: 1px solid #e2e8f0;
+        }
+        .f02-bar-fill { height: 100%; border-radius: 8px; }
+        .f02-bar-fill.fast { background: linear-gradient(90deg, #10b981, #059669); width: 22%; }
+        .f02-bar-fill.cascade { background: linear-gradient(90deg, #4f46e5, #7c3aed); width: 32%; }
+        .f02-bar-fill.llm { background: #64748b; width: 96%; }
+        .f02-distill-strip {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 16px;
+        }
+        .f02-stat-tile {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 14px;
+          padding: 18px 22px;
+        }
+        .f02-stat-num { font-size: 36px; font-weight: 800; color: #4338ca; }
+        .f02-stat-lbl { font-size: 16px; font-weight: 600; color: #334155; margin-top: 4px; }
+
+        /* Panel B: Official .NET 10.0.15 Benchmark PNG + Proof Cards (14.5 -> 29.5s) */
+        #f02-stage-bench {
+          position: absolute;
+          top: 136px;
+          left: 64px;
+          right: 64px;
+          bottom: 44px;
+          display: grid;
+          grid-template-columns: 1.38fr 0.62fr;
+          gap: 28px;
+          align-items: stretch;
+        }
+        .f02-chart-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 20px;
+          padding: 20px;
+          box-shadow: 0 18px 44px -14px rgba(15, 23, 42, 0.12);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          overflow: hidden;
+        }
+        .f02-chart-card img {
+          width: 100%;
+          height: 790px;
           object-fit: contain;
           border-radius: 12px;
-          background: #f8fafc;
+          background: #ffffff;
         }
-        .s2-chart-foot {
+        .f02-proof-col {
           display: flex;
+          flex-direction: column;
           justify-content: space-between;
-          align-items: center;
-          padding: 4px 8px;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 17px;
-          font-weight: 600;
-          color: #334155;
+          gap: 20px;
         }
+        .f02-proof-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-left: 6px solid #4f46e5;
+          border-radius: 18px;
+          padding: 28px 30px;
+          box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+        }
+        .f02-proof-card.green { border-left-color: #059669; background: #f0fdf4; border-color: #bbf7d0; }
+        .f02-proof-card.violet { border-left-color: #7c3aed; }
+        .f02-proof-kicker { font-size: 15px; font-weight: 700; color: #4338ca; letter-spacing: 0.04em; }
+        .f02-proof-card.green .f02-proof-kicker { color: #047857; }
+        .f02-proof-card.violet .f02-proof-kicker { color: #6d28d9; }
+        .f02-proof-val { font-size: 54px; font-weight: 800; color: #0f172a; margin: 10px 0 6px; line-height: 1.08; }
+        .f02-proof-desc { font-size: 18px; color: #334155; line-height: 1.45; }
+
+        /* Panel C: Live Cloud Triage Video (29.5 -> 48.0s) */
+        #f02-stage-live {
+          position: absolute;
+          top: 132px;
+          left: 64px;
+          right: 64px;
+          bottom: 36px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .f02-live-shell {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 18px;
+          overflow: hidden;
+          box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.16);
+          display: flex;
+          flex-direction: column;
+        }
+        .f02-live-bar {
+          height: 46px;
+          background: #f1f5f9;
+          border-bottom: 1px solid #e2e8f0;
+          padding: 0 22px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+        .f02-live-wrap {
+          flex: 1;
+          position: relative;
+          background: #f1f5f9;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .f02-live-wrap video {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
+        .f02-callout-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 14px 24px;
+          flex-shrink: 0;
+        }
+        .f02-callout-txt { font-size: 19px; font-weight: 700; color: #0f172a; }
+        .f02-callout-tag { font-size: 16px; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 6px 14px; border-radius: 8px; white-space: nowrap; }
       </style>
 
-      <div data-hf-id="hf-w6dy" id="root" data-composition-id="scene-02" data-width="1920" data-height="1080">
-        <div data-hf-id="hf-le2y" id="s2-bg-layer" class="clip" data-start="0" data-duration="45" data-track-index="0">
-          <div data-hf-id="hf-spo0" class="s2-canvas-bg"></div>
-          <div data-hf-id="hf-7gvy" class="s2-dot-grid"></div>
+      <div data-hf-id="hf-c3ni" id="f02-root" data-composition-id="frame-02-hybrid-ai" data-width="1920" data-height="1080">
+        <div data-hf-id="hf-zvj6" id="f02-bg" class="clip f02-bg" data-start="0" data-duration="48.0" data-track-index="0"></div>
+
+        <header data-hf-id="hf-ixki" class="f02-header-band">
+          <div data-hf-id="hf-50in" class="f02-h-left">
+            <span data-hf-id="hf-h0ra" class="f02-badge f02-mono">TRỤ CỘT 01 · SYSTEM 1</span>
+            <span data-hf-id="hf-mqsh" class="f02-title">Hybrid AI &amp; Phân tầng ONNX trên CPU .NET 10.0.15</span>
+          </div>
+          <div data-hf-id="hf-jqy0" class="f02-h-pills f02-mono">
+            <span data-hf-id="hf-ymye" class="f02-kpi-pill">Local AI · 13,7 ms · $0</span>
+            <span data-hf-id="hf-zyny" class="f02-kpi-pill violet">Cascade · 23,2 ms · 0,946 F1</span>
+          </div>
+        </header>
+
+        <!-- Substage A: Distillation + Cascade Gate -->
+        <div data-hf-id="hf-5ubb" id="f02-stage-cascade">
+          <div data-hf-id="hf-f2sf" class="f02-card">
+            <div data-hf-id="hf-yeow">
+              <h2 data-hf-id="hf-t308" class="f02-card-title">Chưng cất tri thức &amp; Cổng tự tin 2 ngưỡng</h2>
+              <p data-hf-id="hf-kgl7" class="f02-card-sub">Kiểm soát Confidence Routing hoàn toàn bằng C# — tự lùi về Local CPU khi mạng Cloud lỗi.</p>
+            </div>
+            <div data-hf-id="hf-4gn3" class="f02-distill-strip">
+              <div data-hf-id="hf-hda8" class="f02-stat-tile">
+                <div data-hf-id="hf-ahmq" class="f02-stat-num f02-mono">4.000</div>
+                <div data-hf-id="hf-0ynz" class="f02-stat-lbl">Mẫu thẻ tổng hợp đa miền (Triage)</div>
+              </div>
+              <div data-hf-id="hf-axyw" class="f02-stat-tile">
+                <div data-hf-id="hf-wbfx" class="f02-stat-num f02-mono">1.750</div>
+                <div data-hf-id="hf-c4dk" class="f02-stat-lbl">Kịch bản giám sát rủi ro (Observer)</div>
+              </div>
+            </div>
+            <div data-hf-id="hf-zwsq" class="f02-flow-stack">
+              <div data-hf-id="hf-a1ga" class="f02-tier-box local" id="f02-t1">
+                <div data-hf-id="hf-y7yw">
+                  <div data-hf-id="hf-lr69" class="f02-tier-name">Tầng 1 · ONNX Temp-Scaled CPU .NET 10</div>
+                  <div data-hf-id="hf-559c" class="f02-tier-desc">Chốt cục bộ ngay tức thì với chi phí bằng không ($0)</div>
+                </div>
+                <span data-hf-id="hf-ngm7" class="f02-tier-gate f02-mono">≥ 85% DirectAssign</span>
+              </div>
+              <div data-hf-id="hf-pmi7" class="f02-tier-box cloud" id="f02-t2">
+                <div data-hf-id="hf-x11t">
+                  <div data-hf-id="hf-5br6" class="f02-tier-name">Tầng 2 · Jev 1.13 Cloud Cascade (Có Fallback)</div>
+                  <div data-hf-id="hf-e1tv" class="f02-tier-desc">Chỉ chuyển ca phân vân hoặc yếu tố bảo mật; tự lùi về Local nếu lỗi mạng</div>
+                </div>
+                <span data-hf-id="hf-h8nt" class="f02-tier-gate f02-mono">50% – 85% Escalate</span>
+              </div>
+              <div data-hf-id="hf-mvv9" class="f02-tier-box manual" id="f02-t3">
+                <div data-hf-id="hf-xfcu">
+                  <div data-hf-id="hf-ykxd" class="f02-tier-name">Ngưỡng bảo vệ dưới 50% · Zero Token Waste</div>
+                  <div data-hf-id="hf-4jx2" class="f02-tier-desc">Trả người dùng tự chọn thay vì đốt token mô hình ngôn ngữ lớn</div>
+                </div>
+                <span data-hf-id="hf-9epj" class="f02-tier-gate f02-mono">&lt; 50% ManualRequired</span>
+              </div>
+            </div>
+          </div>
+
+          <div data-hf-id="hf-9qvz" class="f02-card">
+            <div data-hf-id="hf-w8fr">
+              <h2 data-hf-id="hf-mz8p" class="f02-card-title">So sánh Độ trễ Thực thi (.NET 10.0.15)</h2>
+              <p data-hf-id="hf-kctu" class="f02-card-sub">Đo trực tiếp trên CPU sản xuất không cần GPU rời.</p>
+            </div>
+            <div data-hf-id="hf-06q2" class="f02-bar-section">
+              <div data-hf-id="hf-n81n" class="f02-bar-row">
+                <div data-hf-id="hf-q73s" class="f02-bar-labels">
+                  <span data-hf-id="hf-h3g1">ONNX Local Classifier (CPU .NET 10)</span>
+                  <span data-hf-id="hf-gw3t" class="f02-mono" style="color:#047857;">13,7 ms · $0</span>
+                </div>
+                <div data-hf-id="hf-7sz2" class="f02-bar-track"><div data-hf-id="hf-2fgg" class="f02-bar-fill fast" id="f02-b1"></div></div>
+              </div>
+              <div data-hf-id="hf-in97" class="f02-bar-row">
+                <div data-hf-id="hf-v6fk" class="f02-bar-labels">
+                  <span data-hf-id="hf-gyvi">ONNX Cascade (Gate 0,85 + Jev Cloud)</span>
+                  <span data-hf-id="hf-pwi5" class="f02-mono" style="color:#4338ca;">23,2 ms · -66% phí</span>
+                </div>
+                <div data-hf-id="hf-vbsi" class="f02-bar-track"><div data-hf-id="hf-xrpj" class="f02-bar-fill cascade" id="f02-b2"></div></div>
+              </div>
+              <div data-hf-id="hf-i8y6" class="f02-bar-row">
+                <div data-hf-id="hf-tzih" class="f02-bar-labels">
+                  <span data-hf-id="hf-jf62">Cloud LLM Truyền thống (100% Calls)</span>
+                  <span data-hf-id="hf-vlaj" class="f02-mono" style="color:#b91c1c;">1.200 – 2.500 ms · $$$</span>
+                </div>
+                <div data-hf-id="hf-vq3j" class="f02-bar-track"><div data-hf-id="hf-ruyh" class="f02-bar-fill llm" id="f02-b3"></div></div>
+              </div>
+            </div>
+            <div data-hf-id="hf-y24w" class="f02-tier-box local">
+              <div data-hf-id="hf-bmq4" class="f02-tier-name">Tăng tốc gấp 50× – 100× trên tác vụ lặp lại</div>
+              <span data-hf-id="hf-2gnp" class="f02-tier-gate f02-mono">System 1 Gate Active</span>
+            </div>
+          </div>
         </div>
 
-        <div data-hf-id="hf-tzqd" id="s2-top-header" class="clip s2-topbar" data-start="0" data-duration="45" data-track-index="1">
-          <div data-hf-id="hf-x931" class="s2-chapter-pill">
-            <span data-hf-id="hf-u8nq" class="s2-chapter-badge">TRỤ CỘT 01</span>
-            <span data-hf-id="hf-1mfs">Kiến trúc Hybrid AI &amp; Phân tầng ONNX</span>
+        <!-- Substage B: Human Gold + Real-World Holdout -->
+        <div data-hf-id="hf-m4ob" id="f02-stage-bench">
+          <div data-hf-id="hf-r2re" class="f02-chart-card">
+            <img data-hf-id="hf-451k" src="assets/images/02-benchmark-onnx-cascading.png" alt="Benchmark ONNX Model Cascading .NET 10.0.15" />
           </div>
-          <div data-hf-id="hf-71lz" class="s2-mono-pill">SYSTEM-1 (FAST) + SYSTEM-2 (DEEP)</div>
+          <div data-hf-id="hf-uxk0" class="f02-proof-col">
+            <div data-hf-id="hf-lz7q" class="f02-proof-card" id="f02-p1">
+              <div data-hf-id="hf-m77u" class="f02-proof-kicker f02-mono">HUMAN GOLD · 250 MẪU (10% HAND-REVIEWED)</div>
+              <div data-hf-id="hf-6xav" class="f02-proof-val f02-mono">0,946 F1</div>
+              <div data-hf-id="hf-2qdi" class="f02-proof-desc">Giữ <strong data-hf-id="hf-7xyi">98,4%</strong> trần chất lượng Cloud LLM ở cấu hình Cascade thực tế.</div>
+            </div>
+            <div data-hf-id="hf-h0gg" class="f02-proof-card violet" id="f02-p2">
+              <div data-hf-id="hf-oczk" class="f02-proof-kicker f02-mono">TIẾT KIỆM PHÍ API DOANH NGHIỆP</div>
+              <div data-hf-id="hf-9frs" class="f02-proof-val f02-mono">33% – 66%</div>
+              <div data-hf-id="hf-zobb" class="f02-proof-desc">Loại bỏ hàng nghìn lượt gọi LLM thừa cho thẻ đã rõ nhãn và độ ưu tiên.</div>
+            </div>
+            <div data-hf-id="hf-pwe1" class="f02-proof-card green" id="f02-p3">
+              <div data-hf-id="hf-dy5d" class="f02-proof-kicker f02-mono">REAL-WORLD HOLDOUT · 50 THẺ NHIỄU</div>
+              <div data-hf-id="hf-c30l" class="f02-proof-val f02-mono">100% (38/38)</div>
+              <div data-hf-id="hf-vx67" class="f02-proof-desc">Cổng tự tin 0,85 chốt chuẩn xác tuyệt đối toàn bộ 38 ca xử lý cục bộ.</div>
+            </div>
+          </div>
         </div>
 
-        <!-- Act 2A: Cascading Flow Diagram (0s -> 11.2s) -->
-        <section data-hf-id="hf-wnes" id="s2-flow-clip" class="clip s2-flow-stage" data-start="0" data-duration="11.2" data-track-index="2">
-          <h1 data-hf-id="hf-zcn2" id="s2-h1" class="s2-h1">Tầng phản xạ nhanh &amp; phân tầng mô hình</h1>
-          <p data-hf-id="hf-u649" id="s2-sub" class="s2-sub">Phân loại đồng thời đa chiều ngay trên thẻ — tối ưu độ trễ và triệt tiêu chi phí biên</p>
-
-          <div data-hf-id="hf-z5ye" class="s2-pipeline">
-            <div data-hf-id="hf-yq5h" id="s2-node-1" class="s2-node s2-node-input">
-              <span data-hf-id="hf-dlgu" class="s2-node-label" style="color:#475569">01 · ĐẦU VÀO THẺ</span>
-              <h2 data-hf-id="hf-6gpm" class="s2-node-title">TN-4: Tích hợp tìm kiếm ngữ nghĩa pgvector</h2>
-              <p data-hf-id="hf-025p" class="s2-node-desc">Tiêu đề, mô tả và nhãn hiện có được chuẩn hóa thành vector đặc trưng.</p>
-              <div data-hf-id="hf-8ygr" class="s2-tag-row">
-                <span data-hf-id="hf-qpll" class="s2-chip">Domain</span>
-                <span data-hf-id="hf-4h51" class="s2-chip">Type</span>
-                <span data-hf-id="hf-uokx" class="s2-chip">Priority</span>
-                <span data-hf-id="hf-qfkz" class="s2-chip">Security</span>
-              </div>
+        <!-- Substage C: Live Cloud Triage TN-3 -->
+        <div data-hf-id="hf-rted" id="f02-stage-live">
+          <div data-hf-id="hf-55pe" class="f02-live-shell">
+            <div data-hf-id="hf-l4ab" class="f02-live-bar">
+              <span data-hf-id="hf-tdyl" class="f02-mono" style="font-size:15px;font-weight:700;color:#4338ca;">LIVE CLOUD · https://app.teamnexus.cloud</span>
+              <span data-hf-id="hf-twmw" class="f02-mono" style="font-size:15px;font-weight:600;color:#334155;">Thẻ TN-3 · Phân loại 3 chiều &amp; Gợi ý người làm Jev System-1</span>
             </div>
-
-            <div data-hf-id="hf-fgk8" id="s2-arr-1" class="s2-arrow">→</div>
-
-            <div data-hf-id="hf-qfhj" id="s2-node-2" class="s2-node s2-node-onnx">
-              <span data-hf-id="hf-8ap9" class="s2-node-label" style="color:#4f46e5">02 · CHƯNG CẤT &amp; PHÂN TẦNG ONNX</span>
-              <h2 data-hf-id="hf-74fg" class="s2-node-title">2 Mô hình ONNX Local + Hiệu chỉnh Xác suất</h2>
-              <p data-hf-id="hf-4w5n" class="s2-node-desc">LightGBM &amp; LogisticRegression chạy trực tiếp trên CPU máy chủ (.NET OnnxRuntime) với Temperature Scaling kiểm soát độ tin cậy.</p>
-              <div data-hf-id="hf-wgu3" class="s2-tag-row">
-                <span data-hf-id="hf-ve79" class="s2-chip s2-chip-green">Biên CPU: 0đ / lượt</span>
-                <span data-hf-id="hf-xk55" class="s2-chip">Cổng ngưỡng P_cal ≥ τ</span>
-              </div>
-            </div>
-
-            <div data-hf-id="hf-yn35" id="s2-arr-2" class="s2-arrow">→</div>
-
-            <div data-hf-id="hf-ptbs" class="s2-branches">
-              <div data-hf-id="hf-vl5y" id="s2-branch-fast" class="s2-node s2-branch-fast">
-                <span data-hf-id="hf-6w7i" class="s2-node-label" style="color:#047857">CA RÕ RÀNG · CHỐT TỨC THÌ</span>
-                <h2 data-hf-id="hf-73kl" class="s2-node-title">Trả kết quả ngay tại cục bộ</h2>
-                <p data-hf-id="hf-h4c3" class="s2-node-desc">Tốc độ ~12ms, cắt hoàn toàn lượt gọi API ra ngoài đám mây.</p>
-              </div>
-              <div data-hf-id="hf-tom2" id="s2-branch-cloud" class="s2-node s2-branch-cloud">
-                <span data-hf-id="hf-6zwq" class="s2-node-label" style="color:#6d28d9">CA MƠ HỒ · CASCADING</span>
-                <h2 data-hf-id="hf-jzql" class="s2-node-title">Chuyển tiếp phân tích sâu trên đám mây</h2>
-                <p data-hf-id="hf-pzpk" class="s2-node-desc">Chỉ những trường hợp phức tạp mới kích hoạt mô hình Jev Cloud Fallback.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Act 2B: Live Production Screen Recording clip-02a-triage.mp4 (11.0s -> 28.2s) -->
-        <div data-hf-id="hf-2do2" id="s2-browser-shell" class="s2-browser-wrap">
-          <div data-hf-id="hf-2kh3" class="s2-browser-chrome">
-            <div data-hf-id="hf-8n00" class="s2-dots">
-              <span data-hf-id="hf-3208" class="s2-dot" style="background:#ef4444"></span>
-              <span data-hf-id="hf-ljc6" class="s2-dot" style="background:#f59e0b"></span>
-              <span data-hf-id="hf-t8xg" class="s2-dot" style="background:#10b981"></span>
-            </div>
-            <div data-hf-id="hf-hgd5" class="s2-url-pill">https://app.teamnexus.cloud · Bảng Kanban &amp; Triage thông minh (TN-4)</div>
-            <div data-hf-id="hf-z704" class="s2-live-badge">● LIVE PRODUCTION</div>
-          </div>
-          <div data-hf-id="hf-bcdg" class="s2-vid-viewport">
-            <div data-hf-id="hf-cnlo" id="s2-vid-zoom" class="s2-vid-zoom">
-              <video data-hf-id="hf-2wel"
-                id="s2-vid-triage"
-                class="clip s2-vid-el"
-                src="assets/clips/clip-02a-triage.mp4"
-                data-start="11.0"
-                data-duration="17.15"
-                data-hf-media-start-basis="local"
-                data-track-index="3"
-                playsinline
+            <div data-hf-id="hf-1g9c" class="f02-live-wrap">
+              <video data-hf-id="hf-8hei"
+                id="f02-clip-triage"
+                class="clip"
+                src="assets/clips/clip-02-triage.mp4"
                 muted
-                preload="auto"
+                playsinline
+                data-start="31.6"
+                data-duration="16.4"
+                data-hf-media-start-basis="local"
+                data-track-index="2"
               ></video>
             </div>
           </div>
-        </div>
-
-        <!-- Callout overlays timed to live Triage beats cleanly seated in lower-right backdrop -->
-        <div data-hf-id="hf-olcy" id="s2-co-1" class="clip s2-callout-card" style="top:548px" data-start="15.2" data-duration="9.2" data-track-index="4">
-          <div data-hf-id="hf-t25d" class="s2-callout-kicker">PHÂN LOẠI ĐA CHIỀU · ĐỘ TIN CẬY CAO</div>
-          <div data-hf-id="hf-bg0p" class="s2-callout-val">AI tự tin 99%</div>
-          <div data-hf-id="hf-rypt" class="s2-callout-txt">Database · Feature · Low — tự động gán toàn bộ nhãn chỉ với 1 chạm.</div>
-        </div>
-
-        <div data-hf-id="hf-ko6c" id="s2-co-2" class="clip s2-callout-card" style="top:736px; border-color:#10b981" data-start="18.8" data-duration="8.2" data-track-index="5">
-          <div data-hf-id="hf-0ggi" class="s2-callout-kicker" style="color:#047857">GỢI Ý NHÂN SỰ PHÙ HỢP</div>
-          <div data-hf-id="hf-22ua" class="s2-callout-val">94% Phù hợp · Gán ngay</div>
-          <div data-hf-id="hf-5suk" class="s2-callout-txt">Chấm điểm chuyên môn &amp; tải công việc thực tế trước khi phân công.</div>
-        </div>
-
-        <!-- Act 2C: Benchmark Evidence & Animated Counters (28.15s -> 45.0s) -->
-        <section data-hf-id="hf-ly5s" id="s2-proof-clip" class="clip s2-proof-stage" data-start="28.15" data-duration="16.85" data-track-index="6">
-          <div data-hf-id="hf-y937" class="s2-kpi-col">
-            <h2 data-hf-id="hf-l3up" id="s2-proof-title" class="s2-proof-h2">Hiệu năng thực nghiệm trên tập kiểm thử vàng</h2>
-
-            <div data-hf-id="hf-iboe" id="s2-kpi-1" class="s2-kpi-card" style="border-color:#4f46e5">
-              <div data-hf-id="hf-3cs8" class="s2-kpi-meta">
-                <div data-hf-id="hf-kpq4" class="s2-kpi-label">Độ chính xác phân loại (Macro-F1)</div>
-                <div data-hf-id="hf-hvok" class="s2-kpi-sub">Vượt chuẩn phân loại miền kỹ thuật đa nhãn</div>
-              </div>
-              <div data-hf-id="hf-4o7e" id="s2-num-f1" class="s2-kpi-num" style="color:#4f46e5">0.980</div>
-            </div>
-
-            <div data-hf-id="hf-dey0" id="s2-kpi-2" class="s2-kpi-card" style="border-color:#7c3aed">
-              <div data-hf-id="hf-o1n4" class="s2-kpi-meta">
-                <div data-hf-id="hf-lp1f" class="s2-kpi-label">Tăng tốc xử lý trung bình</div>
-                <div data-hf-id="hf-dr58" class="s2-kpi-sub">98.2 ms kết hợp ONNX so với 618.7 ms gọi LLM đơn thuần</div>
-              </div>
-              <div data-hf-id="hf-qsca" id="s2-num-speed" class="s2-kpi-num" style="color:#7c3aed">6.3×</div>
-            </div>
-
-            <div data-hf-id="hf-ura7" id="s2-kpi-3" class="s2-kpi-card" style="border-color:#10b981">
-              <div data-hf-id="hf-muq1" class="s2-kpi-meta">
-                <div data-hf-id="hf-l1e3" class="s2-kpi-label">Cắt giảm chi phí API đám mây</div>
-                <div data-hf-id="hf-ugzc" class="s2-kpi-sub">LightGBM ONNX cục bộ đạt 0.9953 F1 với chi phí biên 0đ</div>
-              </div>
-              <div data-hf-id="hf-gru5" id="s2-num-cost" class="s2-kpi-num" style="color:#047857">-67.6%</div>
-            </div>
+          <div data-hf-id="hf-8r76" class="f02-callout-strip">
+            <span data-hf-id="hf-krkz" class="f02-callout-txt">Bấm 1 chạm áp dụng Backend · Security · Trung bình &amp; Cảnh báo bảo mật thời gian thực</span>
+            <span data-hf-id="hf-bsc5" class="f02-callout-tag f02-mono">TN-3 · Tự tin 85% · Gợi ý nhân sự 98%</span>
           </div>
-
-          <div data-hf-id="hf-wqs4" id="s2-chart-card" class="s2-chart-card">
-            <img data-hf-id="hf-ecpb" id="s2-chart-img" class="s2-chart-img" src="assets/images/02-benchmark-onnx-cascading.png" data-start="28.15" data-duration="16.85" alt="ONNX Model Cascading Benchmark" />
-            <div data-hf-id="hf-o24x" class="s2-chart-foot">
-              <span data-hf-id="hf-8v95">GOLD EVALUATION DATASET · ONNX V2 + TEMPERATURE SCALING</span>
-              <span data-hf-id="hf-4w1c" style="color:#047857">VERIFIED METRICS</span>
-            </div>
-          </div>
-        </section>
+        </div>
       </div>
 
       <script>
         (function () {
+          gsap.set("#f02-stage-cascade", { opacity: 1, y: 0 });
+          gsap.set("#f02-stage-bench", { opacity: 0, y: 24 });
+          gsap.set("#f02-stage-live", { opacity: 0, y: 24 });
+          gsap.set(["#f02-t1", "#f02-t2", "#f02-t3"], { opacity: 0, x: -24 });
+          gsap.set(["#f02-b1", "#f02-b2", "#f02-b3"], { scaleX: 0, transformOrigin: "left center" });
+          gsap.set(["#f02-p1", "#f02-p2", "#f02-p3"], { opacity: 0, x: 24 });
+
           const tl = gsap.timeline({ paused: true });
 
-          tl.fromTo("#s2-top-header", { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05);
+          // Stage A: 0 -> 14.5s
+          tl.to("#f02-t1", { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 1.0);
+          tl.to("#f02-t2", { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 4.2);
+          tl.to("#f02-t3", { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 7.5);
+          tl.to("#f02-b1", { scaleX: 1, duration: 0.7, ease: "power3.out" }, 1.8);
+          tl.to("#f02-b2", { scaleX: 1, duration: 0.75, ease: "power3.out" }, 4.5);
+          tl.to("#f02-b3", { scaleX: 1, duration: 0.9, ease: "power2.out" }, 7.0);
+          tl.to("#f02-stage-cascade", { opacity: 0, y: -20, duration: 0.5, ease: "power2.in" }, 14.0);
 
-          // Act 2A: Cascading Flow beats
-          tl.fromTo("#s2-h1", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.25);
-          tl.fromTo("#s2-sub", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 0.5);
-          tl.fromTo("#s2-node-1", { x: -34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 1.6);
-          tl.fromTo("#s2-arr-1", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.5)" }, 2.3);
-          tl.fromTo("#s2-node-2", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "back.out(1.2)" }, 2.7);
-          tl.fromTo("#s2-arr-2", { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.5)" }, 5.6);
-          tl.fromTo("#s2-branch-fast", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 6.0);
-          tl.fromTo("#s2-branch-cloud", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 7.6);
-          tl.to("#s2-flow-clip", { opacity: 0, duration: 0.45, ease: "power2.in" }, 10.65);
+          // Stage B: 14.5 -> 31.6s
+          tl.to("#f02-stage-bench", { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 14.5);
+          tl.to("#f02-p1", { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 15.2);
+          tl.to("#f02-p2", { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 18.0);
+          tl.to("#f02-p3", { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 21.0);
+          tl.to("#f02-stage-bench", { opacity: 0, y: -20, duration: 0.5, ease: "power2.in" }, 31.1);
 
-          // Act 2B: Live UI Browser Card + 1.28x Smooth Zoom into Jev System-1
-          tl.fromTo("#s2-browser-shell", { y: 28, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, 11.0);
-          tl.fromTo("#s2-vid-zoom", { scale: 1, x: 0, y: 0 }, { scale: 1.24, x: -120, y: -32, duration: 1.4, ease: "power2.inOut" }, 15.2);
-          tl.fromTo("#s2-co-1", { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "back.out(1.3)" }, 15.6);
-          tl.fromTo("#s2-co-2", { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "back.out(1.3)" }, 19.2);
-          tl.to("#s2-vid-zoom", { scale: 1, x: 0, y: 0, duration: 1.1, ease: "power2.inOut" }, 24.4);
-          tl.to("#s2-browser-shell", { opacity: 0, scale: 0.96, duration: 0.45, ease: "power2.in" }, 27.7);
+          // Stage C: 31.6 -> 48.0s
+          tl.to("#f02-stage-live", { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 31.6);
 
-          // Act 2C: Benchmark Proof & Tabular Counters (28.2s -> 45s)
-          tl.fromTo("#s2-proof-title", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 28.3);
-          tl.fromTo("#s2-kpi-1", { x: -32, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 28.8);
-          tl.fromTo("#s2-kpi-2", { x: -32, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 30.2);
-          tl.fromTo("#s2-kpi-3", { x: -32, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" }, 31.6);
-          tl.fromTo("#s2-chart-card", { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.65, ease: "power3.out" }, 29.0);
-
-          // Deterministic number counters driven strictly by timeline progress
-          const cState = { f1: 0, spd: 1.0, cost: 0 };
-          const f1El = document.getElementById("s2-num-f1");
-          const spdEl = document.getElementById("s2-num-speed");
-          const costEl = document.getElementById("s2-num-cost");
-
-          tl.fromTo(cState, { f1: 0 }, {
-            f1: 0.980,
-            duration: 1.6,
-            ease: "power2.out",
-            onUpdate: () => { f1El.textContent = cState.f1.toFixed(3); }
-          }, 29.1);
-
-          tl.fromTo(cState, { spd: 1.0 }, {
-            spd: 6.3,
-            duration: 1.5,
-            ease: "power2.out",
-            onUpdate: () => { spdEl.textContent = cState.spd.toFixed(1) + "×"; }
-          }, 30.5);
-
-          tl.fromTo(cState, { cost: 0 }, {
-            cost: 67.6,
-            duration: 1.6,
-            ease: "power2.out",
-            onUpdate: () => { costEl.textContent = "-" + cState.cost.toFixed(1) + "%"; }
-          }, 31.9);
-
-          window.__timelines["scene-02"] = tl;
+          window.__timelines["frame-02-hybrid-ai"] = tl;
+          tl.seek(0);
         })();
       </script>
     </template>

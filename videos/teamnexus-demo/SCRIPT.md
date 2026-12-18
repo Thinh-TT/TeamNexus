@@ -1,31 +1,31 @@
-# Kịch bản Lời bình Chính thức — Video Demo TeamNexus (ITGT 2026)
+# Kịch bản Lời bình Chính thức — Video Demo TeamNexus (`3m45s` · ITGT 2026)
 
-- **Giọng đọc:** `vi-VN-NamMinhNeural` (Microsoft Edge Neural TTS, tốc độ `+2%`, chuẩn hóa `-16 LUFS` WAV `44.1 kHz` mono)
-- **Âm nhạc:** Không nhạc nền (`music: none`), kết hợp hiệu ứng SFX nhẹ tại các điểm chuyển cảnh & số liệu (`whoosh`, `pop`, `ping`, `click`, `key-press`, `chime`, `sparkle`).
-- **Tổng thời lượng:** `220.48 giây` (`3 phút 40 giây`).
+- **Giọng đọc:** `vi-VN-NamMinhNeural` (Microsoft Edge Neural TTS, chuẩn hóa `-16 LUFS` WAV `44.1 kHz` mono)
+- **Âm nhạc:** Không nhạc nền (`music: none`), kết hợp hiệu ứng SFX tinh tế (`whoosh`, `whoosh-short`, `pop`, `click`, `chime`, `ping`, `key-press`, `sparkle`, `notification`).
+- **Tổng thời lượng mục tiêu:** `225.0s` (`03:45`), chia 6 phân đoạn khớp [02-kich-ban-video-demo-motion.md](../../project-docs/competition/01-preliminary/02-kich-ban-video-demo-motion.md).
 
 ---
 
-## Phân đoạn 1 — Hook & 4 Rào cản lớn (`00:00 – 00:30` | Speech: `0.60s – 26.24s`)
+## Phân đoạn 1 (`00:00 – 00:30`) · Hook & Bài toán (`91 từ`)
 
-> Đưa trí tuệ nhân tạo vào quản trị dự án phần mềm đang vướng bốn rào cản lớn: gọi mô hình ngôn ngữ lớn liên tục vừa chậm vừa tốn chi phí, AI tự ghi dữ liệu gây rủi ro ảo giác, thiếu tri thức nội bộ dự án, và đứt gãy hoàn toàn với môi trường lập trình. Vì vậy, nhóm phát triển xây dựng Team Nếch-xớt *(hiển thị: **TeamNexus**)* — nền tảng điều phối công việc ứng dụng trí tuệ nhân tạo lai, kho tri thức ngữ nghĩa và máy chủ giao thức MCP có giải trình, đã vận hành thực tế trên đám mây.
+> Đưa AI vào quản trị dự án phần mềm đang vướng phải 4 rào cản lớn: gọi LLM liên tục vừa chậm vừa tốn chi phí, AI tự ghi dữ liệu gây rủi ro ảo giác, thiếu tri thức nội bộ dự án, và đứt gãy hoàn toàn với môi trường lập trình AI IDE. Đó là lý do nhóm phát triển xây dựng TeamNexus — nền tảng điều phối công việc ứng dụng Hybrid AI, Semantic RAG và Stateless MCP Server có giải trình, đã vận hành thực tế trên Cloud.
 
-## Phân đoạn 2 — Trụ cột 1: Hybrid AI & Phân tầng ONNX (`00:30 – 01:15` | Speech: `30.60s – 73.14s`)
+## Phân đoạn 2 (`00:30 – 01:18`) · Trụ cột 1: Hybrid AI, ONNX Cascade & Bằng chứng Human Gold + Real-World Shift (`128 từ`)
 
-> Trụ cột đầu tiên là kiến trúc nhận thức kép kết hợp phân tầng mô hình. Thay vì ép mô hình ngôn ngữ lớn sinh văn bản chậm chạp cho mọi tác vụ, tầng phản xạ nhanh tự động phân loại đồng thời miền kỹ thuật, loại công việc, mức ưu tiên và cảnh báo bảo mật ngay trên thẻ. Điểm đột phá nằm ở hai mô hình ONNX mà nhóm tự chưng cất tri thức và hiệu chỉnh xác suất, chạy trực tiếp trên vi xử lý máy chủ với chi phí không đồng. Những ca rõ ràng được chốt tức thì tại cục bộ; chỉ ca mơ hồ mới chuyển tiếp lên mô hình suy luận trên đám mây *(hiển thị: **Jev Cloud Fallback**)*. Kết quả đo trên tập kiểm thử vàng đạt 0,980 điểm F1 theo lĩnh vực, nhanh gấp 6,3 lần và cắt giảm tới 67,6% chi phí API.
+> Trụ cột đầu tiên là Hybrid AI kết hợp ONNX Model Cascading. Từ 4.000 mẫu thẻ tổng hợp đa miền và 1.750 kịch bản Observer, nhóm chưng cất hai mô hình ONNX hiệu chỉnh nhiệt độ chạy thẳng trên CPU .NET 10 ở tốc độ 13,7 mili-giây với chi phí 0 đồng. Nhánh Tầng 1 chỉ chuyển tiếp ca dưới 85% lên Jev 1.13 Cloud và tự lùi về cục bộ nếu mạng lỗi; dưới 50% trả người dùng tự chọn mà không đốt token LLM. Trên 250 mẫu kiểm định tay độc lập, Cascade giữ 98,4% trần Cloud và tiết kiệm tới 66% phí API; còn trên 50 thẻ nhiễu đời thực, cổng 0,85 đạt 100% độ chính xác cho toàn bộ 38/38 ca chốt cục bộ.
 
-## Phân đoạn 3 — Trụ cột 2: Trợ lý AI hợp nhất & Kho tri thức ngữ nghĩa (`01:15 – 02:00` | Speech: `75.60s – 110.44s`)
+## Phân đoạn 3 (`01:18 – 02:02`) · Trụ cột 2: Unified AI Agent Chat (19 Tools), 4 Personas & Semantic RAG (`114 từ`)
 
-> Ở tầng tư duy sâu, Team Nếch-xớt tích hợp kho tri thức ngữ nghĩa trên cơ sở dữ liệu Pốt-grét 18 *(hiển thị: **PostgreSQL 18 + pgvector HNSW**)* cùng chỉ mục tìm kiếm véc-tơ tốc độ cao. Toàn bộ tài liệu đặc tả và quy chuẩn dự án được nhúng véc-tơ để mọi tác nhân AI đều nắm rõ ngữ cảnh riêng của nhóm. Từ bất kỳ màn hình nào, người dùng chỉ cần nhấn tổ hợp phím tắt *(hiển thị: **`Alt + A`**)* để mở bảng Hỏi AI với 19 công cụ và 4 vai trò chuyên gia như trưởng nhóm kỹ thuật hay chuyên gia bảo mật. Khi đặt câu hỏi hoặc yêu cầu tách việc, trợ lý AI vừa phản hồi theo thời gian thực, vừa tra cứu tài liệu nội bộ và tạo sẵn đề xuất hành động có cấu trúc ngay trong khung hội thoại.
+> Ở tầng tư duy sâu System-2, TeamNexus tích hợp Bộ nhớ Ngữ nghĩa Semantic RAG bằng pgvector chỉ mục HNSW trên PostgreSQL 18. Toàn bộ đặc tả và quy chuẩn dự án được lập chỉ mục vector để AI trả lời bám sát tri thức nhóm. Từ mọi màn hình, nhấn Alt + A để mở bảng Hỏi AI với 19 công cụ và 4 chuyên gia AI như Trưởng nhóm kỹ thuật hay Bảo mật. Khi hỏi đáp hoặc yêu cầu tách việc, AI vừa phản hồi trực tiếp theo luồng, vừa khóa chặt trần token, lọc sạch mã nội bộ và tạo sẵn thẻ đề xuất chờ duyệt ngay trong khung chat.
 
-## Phân đoạn 4 — Trụ cột 3: Máy chủ MCP không trạng thái (`02:00 – 02:45` | Speech: `120.60s – 155.20s`)
+## Phân đoạn 4 (`02:02 – 02:45`) · Trụ cột 3: Stateless MCP Server (`POST /mcp`) — Agentic AI Hai chiều (`100 từ`)
 
-> Để xóa bỏ đứt gãy giữa trình duyệt và môi trường lập trình, nhóm triển khai máy chủ MCP không trạng thái ngay trong hệ thống chấm nét 10. Quản trị viên có thể cấp mã truy cập theo từng không gian làm việc và sao chép nhanh cấu hình cho các trình soạn thảo lập trình phổ biến *(hiển thị: **Cursor · VS Code · Claude Desktop · Antigravity IDE**)*. Ngay trong môi trường lập trình, kỹ sư đọc trực tiếp dữ liệu bảng công việc qua mã thân thiện như TN gạch ngang 3, tra cứu kho tri thức hoặc gửi đề xuất thay đổi. Mọi lượt truy cập đều được kiểm tra quyền theo thời gian thực, ghi vết đầy đủ trong nhật ký kiểm toán MCP, và AI bên ngoài không bao giờ được phép tự ý ghi đè dữ liệu.
+> Để xóa bỏ đứt gãy giữa trình duyệt và trình soạn thảo mã, nhóm xây dựng Stateless MCP Server chuẩn Streamable HTTP ngay trong backend .NET 10. Quản trị viên cấp token theo không gian làm việc và dán cấu hình một chạm cho Cursor, VS Code, Claude hay Antigravity. Ngay trong IDE, lập trình viên tra cứu thẻ qua mã TN-3, đọc kho tri thức RAG hoặc gửi đề xuất thay đổi. Mọi lượt gọi đều kiểm tra phân quyền tức thời, lưu Nhật ký kiểm toán MCP và tuyệt đối không được phép tự ghi đè dữ liệu.
 
-## Phân đoạn 5 — Trụ cột 4: Lớp giải trình AI & Bộ giám sát tự động (`02:45 – 03:20.5` | Speech: `165.60s – 199.48s`)
+## Phân đoạn 5 (`02:45 – 03:20`) · Trụ cột 4: Lớp Giải trình AI (`Zero Direct Write · Undo 100%`) & AI Observer (`99 từ`)
 
-> Toàn bộ sức mạnh AI trong Team Nếch-xớt được bảo vệ bởi lớp giải trình nghiêm ngặt: không cho phép ghi trực tiếp. Mọi thay đổi từ khung trò chuyện, tác nhân tự chủ, hệ thống Gít-hắp hay trình soạn thảo qua giao thức MCP đều ở trạng thái chờ duyệt. Chỉ khi quản lý bấm phê duyệt, bảng công việc mới đồng bộ tức thì theo thời gian thực *(hiển thị: **SignalR Live Sync**)* — và chỉ cần một cú nhấp hoàn tác, hệ thống khôi phục nguyên trạng 100%. Song song đó, bộ giám sát AI chạy nền bằng mô hình gọn nhẹ với chi phí không đồng liên tục chấm điểm sức khỏe dự án và đề xuất kế hoạch phục hồi sớm trước khi trễ hạn.
+> Toàn bộ sức mạnh AI được khóa chặt bởi Lớp Giải trình — Zero Direct Write cùng hàng rào chống ảo giác định danh. Mọi đề xuất từ Chat, ReAct, GitHub hay AI IDE đều ở trạng thái Chờ duyệt; chỉ khi quản lý bấm Phê duyệt, bảng Kanban mới đồng bộ qua SignalR — và bấm Hoàn tác sẽ khôi phục nguyên trạng 100%. Song song, AI Observer dùng mô hình LightGBM 0,11 mili-giây lọc rủi ro nền, chỉ gọi DeepSeek khi mức Trung bình trở lên và tự lùi về bộ dò C# nếu đám mây gặp sự cố.
 
-## Phân đoạn 6 — Kết & Bằng chứng triển khai thực tế (`03:20.5 – 03:40.5` | Speech: `201.08s – 218.78s`)
+## Phân đoạn 6 (`03:20 – 03:45`) · Kết, TCO Minh bạch & Mô hình Thương mại hóa (`76 từ`)
 
-> Team Nếch-xớt đã vận hành trực tuyến trên nền tảng đám mây với 2.493 bài kiểm thử tự động đạt 100%, sẵn sàng mở rộng theo mô hình phần mềm dịch vụ cho doanh nghiệp với chi phí biên AI gần như bằng không nhờ mô hình cục bộ. Trân trọng cảm ơn Ban Giám khảo đã theo dõi phần trình diễn của Team Nếch-xớt!
+> TeamNexus đang vận hành trực tuyến tại app.teamnexus.cloud với 2.493 bài kiểm thử tự động đạt 100%. Tách bạch hoàn toàn biên phí ONNX 0 đồng với chi phí hạ tầng SME chỉ 45 đến 95 đô-la mỗi tháng, TeamNexus sẵn sàng thương mại hóa cho doanh nghiệp phần mềm với gói Pro 129 nghìn đồng mỗi ghế, đạt biên lợi nhuận gộp 78 đến 85%. Trân trọng cảm ơn Ban Giám khảo đã theo dõi!

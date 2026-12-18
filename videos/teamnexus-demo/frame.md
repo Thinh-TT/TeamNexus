@@ -35,7 +35,7 @@ components:
 
 ## Overview
 
-Thiết kế sáng, sắc nét cấp doanh nghiệp trên nền `#F8FAFC` với lưới chấm kỹ thuật (`rgba(79, 70, 229, 0.14)`), hào quang hướng tâm mềm (`14%–22%` opacity), viền thẻ rắn `2px` (`#CBD5E1` hoặc màu nhấn), bóng đổ nhiều lớp rõ chiều sâu video, và nhãn số liệu đơn cách (`JetBrains Mono`, `font-variant-numeric: tabular-nums`).
+Thiết kế sáng, sắc nét cấp doanh nghiệp trên nền `#F8FAFC` với lưới chấm kỹ thuật (`rgba(79, 70, 229, 0.14)`), hào quang hướng tâm mềm (`14%–22%` opacity), viền thẻ rắn `2px` (`#CBD5E1`/`#E2E8F0` hoặc màu nhấn), bóng đổ nhiều lớp rõ chiều sâu video, tách biệt rõ `#4F46E5` (CTA nghiệp vụ) và `#7C3AED` (nhấn AI), cùng nhãn số liệu đơn cách (`JetBrains Mono`, `font-variant-numeric: tabular-nums`).
 
 ## Scale & Readability (1920x1080)
 
@@ -43,4 +43,4 @@ Thiết kế sáng, sắc nét cấp doanh nghiệp trên nền `#F8FAFC` với 
 - Tiêu đề phụ / Nhãn Callout: `28px–38px`, `Be Vietnam Pro` Bold (`700`).
 - Thân chữ / Chú thích nổi: `24px–32px`, `Be Vietnam Pro` Medium (`500`).
 - Badge / Thông số kỹ thuật: `18px–24px`, `JetBrains Mono` SemiBold (`600`), `white-space: nowrap`.
-- Luôn bảo đảm độ tương phản WCAG AA trên nền sáng (`#0F172A` trên `#F8FAFC`/`#FFFFFF`, chữ trắng `#FFFFFF` trên nền `#4F46E5`/`#7C3AED`/`#047857`).
+- Luôn bảo đảm độ tương phản WCAG AA trên nền sáng (`#0F172A` trên `#F8FAFC`/`#FFFFFF`, chữ trắng `#FFFFFF` trên nền `#4F46E5`/`#7C3AED`/`#047857`/`#B45309`).

@@ -3,42 +3,42 @@
     "id": "scene-01",
     "title": "Hook & Bài toán",
     "target_slot_s": 30.0,
-    "lead_in_s": 0.6,
-    "text": "Đưa trí tuệ nhân tạo vào quản trị dự án phần mềm đang vướng bốn rào cản lớn: gọi mô hình ngôn ngữ lớn liên tục vừa chậm vừa tốn chi phí, AI tự ghi dữ liệu gây rủi ro ảo giác, thiếu tri thức nội bộ dự án, và đứt gãy hoàn toàn với môi trường lập trình. Vì vậy, nhóm phát triển xây dựng Team Nếch-xớt — nền tảng điều phối công việc ứng dụng trí tuệ nhân tạo lai, kho tri thức ngữ nghĩa và máy chủ giao thức MCP có giải trình, đã vận hành thực tế trên đám mây."
+    "lead_in_s": 0.5,
+    "text": "Đưa AI vào quản trị dự án phần mềm đang vướng phải bốn rào cản lớn: gọi mô hình ngôn ngữ lớn liên tục vừa chậm vừa tốn chi phí, AI tự ghi dữ liệu gây rủi ro ảo giác, thiếu tri thức nội bộ dự án, và đứt gãy hoàn toàn với môi trường lập trình AI IDE. Đó là lý do nhóm phát triển xây dựng Team Nếch-xớt, nền tảng điều phối công việc ứng dụng trí tuệ nhân tạo lai Hybrid AI, kho tri thức ngữ nghĩa Semantic RAG và máy chủ MCP không trạng thái có giải trình, đã vận hành thực tế trên đám mây."
   },
   {
     "id": "scene-02",
-    "title": "Trụ cột 1: Hybrid AI & Phân tầng ONNX",
-    "target_slot_s": 45.0,
-    "lead_in_s": 0.6,
-    "text": "Trụ cột đầu tiên là kiến trúc nhận thức kép kết hợp phân tầng mô hình. Thay vì ép mô hình ngôn ngữ lớn sinh văn bản chậm chạp cho mọi tác vụ, tầng phản xạ nhanh tự động phân loại đồng thời miền kỹ thuật, loại công việc, mức ưu tiên và cảnh báo bảo mật ngay trên thẻ. Điểm đột phá nằm ở hai mô hình ONNX mà nhóm tự chưng cất tri thức và hiệu chỉnh xác suất, chạy trực tiếp trên vi xử lý máy chủ với chi phí không đồng. Những ca rõ ràng được chốt tức thì tại cục bộ; chỉ ca mơ hồ mới chuyển tiếp lên mô hình suy luận trên đám mây. Kết quả đo trên tập kiểm thử vàng đạt 0,980 điểm F1 theo lĩnh vực, nhanh gấp 6,3 lần và cắt giảm tới 67,6% chi phí API."
+    "title": "Trụ cột 1: Hybrid AI, ONNX Cascade & Bằng chứng Human Gold + Real-World Shift",
+    "target_slot_s": 48.0,
+    "lead_in_s": 0.5,
+    "text": "Trụ cột đầu tiên là Hybrid AI kết hợp phân tầng mô hình ONNX. Từ bốn nghìn mẫu thẻ tổng hợp đa miền và một nghìn bảy trăm năm mươi kịch bản giám sát, nhóm chưng cất hai mô hình ONNX hiệu chỉnh nhiệt độ chạy thẳng trên CPU chấm nét mười ở tốc độ mười ba phẩy bảy mili-giây với chi phí không đồng. Nhánh tầng một chỉ chuyển tiếp ca dưới tám mươi lăm phần trăm lên Jev một chấm mười ba trên đám mây và tự lùi về cục bộ nếu mạng lỗi; dưới năm mươi phần trăm trả người dùng tự chọn mà không đốt tô-kần mô hình lớn. Trên hai trăm năm mươi mẫu kiểm định tay độc lập, cơ chế phân tầng giữ chín mươi tám phẩy bốn phần trăm trần đám mây và tiết kiệm tới sáu mươi sáu phần trăm phí API; còn trên năm mươi thẻ nhiễu đời thực, cổng không phẩy tám lăm đạt một trăm phần trăm độ chính xác cho toàn bộ ba mươi tám trên ba mươi tám ca chốt cục bộ."
   },
   {
     "id": "scene-03",
-    "title": "Trụ cột 2: Trợ lý AI hợp nhất & Kho tri thức ngữ nghĩa",
-    "target_slot_s": 45.0,
-    "lead_in_s": 0.6,
-    "text": "Ở tầng tư duy sâu, Team Nếch-xớt tích hợp kho tri thức ngữ nghĩa trên cơ sở dữ liệu Pốt-grét 18 cùng chỉ mục tìm kiếm véc-tơ tốc độ cao. Toàn bộ tài liệu đặc tả và quy chuẩn dự án được nhúng véc-tơ để mọi tác nhân AI đều nắm rõ ngữ cảnh riêng của nhóm. Từ bất kỳ màn hình nào, người dùng chỉ cần nhấn tổ hợp phím tắt để mở bảng Hỏi AI với 19 công cụ và 4 vai trò chuyên gia như trưởng nhóm kỹ thuật hay chuyên gia bảo mật. Khi đặt câu hỏi hoặc yêu cầu tách việc, trợ lý AI vừa phản hồi theo thời gian thực, vừa tra cứu tài liệu nội bộ và tạo sẵn đề xuất hành động có cấu trúc ngay trong khung hội thoại."
+    "title": "Trụ cột 2: Unified AI Agent Chat (19 Tools), 4 Personas & Semantic RAG",
+    "target_slot_s": 42.0,
+    "lead_in_s": 0.5,
+    "text": "Ở tầng tư duy sâu System hai, Team Nếch-xớt tích hợp bộ nhớ ngữ nghĩa Semantic RAG bằng pi-gi-véc-tơ chỉ mục HNSW trên Pốt-grét mười tám. Toàn bộ đặc tả và quy chuẩn dự án được lập chỉ mục véc-tơ để AI trả lời bám sát tri thức nhóm. Từ mọi màn hình, nhấn phím tắt Alt A để mở bảng Hỏi AI với mười chín công cụ và bốn chuyên gia AI như Trưởng nhóm kỹ thuật hay Bảo mật. Khi hỏi đáp hoặc yêu cầu tách việc, AI vừa phản hồi trực tiếp theo luồng, vừa khóa chặt trần tô-kần, lọc sạch mã nội bộ và tạo sẵn thẻ đề xuất chờ duyệt ngay trong khung trò chuyện."
   },
   {
     "id": "scene-04",
-    "title": "Trụ cột 3: Máy chủ MCP không trạng thái",
-    "target_slot_s": 45.0,
-    "lead_in_s": 0.6,
-    "text": "Để xóa bỏ đứt gãy giữa trình duyệt và môi trường lập trình, nhóm triển khai máy chủ MCP không trạng thái ngay trong hệ thống chấm nét 10. Quản trị viên có thể cấp mã truy cập theo từng không gian làm việc và sao chép nhanh cấu hình cho các trình soạn thảo lập trình phổ biến. Ngay trong môi trường lập trình, kỹ sư đọc trực tiếp dữ liệu bảng công việc qua mã thân thiện như TN gạch ngang 3, tra cứu kho tri thức hoặc gửi đề xuất thay đổi. Mọi lượt truy cập đều được kiểm tra quyền theo thời gian thực, ghi vết đầy đủ trong nhật ký kiểm toán MCP, và AI bên ngoài không bao giờ được phép tự ý ghi đè dữ liệu."
+    "title": "Trụ cột 3: Stateless MCP Server — Agentic AI Hai chiều",
+    "target_slot_s": 41.5,
+    "lead_in_s": 0.5,
+    "text": "Để xóa bỏ đứt gãy giữa trình duyệt và trình soạn thảo mã, nhóm xây dựng máy chủ MCP không trạng thái chuẩn Streamable HTTP ngay trong nền tảng chấm nét mười. Quản trị viên cấp mã truy cập theo không gian làm việc và dán cấu hình một chạm cho Cursor, VS Code, Claude hay Antigravity. Ngay trong môi trường lập trình, kỹ sư tra cứu thẻ qua mã TN gạch ngang ba, đọc kho tri thức RAG hoặc gửi đề xuất thay đổi. Mọi lượt gọi đều kiểm tra phân quyền tức thời, lưu nhật ký kiểm toán MCP và tuyệt đối không được phép tự ghi đè dữ liệu."
   },
   {
     "id": "scene-05",
-    "title": "Trụ cột 4: Lớp giải trình AI & Bộ giám sát tự động",
+    "title": "Trụ cột 4: Lớp Giải trình AI (Zero Direct Write) & AI Observer",
     "target_slot_s": 35.0,
-    "lead_in_s": 0.6,
-    "text": "Toàn bộ sức mạnh AI trong Team Nếch-xớt được bảo vệ bởi lớp giải trình nghiêm ngặt: không cho phép ghi trực tiếp. Mọi thay đổi từ khung trò chuyện, tác nhân tự chủ, hệ thống Gít-hắp hay trình soạn thảo qua giao thức MCP đều ở trạng thái chờ duyệt. Chỉ khi quản lý bấm phê duyệt, bảng công việc mới đồng bộ tức thì theo thời gian thực — và chỉ cần một cú nhấp hoàn tác, hệ thống khôi phục nguyên trạng 100%. Song song đó, bộ giám sát AI chạy nền bằng mô hình gọn nhẹ với chi phí không đồng liên tục chấm điểm sức khỏe dự án và đề xuất kế hoạch phục hồi sớm trước khi trễ hạn."
+    "lead_in_s": 0.5,
+    "text": "Toàn bộ sức mạnh AI được khóa chặt bởi lớp giải trình không cho phép ghi trực tiếp, cùng hàng rào chống ảo giác định danh. Mọi đề xuất từ khung chat, tác nhân tự chủ, Gít-hắp hay môi trường lập trình đều ở trạng thái chờ duyệt; chỉ khi quản lý bấm phê duyệt, bảng Kanban mới đồng bộ qua Xích-nồ R, và bấm hoàn tác sẽ khôi phục nguyên trạng một trăm phần trăm. Song song, AI giám sát dùng mô hình Lai G-B-M không phẩy mười một mili-giây lọc rủi ro nền, chỉ gọi Đíp-xích khi mức trung bình trở lên và tự lùi về bộ dò C-thăng nếu đám mây gặp sự cố."
   },
   {
     "id": "scene-06",
-    "title": "Kết & Bằng chứng triển khai thực tế",
-    "target_slot_s": 20.0,
-    "lead_in_s": 0.6,
-    "text": "Team Nếch-xớt đã vận hành trực tuyến trên nền tảng đám mây với 2.493 bài kiểm thử tự động đạt 100%, sẵn sàng mở rộng theo mô hình phần mềm dịch vụ cho doanh nghiệp với chi phí biên AI gần như bằng không nhờ mô hình cục bộ. Trân trọng cảm ơn Ban Giám khảo đã theo dõi phần trình diễn của Team Nếch-xớt!"
+    "title": "Kết, TCO Minh bạch & Mô hình Thương mại hóa",
+    "target_slot_s": 28.5,
+    "lead_in_s": 0.5,
+    "text": "Team Nếch-xớt đang vận hành trực tuyến tại áp chấm team nếch-xớt chấm cờ-lao với hai nghìn bốn trăm chín mươi ba bài kiểm thử tự động đạt một trăm phần trăm. Tách bạch hoàn toàn biên phí ONNX không đồng với chi phí hạ tầng doanh nghiệp vừa và nhỏ chỉ bốn mươi lăm đến chín mươi lăm đô-la mỗi tháng, Team Nếch-xớt sẵn sàng thương mại hóa với gói Pro một trăm hai mươi chín nghìn đồng mỗi ghế, đạt biên lợi nhuận gộp bảy mươi tám đến tám mươi lăm phần trăm. Trân trọng cảm ơn Ban Giám khảo đã theo dõi!"
   }
 ]

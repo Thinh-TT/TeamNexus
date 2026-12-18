@@ -2,375 +2,365 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <title>Scene 05 — Lớp giải trình AI &amp; Bộ giám sát tự động</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Scene 05 — Lớp Giải trình AI &amp; AI Observer</title>
   </head>
   <body>
     <template>
       <style>
-        /* hf-inline-fonts */ @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-        #root {
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+
+        #f05-root {
           position: absolute;
           inset: 0;
+          width: 100%;
+          height: 100%;
           overflow: hidden;
-          font-family: "Be Vietnam Pro", sans-serif;
+          font-family: "Be Vietnam Pro", system-ui, sans-serif;
           color: #0f172a;
         }
-        .s5-canvas-bg {
+        .f05-bg {
           position: absolute;
           inset: 0;
           background:
-            radial-gradient(920px 580px at 84% 16%, rgba(16, 185, 129, 0.12), transparent 70%),
-            radial-gradient(880px 580px at 14% 86%, rgba(79, 70, 229, 0.12), transparent 68%),
+            radial-gradient(960px 560px at 14% 18%, rgba(245, 158, 11, 0.08), transparent 65%),
+            radial-gradient(900px 540px at 86% 84%, rgba(79, 70, 229, 0.09), transparent 65%),
             #f8fafc;
         }
-        .s5-dot-grid {
+        .f05-mono { font-family: "JetBrains Mono", monospace; }
+        .f05-header-band {
           position: absolute;
-          inset: 0;
-          background-image: radial-gradient(rgba(79, 70, 229, 0.14) 1.5px, transparent 1.5px);
-          background-size: 36px 36px;
-          opacity: 0.65;
-        }
-        .s5-topbar {
-          position: absolute;
-          top: 52px;
-          left: 112px;
-          right: 112px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          z-index: 30;
-        }
-        .s5-chapter-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-          padding: 10px 22px;
-          border-radius: 9999px;
+          top: 34px;
+          left: 64px;
+          right: 64px;
+          height: 78px;
           background: #ffffff;
-          border: 2px solid #6ee7b7;
-          font-size: 18px;
-          font-weight: 700;
-          color: #065f46;
-          white-space: nowrap;
-          box-shadow: 0 10px 26px -12px rgba(16, 185, 129, 0.24);
-        }
-        .s5-chapter-badge {
-          background: #047857;
-          color: #ffffff;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 15px;
-          font-weight: 700;
-          padding: 4px 10px;
-          border-radius: 9999px;
-        }
-        .s5-mono-pill {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 18px;
-          font-weight: 600;
-          color: #3730a3;
-          padding: 10px 20px;
-          border-radius: 9999px;
-          background: #eef2ff;
-          border: 2px solid #c7d2fe;
-          white-space: nowrap;
-        }
-
-        /* Shared Browser Card */
-        .s5-browser {
-          position: absolute;
-          top: 122px;
-          left: 112px;
-          width: 1696px;
-          height: 794px;
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 22px;
-          box-shadow: 0 32px 72px -20px rgba(15, 23, 42, 0.22);
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-        }
-        .s5-chrome {
-          height: 48px;
-          background: #f1f5f9;
-          border-bottom: 1.5px solid #cbd5e1;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 22px;
-          flex-shrink: 0;
-        }
-        .s5-dots { display: flex; gap: 9px; align-items: center; }
-        .s5-dot { width: 13px; height: 13px; border-radius: 9999px; }
-        .s5-url {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 16px;
-          font-weight: 600;
-          color: #1e293b;
-          background: #ffffff;
-          border: 1.5px solid #cbd5e1;
-          padding: 5px 18px;
-          border-radius: 9999px;
-          white-space: nowrap;
-        }
-        .s5-badge {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 14px;
-          font-weight: 700;
-          color: #065f46;
-          background: #d1fae5;
-          border: 1.5px solid #6ee7b7;
-          padding: 4px 12px;
-          border-radius: 9999px;
-          white-space: nowrap;
-        }
-        .s5-vid-box {
-          position: relative;
-          width: 100%;
-          height: 746px;
-          overflow: hidden;
-          background: #ffffff;
-        }
-        .s5-vid {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
-        /* Bottom Accountability Stepper Strip (Act 5A) */
-        .s5-stepper {
-          position: absolute;
-          bottom: 52px;
-          left: 112px;
-          right: 112px;
-          display: flex;
-          align-items: center;
-          gap: 18px;
-          z-index: 25;
-        }
-        .s5-step-card {
-          flex: 1;
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
+          border: 1px solid #e2e8f0;
           border-radius: 16px;
-          padding: 14px 22px;
+          padding: 0 28px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 14px;
-          box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.16);
+          box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+          z-index: 20;
         }
-        .s5-step-k {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 15px;
-          font-weight: 700;
-          color: #64748b;
-        }
-        .s5-step-v {
-          font-size: 20px;
-          font-weight: 700;
-          color: #0f172a;
-        }
-        .s5-step-tag {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 15px;
-          font-weight: 700;
+        .f05-h-left { display: flex; align-items: center; gap: 16px; }
+        .f05-badge {
+          background: #fffbeb;
+          border: 1px solid #fde68a;
+          color: #b45309;
           padding: 6px 14px;
-          border-radius: 9999px;
+          border-radius: 8px;
+          font-size: 16px;
+          font-weight: 700;
           white-space: nowrap;
         }
-        .s5-tag-pending { background: #fef3c7; color: #b45309; border: 1.5px solid #fcd34d; }
-        .s5-tag-approved { background: #d1fae5; color: #065f46; border: 1.5px solid #6ee7b7; }
-        .s5-tag-undone { background: #eef2ff; color: #3730a3; border: 1.5px solid #a5b4fc; }
+        .f05-title { font-size: 26px; font-weight: 800; color: #0f172a; }
+        .f05-pills { display: flex; gap: 10px; align-items: center; }
+        .f05-pill {
+          padding: 7px 14px;
+          border-radius: 8px;
+          font-size: 15px;
+          font-weight: 700;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          color: #047857;
+          white-space: nowrap;
+        }
+        .f05-pill.ind { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
 
-        /* Act 5B End Summary Overlay Card */
-        .s5-observer-card {
+        /* Stage A: Banner (0 -> 1.8s) */
+        #f05-stage-intro {
           position: absolute;
-          inset: 0;
+          top: 136px;
+          left: 64px;
+          right: 64px;
+          bottom: 44px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 120px 140px 80px;
-          box-sizing: border-box;
+          gap: 22px;
         }
-        .s5-obs-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 520px);
-          gap: 26px;
-          margin-top: 34px;
-        }
-        .s5-obs-box {
+        .f05-gate-banner {
           background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 20px;
-          padding: 28px;
-          box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.15);
+          border: 1px solid #cbd5e1;
+          border-radius: 22px;
+          padding: 48px 64px;
+          text-align: center;
+          box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.12);
+          max-width: 1280px;
         }
-        .s5-obs-title {
-          margin: 10px 0 8px;
-          font-size: 28px;
-          font-weight: 800;
-          color: #0f172a;
+        .f05-gate-h { font-size: 48px; font-weight: 800; color: #0f172a; margin: 14px 0; }
+        .f05-gate-p { font-size: 24px; color: #334155; }
+
+        /* Stage B (1.8 -> 21.2s) & Stage C (21.2 -> 25.4s) */
+        #f05-stage-undo, #f05-stage-dash {
+          position: absolute;
+          top: 132px;
+          left: 64px;
+          right: 64px;
+          bottom: 34px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
         }
-        .s5-obs-desc {
-          margin: 0;
-          font-size: 20px;
-          line-height: 1.45;
-          font-weight: 500;
+        .f05-video-frame {
+          flex: 1;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 18px;
+          overflow: hidden;
+          box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.16);
+          display: flex;
+          flex-direction: column;
+        }
+        .f05-frame-bar {
+          height: 44px;
+          background: #f1f5f9;
+          border-bottom: 1px solid #e2e8f0;
+          padding: 0 22px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+        .f05-frame-body {
+          flex: 1;
+          background: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .f05-frame-body video { width: 100%; height: 100%; object-fit: contain; }
+        .f05-step-strip {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 12px;
+          flex-shrink: 0;
+        }
+        .f05-step-chip {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 12px 16px;
+          font-size: 16px;
+          font-weight: 700;
           color: #334155;
+          text-align: center;
         }
+        .f05-step-chip.active {
+          background: #eef2ff;
+          border-color: #6366f1;
+          color: #3730a3;
+        }
+
+        /* Stage D: Split Live Observer + LightGBM Pipeline (25.4 -> 35.0s) */
+        #f05-stage-observer {
+          position: absolute;
+          top: 132px;
+          left: 64px;
+          right: 64px;
+          bottom: 34px;
+          display: grid;
+          grid-template-columns: 1.2fr 0.8fr;
+          gap: 24px;
+        }
+        .f05-obs-panel {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 18px;
+          padding: 28px 30px;
+          box-shadow: 0 16px 40px -14px rgba(15, 23, 42, 0.08);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .f05-pipe-node {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-left: 6px solid #059669;
+          border-radius: 14px;
+          padding: 18px 20px;
+        }
+        .f05-pipe-node.blue { border-left-color: #4f46e5; background: #eef2ff; border-color: #c7d2fe; }
+        .f05-pipe-node.amber { border-left-color: #d97706; background: #fffbeb; border-color: #fde68a; }
+        .f05-pipe-k { font-size: 14px; font-weight: 700; color: #047857; }
+        .f05-pipe-node.blue .f05-pipe-k { color: #4338ca; }
+        .f05-pipe-node.amber .f05-pipe-k { color: #b45309; }
+        .f05-pipe-h { font-size: 21px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+        .f05-pipe-d { font-size: 16px; color: #334155; margin-top: 4px; line-height: 1.4; }
       </style>
 
-      <div data-hf-id="hf-ku9v" id="root" data-composition-id="scene-05" data-width="1920" data-height="1080">
-        <div data-hf-id="hf-wdzy" id="s5-bg-layer" class="clip" data-start="0" data-duration="35.48" data-track-index="0">
-          <div data-hf-id="hf-jwyz" class="s5-canvas-bg"></div>
-          <div data-hf-id="hf-uc4n" class="s5-dot-grid"></div>
-        </div>
+      <div data-hf-id="hf-9jbh" id="f05-root" data-composition-id="frame-05-accountability-observer" data-width="1920" data-height="1080">
+        <div data-hf-id="hf-b19k" id="f05-bg" class="clip f05-bg" data-start="0" data-duration="35.0" data-track-index="0"></div>
 
-        <div data-hf-id="hf-j04m" id="s5-top-header" class="clip s5-topbar" data-start="0" data-duration="35.48" data-track-index="1">
-          <div data-hf-id="hf-9xqg" class="s5-chapter-pill">
-            <span data-hf-id="hf-4gnm" class="s5-chapter-badge">TRỤ CỘT 04</span>
-            <span data-hf-id="hf-4gew">Lớp Giải trình Human-in-the-Loop &amp; AI Observer</span>
+        <header data-hf-id="hf-6l3t" class="f05-header-band">
+          <div data-hf-id="hf-yhri" class="f05-h-left">
+            <span data-hf-id="hf-60bd" class="f05-badge f05-mono">TRỤ CỘT 04 · SAFETY &amp; OBSERVER</span>
+            <span data-hf-id="hf-6rlz" class="f05-title">Lớp Giải trình (Zero Direct Write) &amp; AI Observer 0,11 ms</span>
           </div>
-          <div data-hf-id="hf-uxhq" class="s5-mono-pill">ZERO DIRECT WRITE · 100% REVERSIBLE UNDO</div>
+          <div data-hf-id="hf-flqt" class="f05-pills f05-mono">
+            <span data-hf-id="hf-cz5p" class="f05-pill">Hoàn tác 100% Snapshot</span>
+            <span data-hf-id="hf-07k5" class="f05-pill ind">LightGBM: 0,990 F1 · 0,11 ms</span>
+          </div>
+        </header>
+
+        <!-- Stage A (0 -> 1.8s) -->
+        <div data-hf-id="hf-0a1c" id="f05-stage-intro">
+          <div data-hf-id="hf-w85s" class="f05-gate-banner">
+            <span data-hf-id="hf-qltz" class="f05-badge f05-mono">CỔNG KIỂM SOÁT DUY NHẤT · AiActionService</span>
+            <h2 data-hf-id="hf-pvtd" class="f05-gate-h">Mọi Đề xuất Đều Chờ Duyệt &amp; Hoàn tác 100%</h2>
+            <p data-hf-id="hf-uqei" class="f05-gate-p">AI Chat, Agent Tự chủ, GitHub hay MCP IDE không được phép tự ghi dữ liệu Kanban.</p>
+          </div>
         </div>
 
-        <!-- Act 5A: Approve -> SignalR Sync -> Undo clip-05a-approve-undo.mp4 (0.2s -> 18.33s) -->
-        <div data-hf-id="hf-c9t5" id="s5-acc-shell" class="s5-browser" style="opacity:0">
-          <div data-hf-id="hf-npxj" class="s5-chrome">
-            <div data-hf-id="hf-e3cl" class="s5-dots">
-              <span data-hf-id="hf-ijd5" class="s5-dot" style="background:#ef4444"></span>
-              <span data-hf-id="hf-xtg3" class="s5-dot" style="background:#f59e0b"></span>
-              <span data-hf-id="hf-k835" class="s5-dot" style="background:#10b981"></span>
+        <!-- Stage B: Approve 7 -> 9 SignalR -> Undo 9 -> 7 (1.8 -> 21.2s) -->
+        <div data-hf-id="hf-7fic" id="f05-stage-undo">
+          <div data-hf-id="hf-ualh" class="f05-video-frame">
+            <div data-hf-id="hf-1217" class="f05-frame-bar">
+              <span data-hf-id="hf-v162" class="f05-mono" style="font-size:15px;font-weight:700;color:#4338ca;">LIVE CLOUD · Lịch sử Hành động AI → Phê duyệt → SignalR → Hoàn tác</span>
+              <span data-hf-id="hf-egyl" class="f05-mono" style="font-size:15px;font-weight:600;color:#047857;">Before/Applied Snapshot Integrity</span>
             </div>
-            <div data-hf-id="hf-5t5i" class="s5-url">https://app.teamnexus.cloud · Lịch sử Hành động AI &amp; Bảng Kanban</div>
-            <div data-hf-id="hf-eieh" class="s5-badge">REAL-TIME SIGNALR + SNAPSHOT UNDO</div>
+            <div data-hf-id="hf-kn00" class="f05-frame-body">
+              <video data-hf-id="hf-3dyi"
+                id="f05-vid-undo"
+                class="clip"
+                src="assets/clips/clip-05a-approve-undo.mp4"
+                muted
+                playsinline
+                data-start="1.8"
+                data-duration="19.4"
+                data-hf-media-start-basis="local"
+                data-track-index="2"
+              ></video>
+            </div>
           </div>
-          <div data-hf-id="hf-y5za" class="s5-vid-box">
-            <video data-hf-id="hf-jmhz"
-              id="s5-vid-acc"
-              class="clip s5-vid"
-              src="assets/clips/clip-05a-approve-undo.mp4"
-              data-start="0.2"
-              data-duration="18.13"
-              data-hf-media-start-basis="local"
-              data-track-index="2"
-              playsinline
-              muted
-              preload="auto"
-            ></video>
+          <div data-hf-id="hf-rwf0" class="f05-step-strip f05-mono">
+            <div data-hf-id="hf-yzeh" class="f05-step-chip active" id="f05-st1">1. Đề xuất MCP (Chờ duyệt)</div>
+            <div data-hf-id="hf-5pxc" class="f05-step-chip" id="f05-st2">2. Duyệt &amp; SignalR: 7 → 9 thẻ</div>
+            <div data-hf-id="hf-19p8" class="f05-step-chip" id="f05-st3">3. Bấm Hoàn tác hành động</div>
+            <div data-hf-id="hf-eekk" class="f05-step-chip" id="f05-st4">4. Khôi phục: 9 → 7 thẻ (100%)</div>
           </div>
         </div>
 
-        <!-- Lifecycle Stepper pinned cleanly below browser frame -->
-        <div data-hf-id="hf-c5k3" id="s5-stepper" class="clip s5-stepper" data-start="0.3" data-duration="18.6" data-track-index="3">
-          <div data-hf-id="hf-mk58" id="s5-st-1" class="s5-step-card" style="border-color:#f59e0b">
+        <!-- Stage C: Live Workspace Dashboard (21.2 -> 25.4s) -->
+        <div data-hf-id="hf-h5uy" id="f05-stage-dash">
+          <div data-hf-id="hf-t7jt" class="f05-video-frame">
+            <div data-hf-id="hf-paln" class="f05-frame-bar">
+              <span data-hf-id="hf-iyle" class="f05-mono" style="font-size:15px;font-weight:700;color:#047857;">LIVE CLOUD · Tổng Quan Workspace &amp; Sức khỏe Dự án</span>
+              <span data-hf-id="hf-yet0" class="f05-mono" style="font-size:15px;font-weight:600;color:#334155;">Theo dõi tiến độ thời gian thực · Tỉ lệ trễ hạn · Cảnh báo AI Observer</span>
+            </div>
+            <div data-hf-id="hf-v0p4" class="f05-frame-body">
+              <video data-hf-id="hf-2sri"
+                id="f05-vid-dash"
+                class="clip"
+                src="assets/clips/clip-05b-dashboard.mp4"
+                muted
+                playsinline
+                data-start="21.2"
+                data-duration="4.2"
+                data-hf-media-start-basis="local"
+                data-track-index="3"
+              ></video>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage D: Split Live Observer + LightGBM Architecture (25.4 -> 35.0s) -->
+        <div data-hf-id="hf-dy88" id="f05-stage-observer">
+          <div data-hf-id="hf-uegw" class="f05-video-frame">
+            <div data-hf-id="hf-owam" class="f05-frame-bar">
+              <span data-hf-id="hf-tzo1" class="f05-mono" style="font-size:15px;font-weight:700;color:#b45309;">LIVE CLOUD · Chi tiết đợt quét AI Observer</span>
+              <span data-hf-id="hf-dn9b" class="f05-mono" style="font-size:15px;font-weight:700;color:#047857;">DeepSeek AI: Không · 8 ms</span>
+            </div>
+            <div data-hf-id="hf-tts1" class="f05-frame-body">
+              <video data-hf-id="hf-c0a1"
+                id="f05-vid-obs"
+                class="clip"
+                src="assets/clips/clip-05c-observer.mp4"
+                muted
+                playsinline
+                data-start="25.4"
+                data-duration="9.6"
+                data-hf-media-start-basis="local"
+                data-track-index="4"
+              ></video>
+            </div>
+          </div>
+          <div data-hf-id="hf-58a3" class="f05-obs-panel">
             <div data-hf-id="hf-yeow">
-              <div data-hf-id="hf-i2wg" class="s5-step-k">01 · GHI ĐỀ XUẤT</div>
-              <div data-hf-id="hf-z4bn" class="s5-step-v">Chờ duyệt (Pending)</div>
+              <h3 data-hf-id="hf-6ucs" style="font-size:26px;font-weight:800;color:#0f172a;">Luồng Giám sát Chủ động 2 Tầng</h3>
+              <p data-hf-id="hf-1sv1" style="font-size:17px;color:#334155;margin-top:4px;">Bảo vệ ngân sách Cloud &amp; miễn nhiễm gián đoạn API.</p>
             </div>
-            <span data-hf-id="hf-d8je" class="s5-step-tag s5-tag-pending">7 THẺ TRÊN BẢNG</span>
-          </div>
-
-          <div data-hf-id="hf-yrr1" id="s5-st-2" class="s5-step-card">
-            <div data-hf-id="hf-y7yw">
-              <div data-hf-id="hf-bbk1" class="s5-step-k">02 · QUẢN LÝ DUYỆT</div>
-              <div data-hf-id="hf-gg2b" class="s5-step-v">Đồng bộ SignalR tức thì</div>
+            <div data-hf-id="hf-2dpt" class="f05-pipe-node" id="f05-obs-1">
+              <div data-hf-id="hf-xn6a" class="f05-pipe-k f05-mono">TẦNG 1 · ONNX LIGHTGBM GATE</div>
+              <div data-hf-id="hf-ux0r" class="f05-pipe-h">0,990 F1 · Độ trễ 0,11 ms</div>
+              <div data-hf-id="hf-6ape" class="f05-pipe-d">Lọc rủi ro nền cục bộ với chi phí $0 — Sprint khỏe không gọi DeepSeek.</div>
             </div>
-            <span data-hf-id="hf-kyea" class="s5-step-tag s5-tag-approved">+2 THẺ → 9 THẺ</span>
-          </div>
-
-          <div data-hf-id="hf-y038" id="s5-st-3" class="s5-step-card">
-            <div data-hf-id="hf-x11t">
-              <div data-hf-id="hf-usfb" class="s5-step-k">03 · 1 CHẠM HOÀN TÁC</div>
-              <div data-hf-id="hf-suk9" class="s5-step-v">Khôi phục nguyên trạng</div>
+            <div data-hf-id="hf-qme4" class="f05-pipe-node blue" id="f05-obs-2">
+              <div data-hf-id="hf-27mj" class="f05-pipe-k f05-mono">TẦNG 2 · ESCALATION GATE</div>
+              <div data-hf-id="hf-j9rf" class="f05-pipe-h">Chỉ gọi DeepSeek từ Mức Trung bình+</div>
+              <div data-hf-id="hf-yuq3" class="f05-pipe-d">Đề xuất RecoveryPlanApplier tách việc (SplitSubtasks) qua Hàng chờ Giải trình.</div>
             </div>
-            <span data-hf-id="hf-nokw" class="s5-step-tag s5-tag-undone">KHÔI PHỤC 7 THẺ</span>
+            <div data-hf-id="hf-f04g" class="f05-pipe-node amber" id="f05-obs-3">
+              <div data-hf-id="hf-ao5q" class="f05-pipe-k f05-mono">DỰ PHÒNG CỨNG · GRACEFUL FALLBACK</div>
+              <div data-hf-id="hf-zike" class="f05-pipe-h">Tự lùi về Bộ dò C# Deterministic</div>
+              <div data-hf-id="hf-ux5n" class="f05-pipe-d">Nếu Cloud gặp sự cố, hệ thống tiếp tục cảnh báo không mất tín hiệu.</div>
+            </div>
           </div>
         </div>
-
-        <!-- Act 5B: Live Production Dashboard + Observer clip-05b (18.9s -> 29.9s) -->
-        <div data-hf-id="hf-l8g4" id="s5-obs-shell" class="s5-browser" style="opacity:0; height:846px">
-          <div data-hf-id="hf-wx0n" class="s5-chrome">
-            <div data-hf-id="hf-k8fd" class="s5-dots">
-              <span data-hf-id="hf-azjx" class="s5-dot" style="background:#ef4444"></span>
-              <span data-hf-id="hf-4437" class="s5-dot" style="background:#f59e0b"></span>
-              <span data-hf-id="hf-2ns5" class="s5-dot" style="background:#10b981"></span>
-            </div>
-            <div data-hf-id="hf-r0st" class="s5-url">https://app.teamnexus.cloud · Tổng quan Sức khỏe Dự án &amp; Cảnh báo AI Observer</div>
-            <div data-hf-id="hf-u7jr" class="s5-badge" style="color:#b45309;background:#fef3c7;border-color:#fcd34d">14 CẢNH BÁO PHÁT HIỆN SỚM</div>
-          </div>
-          <div data-hf-id="hf-fth9" class="s5-vid-box" style="height:798px">
-            <video data-hf-id="hf-t0c7"
-              id="s5-vid-obs"
-              class="clip s5-vid"
-              src="assets/clips/clip-05b-dashboard-observer.mp4"
-              data-start="18.9"
-              data-duration="11.0"
-              data-hf-media-start-basis="local"
-              data-track-index="4"
-              playsinline
-              muted
-              preload="auto"
-            ></video>
-          </div>
-        </div>
-
-        <!-- Finale Summary Card for Observer & Recovery Plan (29.8s -> 35.48s) -->
-        <section data-hf-id="hf-bzhn" id="s5-obs-summary" class="clip s5-observer-card" data-start="29.8" data-duration="5.68" data-track-index="5">
-          <div data-hf-id="hf-el12" class="s5-mono-pill" style="border-color:#10b981;color:#065f46;background:#ecfdf5">CHỦ ĐỘNG NGỪA RỦI RO DỰ ÁN</div>
-          <h2 data-hf-id="hf-yjri" style="margin:18px 0 8px;font-size:56px;font-weight:800;letter-spacing:-0.025em;text-align:center">
-            Giám sát nền ONNX 0đ &amp; Đề xuất Phục hồi sớm
-          </h2>
-          <div data-hf-id="hf-xy0m" class="s5-obs-grid">
-            <div data-hf-id="hf-ly15" id="s5-ob-1" class="s5-obs-box" style="border-color:#f59e0b">
-              <span data-hf-id="hf-zxgd" class="s5-step-tag s5-tag-pending">HEALTH SCORE 69/100</span>
-              <h3 data-hf-id="hf-2ct8" class="s5-obs-title">Chấm điểm liên tục</h3>
-              <p data-hf-id="hf-9zi9" class="s5-obs-desc">Phát hiện cột tắc nghẽn và thẻ đứng yên nhiều ngày không cần gọi LLM tốn phí.</p>
-            </div>
-            <div data-hf-id="hf-3yhi" id="s5-ob-2" class="s5-obs-box" style="border-color:#ef4444">
-              <span data-hf-id="hf-m9ed" class="s5-step-tag" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5">CRITICAL · HIGH · MEDIUM</span>
-              <h3 data-hf-id="hf-1z11" class="s5-obs-title">Cảnh báo đúng ngưỡng</h3>
-              <p data-hf-id="hf-j6km" class="s5-obs-desc">14 cảnh báo chi tiết theo mức độ rủi ro gửi thẳng tới Quản lý trước khi trễ hạn.</p>
-            </div>
-            <div data-hf-id="hf-qu0y" id="s5-ob-3" class="s5-obs-box" style="border-color:#4f46e5">
-              <span data-hf-id="hf-a5cs" class="s5-step-tag s5-tag-undone">RECOVERY PLAN</span>
-              <h3 data-hf-id="hf-bynu" class="s5-obs-title">Kế hoạch phục hồi có duyệt</h3>
-              <p data-hf-id="hf-xuw9" class="s5-obs-desc">Đề xuất tách việc hoặc chuyển giao và vẫn giữ nguyên nút Hoàn tác 100%.</p>
-            </div>
-          </div>
-        </section>
       </div>
 
       <script>
         (function () {
+          gsap.set("#f05-stage-intro", { opacity: 1, scale: 1 });
+          gsap.set("#f05-stage-undo", { opacity: 0, y: 20 });
+          gsap.set("#f05-stage-dash", { opacity: 0, y: 20 });
+          gsap.set("#f05-stage-observer", { opacity: 0, y: 20 });
+          gsap.set(["#f05-obs-1", "#f05-obs-2", "#f05-obs-3"], { opacity: 0, x: 20 });
+
           const tl = gsap.timeline({ paused: true });
 
-          tl.fromTo("#s5-top-header", { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05);
+          // Intro -> Undo live (1.8s)
+          tl.to("#f05-stage-intro", { opacity: 0, scale: 0.96, duration: 0.4, ease: "power2.in" }, 1.4);
+          tl.to("#f05-stage-undo", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 1.8);
 
-          // Act 5A: Approve + SignalR + Undo
-          tl.fromTo("#s5-acc-shell", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 0.15);
-          tl.fromTo("#s5-stepper", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 0.4);
+          // Step pills highlights synced with clip-05a milestones (~5s approve, ~10s undo, ~16s restored)
+          tl.to("#f05-st2", { backgroundColor: "#eef2ff", borderColor: "#6366f1", color: "#3730a3", duration: 0.3 }, 5.5);
+          tl.to("#f05-st3", { backgroundColor: "#fffbeb", borderColor: "#f59e0b", color: "#92400e", duration: 0.3 }, 11.5);
+          tl.to("#f05-st4", { backgroundColor: "#ecfdf5", borderColor: "#10b981", color: "#047857", duration: 0.3 }, 16.0);
 
-          // Sync step card emphasis cleanly with clip-05a actions (~8.2s approve, ~13.0s undo)
-          tl.to("#s5-st-2", { borderColor: "#10b981", scale: 1.03, duration: 0.4, ease: "back.out(1.4)" }, 8.0);
-          tl.to("#s5-st-2", { scale: 1, duration: 0.35 }, 12.2);
-          tl.to("#s5-st-3", { borderColor: "#4f46e5", scale: 1.03, duration: 0.4, ease: "back.out(1.4)" }, 13.0);
+          // Undo -> Dashboard (21.2s)
+          tl.to("#f05-stage-undo", { opacity: 0, y: -18, duration: 0.4, ease: "power2.in" }, 20.8);
+          tl.to("#f05-stage-dash", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 21.2);
 
-          tl.to("#s5-acc-shell", { opacity: 0, scale: 0.96, duration: 0.45, ease: "power2.in" }, 18.35);
+          // Dashboard -> Observer split (25.4s -> 35.0s)
+          tl.to("#f05-stage-dash", { opacity: 0, y: -18, duration: 0.4, ease: "power2.in" }, 25.0);
+          tl.to("#f05-stage-observer", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 25.4);
+          tl.to("#f05-obs-1", { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 25.8);
+          tl.to("#f05-obs-2", { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 27.0);
+          tl.to("#f05-obs-3", { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 28.2);
 
-          // Act 5B: Dashboard & Observer clip (18.9 -> 29.9s)
-          tl.fromTo("#s5-obs-shell", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 18.9);
-          tl.to("#s5-obs-shell", { opacity: 0, scale: 0.96, duration: 0.45, ease: "power2.in" }, 29.45);
-
-          // Observer summary finale cards (29.8s -> 35.48s)
-          tl.fromTo("#s5-ob-1", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.3)" }, 30.0);
-          tl.fromTo("#s5-ob-2", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.3)" }, 30.35);
-          tl.fromTo("#s5-ob-3", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.3)" }, 30.7);
-
-          window.__timelines["scene-05"] = tl;
+          window.__timelines["frame-05-accountability-observer"] = tl;
+          tl.seek(0);
         })();
       </script>
     </template>
