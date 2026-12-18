@@ -55,14 +55,14 @@
   - **Post-INT8 Temperature Scaling** + **Eligibility Gate** + **Multi-Head Gate (`min(domain, workType)`)**.
 - **Speaker Notes:** Nhấn mạnh giá trị học thuật Bảng D: chuyển từ "đi thuê API AI" sang làm chủ trọn vòng đời chưng cất, lượng tử hóa INT8, hiệu chỉnh xác suất và chạy thẳng ONNX trong ứng dụng doanh nghiệp `.NET 10` không cần GPU server.
 
-#### Slide 05 (`1:00`) — Kết quả Thực nghiệm ONNX Model Cascading v2
+#### Slide 05 (`1:00`) — Kết quả Thực nghiệm ONNX Model Cascading v2 (`.NET 10` + Human Gold + Shift)
 - **Hình ảnh chính:** Nhúng trực tiếp [`../01-preliminary/assets/02-benchmark-onnx-cascading.png`](../01-preliminary/assets/02-benchmark-onnx-cascading.png).
-- **4 KPI lớn nổi bật:**
-  - **`0,980` Domain Macro-F1** (`Cascade Single-Head τ=0,85`; Multi-Head đạt `0,982` Domain / `0,976` WorkType)
-  - **`98,2 ms` P50** — **nhanh gấp `6,3×`** so với Cloud `621,6 ms`
-  - **Giảm `53,6% – 67,6%`** chi phí API System-1 (`$0,99–$1,42` vs `$3,05 / 100k calls`)
-  - **Observer LightGBM (`$0`):** **`0,9953` Severity Macro-F1 · `ECE = 0,0026`**
-- **Speaker Notes:** Giải thích nhanh đường cong đánh đổi Chi phí – Độ chính xác và đồ thị Reliability Diagram (`Val ECE` giảm từ `0,0551 → 0,0287`, `Gold Test ECE = 0,0429`). Nhắc khéo: *"Nhóm cũng có bảng kiểm chứng độc lập bằng con người và tập Holdout thực tế ở Phụ lục B1 sẵn sàng trình bày phần hỏi đáp."*
+- **4 KPI lớn nổi bật (đo thật trên `.NET 10.0.15`):**
+  - **Human Ground Truth (`250` mẫu, `25/250` hiệu chỉnh):** Cascade `τ = 0,85` đạt **`0,9435–0,9456` Domain F1 (`98,2%–98,4%` trần Cloud `0,9610`)**, Multi-Head WorkType **`0,9736` (`98,7%` trần Cloud)**; **ECE cục bộ `0,0373`** (tốt hơn `2,3×` Cloud `0,0865`).
+  - **Real-World Holdout Shift (`50` thẻ nhiễu thực tế):** `SH@0,85` đạt **`100%` Local Domain Acc (`38/38`)**, tự đẩy `5/5` lỗi miền lên Cloud; `MH@0,85` đạt `100%` Domain (`25/25`) + `92,0%` WorkType.
+  - **Độ trễ `.NET 10` CPU P50 & Chi phí:** Cục bộ **`13,7 ms`**, Cascade **`23,2 ms`** (vs Cloud `621,6 ms`), cắt giảm **`33,2% – 51,2%`** phí API (`τ = 0,85`) và tới **`66,0%`** (`τ = 0,75`).
+  - **Observer LightGBM (`2,0 MB`, `$0`):** **`0,9901` Severity Macro-F1 · `ECE = 0,0066` · `0,107 ms` P50 · `+42,85 MB` RAM**.
+- **Speaker Notes:** Giải thích nhanh đường cong đánh đổi Chi phí – Độ chính xác trên Human Ground Truth độc lập (`25/250 = 10%` hiệu chỉnh vs Teacher), đồ thị Reliability Diagram và kết quả giữ `100%` độ chính xác cục bộ trên `50` thẻ nhiễu đời thực. Nhắc khéo: *"Nhóm có bảng phân rã đầy đủ từng loại nhiễu và hồ sơ RAM `.NET 10` tại Phụ lục B1–B2 sẵn sàng trao đổi phần phản biện."*
 
 #### Slide 06 (`0:50`) — Trụ cột 2: Unified AI Agent Chat (`19` Tools), 4 Personas & Semantic RAG
 - **Hình ảnh chính:** Ghép gọn 2 ảnh production thật: [`../01-preliminary/assets/03-ui-kanban-unified-agent-chat.png`](../01-preliminary/assets/03-ui-kanban-unified-agent-chat.png) và [`../01-preliminary/assets/04-ui-hybrid-triage-and-rag.png`](../01-preliminary/assets/04-ui-hybrid-triage-and-rag.png).
@@ -95,9 +95,9 @@
 #### Slide 10 (`0:45`) — Độ chín Kỹ thuật & Bài toán TCO 4 Tầng Minh bạch
 - **Nội dung trên slide:**
   - **Kỷ luật kỹ thuật:** **`2.493 / 2.493` kiểm thử tự động PASS** (`1.600` xUnit BE + `893` Vitest FE · `0` cảnh báo · `0` lỗi · `18` Migrations / `39` bảng).
-  - **Minh bạch TCO 4 tầng:**
-    - *Bản Demo công khai (`Render Free 512 MB`):* `$0/tháng` cố định, cố ý chạy `ProviderMode=Cloud` để tránh OOM.
-    - *Bản Production SME (`10–50` nhóm, Container `2 GB` bật `Cascade` + Neon `pgvector`):* **`~$45–$95/tháng`** cố định + biến phí System-2 có hard-cap + `4` Retention Runners tự dọn DB `30/90` ngày.
+  - **Minh bạch TCO 4 tầng (kèm đo RAM `.NET 10.0.15`):**
+    - *Bản Demo công khai (`Render Free 512 MB`):* `$0/tháng` cố định, cố ý chạy `ProviderMode=Cloud` (tránh đỉnh `395,03 MB` của Full ONNX; có thể bật riêng Observer LightGBM chỉ `+42,85 MB`).
+    - *Bản Production SME (`10–50` nhóm, Container `1–2 GB` bật `Cascade` `$15–$25` + Neon `pgvector`):* **`~$45–$95/tháng`** cố định (rẻ hơn `6–10×` GPU server) + biến phí System-2 có hard-cap + `4` Retention Runners tự dọn DB `30/90` ngày.
 - **Speaker Notes:** Chủ động thể hiện sự trung thực và chín chắn về vận hành trước khi BGK kịp đặt câu hỏi về chi phí thật của hệ thống.
 
 #### Slide 11 (`0:45`) — Thương mại hóa B2B SaaS 3 Tầng & Unit Economics
@@ -122,19 +122,19 @@
 
 > *Không trình chiếu trong `8–10` phút chính; chỉ nhảy thẳng tới đúng slide khi BGK đặt câu hỏi tương ứng với 4 trọng tâm của GVHD Lê Trung Hiếu.*
 
-### Backup Slide B1 — Dữ liệu Chưng cất, Human Gold Audit & Real-World Holdout Shift
+### Backup Slide B1 — Dữ liệu Chưng cất, Human Gold Audit (`25/250`) & Real-World Holdout Shift (`n = 50`)
 - **Khi nào bật:** BGK hỏi về nguồn dữ liệu synthetic, Teacher Label Bias, hoặc hiệu năng trên văn phong tiếng Việt thực tế viết tắt/stack trace.
 - **Nội dung trọng tâm:**
   - Tóm tắt phân phối EDA (`4.000` Triage trên `14` miền, `19,3%` không mô tả, cân bằng `UI/UX 5,9%→12,5%`, `DevOps 8,1%→11,3%`; `1.750` Observer port 1-1 C# detector, đủ `5` tín hiệu).
-  - Bảng đối chiếu **Human Ground Truth Audit** (trích từ [`01-dataset-and-shift-analysis.md`](01-dataset-and-shift-analysis.md) §4.1).
-  - Bảng **Real-World Holdout Shift (`50` mẫu thực tế)** chứng minh Cascade tự bảo vệ khi gặp Out-of-Distribution (trích §4.2) + chi phí tái chưng cất `< $5/đợt`.
+  - **Human Ground Truth Audit (`25/250 = 10,0%` hiệu chỉnh):** `Cloud 0,9610` vs **`Cascade SH τ=0,85: 0,9435` (`98,2%` Cloud, `23,2 ms`, `−51,2%` phí)** vs **`Cascade MH τ=0,85: 0,9456` Domain / `0,9736` WorkType (`98,7%` Cloud)**; `LocalOnly ECE = 0,0373` (tốt hơn `2,3×` Cloud `0,0865`) + 4 mẫu lỗi Teacher phát hiện (trích [`01-dataset-and-shift-analysis.md`](01-dataset-and-shift-analysis.md) §4.1).
+  - **Real-World Holdout Shift (`n = 50`):** Thừa nhận trung thực `LocalOnly` giảm Priority (`0,716→0,520`) & Security (`0,894→0,774`), nhưng **`SH@0,85` đạt `100%` Local Domain Acc (`38/38`)** chặn trọn `5/5` lỗi miền và **`MH@0,85` đạt `100%` Domain (`25/25`) + `92,0%` WorkType** chặn `6/8` lỗi WorkType (trích §4.2) + chi phí tái chưng cất `< $5/đợt`.
 
-### Backup Slide B2 — Hồ sơ RAM ONNX trên `.NET 10`, TCO 4 Tầng & Điểm Hòa vốn
+### Backup Slide B2 — Hồ sơ RAM ONNX trên `.NET 10.0.15`, TCO 4 Tầng & Điểm Hòa vốn
 - **Khi nào bật:** BGK hỏi về RAM chạy ONNX, lý do Render Free dùng `Cloud`, dung lượng `pgvector` HNSW hay điểm hòa vốn so với GPU / Cloud-only.
 - **Nội dung trọng tâm:**
-  - Bảng kích thước artifacts (`118,55 MB` Triage + `17,08 MB` Tokenizer + `2,07 MB` Observer) & **Bảng đo RAM thực tế trên `.NET 10`** (trích từ [`02-tco-and-infrastructure-economics.md`](02-tco-and-infrastructure-economics.md) §2.1).
-  - Bảng TCO 3 quy mô (*Demo `$0`* vs *SME `~$45–$95/tháng`* vs *Scale `~$260–$380/tháng`*) + dự toán `pgvector` (`15–20 KB/chunk`, `100k chunks ≈ 1,5–2 GB`) + 4 Retention Runners (`30/90` ngày).
-  - Bảng Break-even: CPU in-process ONNX Cascade vs Dedicated GPU (`$150+/tháng`) vs Cloud-only.
+  - **Thực đo RAM `.NET 10.0.15`:** Baseline `27,59 MB` → Observer LightGBM **`70,44 MB` (`+42,85 MB`)** → Full ONNX Observer + Triage INT8 + Tokenizer **`308,07 MB` (`+280,48 MB`, đỉnh `395,03 MB`)** → sau `+550` lượt giữ nguyên **`319,36 MB` / đỉnh `395,03 MB` (`0` memory leak)** (trích [`02-tco-and-infrastructure-economics.md`](02-tco-and-infrastructure-economics.md) §2.1).
+  - Bảng TCO 3 quy mô (*Demo `$0`* vs *SME `~$45–$95/tháng`* với Container `1–2 GB` `$15–$25/tháng` vs *Scale `~$260–$380/tháng`*) + dự toán `pgvector` (`15–20 KB/chunk`, `100k chunks ≈ 1,5–2 GB`) + 4 Retention Runners (`30/90` ngày).
+  - Bảng Break-even: CPU in-process ONNX Cascade (`13,7 ms` local / `23,2 ms` Cascade) vs Dedicated GPU (`$150+/tháng`, đắt gấp `6–10×`) vs Cloud-only.
 
 ### Backup Slide B3 — Sơ đồ Escalation 2 Tầng, Hard-Caps & Chứng minh DI `Zero Direct Write`
 - **Khi nào bật:** BGK hỏi chi tiết đường đi fallback khi ONNX/Jev/DeepSeek lỗi, cơ chế chặn ảo giác ID, hoặc bằng chứng AI không thể tự sửa DB.

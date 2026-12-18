@@ -41,19 +41,27 @@ flowchart LR
 | `ml-models/observer/calibration.json` | `229` | `< 0,01 MB` | `< 0,01 MiB` | Thứ tự mức độ + Temperature `T1..T3` |
 | **Tổng cộng trên đĩa** | **`137.710.472`** | **`~137,7 MB`** | **`~131,3 MiB`** | *Nạp lười (lazy-init) chỉ khi `ProviderMode != Cloud`* |
 
-#### b) Hồ sơ Tiêu thụ RAM Thực tế trong `.NET 10` (`OnnxLocalStudentInferenceEngine`)
-Để tránh phỏng đoán bằng kích thước file trên đĩa (vốn nhỏ hơn Working Set thực tế khi ONNX Runtime cấp phát buffer tensor và đồ thị thực thi), nhóm đo trực tiếp mức tiêu thụ RAM của `OnnxLocalStudentInferenceEngine` trong tiến trình `.NET 10` (`IntraOpNumThreads = 1`, `InterOpNumThreads = 1`, `EnableMemoryPattern = false`):
+#### b) Hồ sơ Tiêu thụ RAM Thực tế trong `.NET 10.0.15` (`OnnxLocalStudentInferenceEngine`)
+Để tránh phỏng đoán bằng kích thước file trên đĩa (vốn nhỏ hơn Working Set thực tế khi ONNX Runtime cấp phát đồ thị thực thi và bộ nhớ đệm tensor), nhóm đo trực tiếp mức tiêu thụ RAM của `OnnxLocalStudentInferenceEngine` trong tiến trình `.NET 10.0.15` (`IntraOpNumThreads = 1`, `InterOpNumThreads = 1`, `EnableMemoryPattern = false`, `ORT_ENABLE_BASIC`):
 
-[TRACK_B:ONNX_RAM_TABLE]
+| Giai đoạn nạp mô hình (`.NET 10.0.15`) | Working Set (MB) | Δ Working Set vs S0 | Private Memory (MB) | Δ Private vs S0 | Managed GC (MB) | Peak Working Set (MB) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Stage 0** — Baseline `.NET 10` (chưa nạp ONNX) | `27,59` | `+0,00` | `8,59` | `+0,00` | `0,30` | `27,59` |
+| **Stage 1** — Observer LightGBM (`2,0 MB`) + `10` warmups | `70,44` | **`+42,85`** | `38,27` | `+29,68` | `0,48` | `80,66` |
+| **Stage 2** — Observer + Triage INT8 (`113,1 MiB`) + Tokenizer (`17,1 MB`) + `10` warmups | `308,07` | **`+280,48`** | `299,30` | `+290,71` | `110,56` | **`395,03`** |
+| **Stage 2 (Post-Benchmark)** — Trạng thái ổn định sau `+550` lượt gọi (`300` Triage + `250` Observer) | **`319,36`** | `+291,77` | `311,73` | `+303,14` | `111,44` | **`395,03`** *(0 rò rỉ bộ nhớ!)* |
 
-#### c) Minh bạch Kiến trúc Triển khai: Bản Demo Render Free (`512 MB`) vs Bản Production Thương mại (`2 GB`)
-Kiểm tra trực tiếp [`Dockerfile`](../../../Dockerfile) và [`appsettings.json`](../../../src/TeamNexus.Api/appsettings.json) cho thấy một quyết định kỹ thuật có chủ đích và hoàn toàn minh bạch:
+- **Chi phí RAM biên của riêng nhánh Auto-Triage INT8 + SentencePiece Tokenizer (Stage 2 − Stage 1):** Working Set **`+237,63 MB`**, Private Memory **`+261,03 MB`**, Managed GC `+110,08 MB`.
+- **Xác minh ổn định dài hạn (Zero Memory Leak):** Sau `+550` lượt suy luận liên tiếp, `Peak Working Set` giữ nguyên tuyệt đối ở **`395,03 MB`** và `Working Set` ổn định quanh `319,36 MB`.
+
+#### c) Minh bạch Kiến trúc Triển khai: Bản Demo Render Free (`512 MB`) vs Bản Production Thương mại (`1–2 GB`)
+Số đo RAM thực tế trên lý giải bằng dữ liệu định lượng quyết định thiết kế trong [`Dockerfile`](../../../Dockerfile) và [`appsettings.json`](../../../src/TeamNexus.Api/appsettings.json):
 - **Trên bản Demo công khai hiện tại (`https://api.teamnexus.cloud`, Render Free Tier `512 MB RAM`):**
-  - `Dockerfile` chỉ đóng gói `src/` (`dotnet publish`) — **chưa** nhúng thư mục `ml-models/` vào image để giữ image nhẹ và khởi động nhanh sau *cold-start*.
-  - `appsettings.json` đặt mặc định **`Jev:ProviderMode = "Cloud"`** nhằm tránh nguy cơ tràn bộ nhớ (*OOMKill*) khi cộng dồn .NET 10 Runtime + ASP.NET Core + EF Core + SignalR + đồ thị ONNX Transformer `~118,5 MB` + tokenizer `17,1 MB` bên trong giới hạn cứng `512 MB RAM` miễn phí.
-- **Trên bản Production thương mại (`Container 2 GB RAM`, ví dụ Render Standard / VPS `2 vCPU · 2–4 GB RAM`):**
-  - Đóng gói `ml-models/` (hoặc mount volume tĩnh) và bật **`Jev__ProviderMode=Cascade`** (`Jev__CascadeConfidenceThreshold=0.85`).
-  - Toàn bộ suy luận cục bộ chạy **in-process trên CPU của chính container API**, **không cần thuê máy chủ GPU rời** (`$150+/tháng`) và không phát sinh thêm chi phí mạng nội bộ giữa microservice.
+  - Vì riêng Triage INT8 + Tokenizer đẩy Working Set tăng thêm **`+280,48 MB`** (đỉnh **`395,03 MB`**), nếu cộng thêm ASP.NET Core + EF Core + SignalR (`~120–160 MB`) sẽ chạm ngưỡng `512 MB` gây rủi ro *OOMKill*. Do đó `Dockerfile` giữ gọn (chưa nhúng `ml-models/`) và `appsettings.json` đặt mặc định **`Jev:ProviderMode = "Cloud"`** để bảo đảm ổn định tuyệt đối.
+  - Đáng chú ý, nhờ tách cờ độc lập, ngay trên gói `512 MB` hệ thống hoàn toàn có thể bật riêng **`EnableLocalObserver = true, EnableLocalTriage = false`** vì Observer LightGBM chỉ tốn đúng **`+42,85 MB`** Working Set (`0,107 ms` P50, `$0` biến phí quét nền).
+- **Trên bản Production thương mại (`Container 1–2 GB RAM`, ví dụ Render Standard / VPS `1–2 vCPU · 1–2 GB RAM`, chi phí `~$15–$25/tháng`):**
+  - Đóng gói `ml-models/` (hoặc mount volume tĩnh) và bật đầy đủ **`Jev__ProviderMode=Cascade`** (`Jev__CascadeConfidenceThreshold=0.85`). Với đỉnh ONNX `395,03 MB` + ứng dụng `~160 MB` (`~555 MB` tổng), container **`1–2 GB RAM`** còn dư dả `45%–70%` vùng đệm cho tải đồng thời.
+  - Toàn bộ suy luận cục bộ chạy **in-process trên CPU của chính container API** — **rẻ hơn `6–10×` so với thuê máy chủ GPU rời (`$150–$300/tháng`)** và không phát sinh chi phí mạng nội bộ giữa microservice.
 
 ---
 
@@ -63,7 +71,7 @@ Mọi dịch vụ AI đám mây trong TeamNexus đều được bọc sau cổng
 
 | Dịch vụ Cloud AI | Mô hình / Endpoint | Đơn giá tham chiếu / Đo thực tế | Cơ chế Kiểm soát Chi phí đã Cài đặt |
 | :--- | :--- | :--- | :--- |
-| **System-1: TypeSafe Jev 1.13** *(OpenRouter Decisions)* | `typesafe/jev-1.13` (`/api/alpha/decisions`) | • Cloud-only: **`$3,05 / 100k calls`**<br>• Cascade Single-Head (`τ=0,75..0,85`): **`$0,99–$1,42 / 100k`** (`−53,6%..−67,6%`)<br>• Cascade Multi-Head (`τ=0,75..0,85`): **`$1,52–$1,94 / 100k`** (`−36,4%..−50,0%`) | • `IMemoryCache` SHA-256 (30p/2h) + FE `localStorage` LRU 100 mục (24h) chặn gọi lặp.<br>• `MaxStateChars = 12.000`, `MaxCandidates = 12`, `TimeoutSeconds = 20`.<br>• Observer LightGBM chạy **`LocalOnly = $0`**. |
+| **System-1: TypeSafe Jev 1.13** *(OpenRouter Decisions)* | `typesafe/jev-1.13` (`/api/alpha/decisions`) | • Cloud-only: **`$3,05 / 100k calls`**<br>• Cascade Single-Head (`τ=0,75..0,85`, `.NET 10`): **`$1,04–$1,49 / 100k`** (`−51,2%..−66,0%`)<br>• Cascade Multi-Head (`τ=0,75..0,85`, `.NET 10`): **`$1,57–$2,04 / 100k`** (`−33,2%..−48,4%`) | • `IMemoryCache` SHA-256 (30p/2h) + FE `localStorage` LRU 100 mục (24h) chặn gọi lặp.<br>• `MaxStateChars = 12.000`, `MaxCandidates = 12`, `TimeoutSeconds = 20`.<br>• Observer LightGBM chạy **`LocalOnly = $0`** (`0,107 ms` P50, `+42,85 MB` RAM). |
 | **System-2: DeepSeek LLM** *(Chat, Smart Setup, Observer giải thích, ReAct)* | `deepseek-chat` (`/chat/completions`) | Tham chiếu công khai DeepSeek API: `~$0,27 / 1M` input tokens (`$0,07` cache hit) & `~$1,10 / 1M` output tokens → trung bình `~$0,0008–$0,003 / lượt` tùy độ dài ngữ cảnh | • **Observer:** Bỏ qua hoàn toàn DeepSeek (`JevBelowThreshold`) khi System-1 tự tin mức `Low`; khi gọi bị khóa cứng `12.000` ký tự prompt / `1.500` output tokens.<br>• **Task Chat:** tối đa `12` tin / `8.000` ký tự lịch sử / `1.200` output tokens.<br>• **Unified Agent Chat:** tối đa `24` tin / `24.000` ký tự ngữ cảnh / `2.400` output tokens.<br>• **ReAct Agent Executor:** khóa cứng **`15` tool-calls / `20` LLM calls / `300 giây` / `50.000` tokens** mỗi lượt chạy. |
 | **Embeddings (`pgvector` RAG)** | `openai/text-embedding-3-small` (`1536d`) | `~$0,02 / 1M` tokens (rất thấp: nhúng `100.000` chunks × `~300` tokens ≈ `30M` tokens chỉ tốn **`~$0,60` một lần duy nhất**) | • Tách `KnowledgeEmbeddingRunner` chạy nền theo lô; giới hạn `RagChunkChars = 1.200`, `RagMaxChunksPerDocument = 200`, `RagMaxContextChars = 3.000`. |
 | **Web Search (ReAct Tool)** | Tavily Search API (`basic`) | Gói Free `1.000` truy vấn/tháng; trả phí `~$0,005–$0,008 / query` | • Chỉ kích hoạt khi Agent chủ động gọi tool `WebSearch` trong vòng ReAct; giới hạn `WebSearchMaxResults = 5`, `TimeoutSeconds = 20`. |
@@ -79,7 +87,7 @@ Mọi dịch vụ AI đám mây trong TeamNexus đều được bọc sau cổng
 | Hạng mục Hạ tầng | Quy mô 1: Demo / Pilot Hiện tại (`1–5` nhóm thử nghiệm) | Quy mô 2: SME Production Ban đầu (`10–50` nhóm · `250–1.000` users) | Quy mô 3: Scale Thương mại (`200` nhóm · `3.000–5.000` users) |
 | :--- | :--- | :--- | :--- |
 | **Frontend SPA (React 19 / Vite 8)** | Vercel Hobby (`$0/tháng`) | Vercel Pro (`$20/tháng`) hoặc Cloudflare Pages (`$0–$5/tháng`) | Vercel Pro / Cloudflare Pages (`$20/tháng`) |
-| **Backend API (.NET 10 + SignalR + ONNX)** | Render Free `512 MB` (`$0/tháng`, `ProviderMode=Cloud`, có cold-start `~65s`) | 1 Container `2 GB RAM / 1–2 vCPU` (`$15–$25/tháng`, bật **`ProviderMode=Cascade`**, 0 cold-start) | 2–3 Container `4 GB RAM` phía sau Load Balancer + Redis Backplane cho SignalR (`$80–$120/tháng`) |
+| **Backend API (.NET 10 + SignalR + ONNX)** | Render Free `512 MB` (`$0/tháng`, `ProviderMode=Cloud`, có cold-start `~65s`; tùy chọn bật riêng Observer `+42,85 MB`) | 1 Container `1–2 GB RAM / 1–2 vCPU` (`$15–$25/tháng`, bật **`ProviderMode=Cascade`**, 0 cold-start, đỉnh ONNX `395 MB`) | 2–3 Container `4 GB RAM` phía sau Load Balancer + Redis Backplane cho SignalR (`$80–$120/tháng`) |
 | **Database PostgreSQL 18 + `pgvector`** | Neon Free Tier `0,5 GB` (`$0/tháng`) | Neon Launch / Managed Postgres `10–20 GB` SSD, `2–4 GB` RAM (`$19–$35/tháng`) | Managed Postgres `50–100 GB` SSD, `8 GB` RAM + Read Replica (`$120–$200/tháng`) |
 | **DNS / SSL / CDN / Email** | Cloudflare Free + Resend Free `3.000` mail/tháng (`$0/tháng`) | Cloudflare Free + Resend Pro `50.000` mail/tháng (`$0–$20/tháng`) | Cloudflare Pro (`$20`) + Resend Pro (`$20`) |
 | **Tổng Hạ tầng Cố định / tháng** | **`$0 / tháng`** *(+ tên miền `~$1/tháng`)* | **`~$45 – $95 / tháng`** *(mức thực tế tối ưu `~$75/tháng`)* | **`~$260 – $380 / tháng`** |
@@ -117,8 +125,8 @@ Mọi dịch vụ AI đám mây trong TeamNexus đều được bọc sau cổng
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **A. Cloud-Only (Jev 1.13 100%)** | `$0` *(dùng chung container API `512 MB`)* | `$3,05` | `$3,05` | `$30,50` | `$152,50` | Tối ưu cho **Demo / Pilot `< 500k` calls/tháng**; nhưng phụ thuộc 100% vendor, P50 `621,6ms`. |
 | **B. Thuê GPU Microservice riêng** *(T4 / L4)* | **`$150 – $300`** *(chưa tính HA 2 node)* | `~$0` | `$150+` | `$150+` | `$150+` | **Phản kinh tế tuyệt đối** ở quy mô SME (`< 50 triệu` calls/tháng không bao giờ hòa vốn). |
-| **C. TeamNexus In-Process CPU ONNX Cascade** *(nâng container API lên `2 GB RAM`)* | **`+$10 – $18`** *(chênh lệch từ gói `512 MB` lên `2 GB` — đồng thời nâng hiệu năng toàn bộ API/SignalR!)* | **`$0,99 – $1,42`** *(Single-Head)*<br>`$1,52 – $1,94` *(Multi-Head)* | `~$11 – $19` | **`~$20 – $32`** *(tiết kiệm `~50%` so với Cloud nếu đã có container `2 GB`)* | **`~$60 – $89`** *(rẻ hơn Cloud `42–60%` và rẻ hơn GPU `2–3×`)* | **Điểm cân bằng tối ưu cho Production thương mại:** Container `2 GB` vốn là mức tối thiểu để chạy production không cold-start; tận dụng CPU nhàn rỗi chạy ONNX giúp biến phí về `$0` ở `53,6%–67,6%` lưu lượng, đồng thời rút độ trễ P50 nhanh hơn **`6,3×`**. |
+| **C. TeamNexus In-Process CPU ONNX Cascade** *(nâng container API lên `1–2 GB RAM`)* | **`+$10 – $18`** *(chênh lệch từ gói `512 MB` lên `1–2 GB` — đồng thời bỏ cold-start và nâng hiệu năng toàn API/SignalR!)* | **`$1,04 – $1,49`** *(Single-Head)*<br>`$1,57 – $2,04` *(Multi-Head)* | `~$11 – $19` | **`~$20 – $33`** *(tiết kiệm `~51%–66%` phí API khi đã có container `1–2 GB`)* | **`~$62 – $93`** *(rẻ hơn Cloud `39–59%` và rẻ hơn GPU `2–3×`)* | **Điểm cân bằng tối ưu cho Production thương mại:** Container `1–2 GB` vốn là mức tối thiểu để chạy production không cold-start (đỉnh ONNX `395 MB`); tận dụng CPU nhàn rỗi chạy ONNX giúp biến phí về `$0` ở `51,2%–66,0%` lưu lượng, đồng thời rút độ trễ P50 xuống **`23,2 ms`** (cục bộ **`13,7 ms`**). |
 
 ### Kết luận Tài chính TCO
-1. **Không phóng đại `$0`:** Chi phí cố định để vận hành bản thương mại ổn định (không cold-start, bật ONNX Cascade, có `pgvector` HNSW và email giao dịch) là **`~$45 – $95/tháng`** (trung vị **`~$75/tháng`**), chưa kể biến phí API System-2 theo số lượng người dùng Pro.
-2. **Đòn bẩy biên lợi nhuận:** Khi nền tảng đã thuê container `2 GB RAM` cho production, phần chi phí tăng thêm để chạy 2 mô hình ONNX cục bộ là **`$0`**, vừa giảm **`53,6%–67,6%`** chi phí System-1 và **`100%`** chi phí quét nền AI Observer, vừa tạo vùng đệm an toàn (`Local Fallback`) nếu OpenRouter gặp sự cố mạng hoặc rate-limit `429`.
+1. **Không phóng đại `$0`:** Chi phí cố định để vận hành bản thương mại ổn định (không cold-start, Container `1–2 GB` bật ONNX Cascade, có `pgvector` HNSW và email giao dịch) là **`~$45 – $95/tháng`** (trung vị **`~$75/tháng`**), chưa kể biến phí API System-2 theo số lượng người dùng Pro.
+2. **Đòn bẩy biên lợi nhuận:** Khi nền tảng đã thuê container `1–2 GB RAM` (`$15–$25/tháng`, rẻ hơn `6–10×` GPU server) cho production, phần chi phí tăng thêm để chạy 2 mô hình ONNX cục bộ là **`$0`**, vừa giảm **`33,2%–66,0%`** chi phí System-1 và **`100%`** chi phí quét nền AI Observer (`+42,85 MB` RAM, `0,107 ms` P50), vừa tạo vùng đệm an toàn (`Local Fallback`) nếu OpenRouter gặp sự cố mạng hoặc rate-limit `429`.

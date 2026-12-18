@@ -17,7 +17,7 @@ flowchart TD
     subgraph TIER1["TẦNG 1: Nội bộ System-1 (CascadingJevDecisionProvider.cs)"]
         direction TB
         EG{"1. Eligibility Gate: Closed-set 7x6 / Observer?"}
-        ONNX["ONNX Student CPU (.NET 10) - P50 31.6ms - $0"]
+        ONNX["ONNX Student CPU (.NET 10) - P50 13.7ms (Triage) / 0.11ms (Observer) - $0"]
         CG{"2. Confidence >= 0.85? (Single hoặc Multi-Head min)"}
         LOC_OK["Chốt kết quả Local (cascade-local) - $0"]
         JEV_CLD["Jev 1.13 Cloud (OpenRouter /api/alpha/decisions) - Timeout 20s"]
@@ -74,12 +74,12 @@ Cài đặt trọn vẹn trong [`CascadingJevDecisionProvider.cs`](../../../src/
 2. **Lỗi suy luận cục bộ (`JevDecisionException`):**
    - Nếu nạp tệp `.onnx` hoặc chạy tokenizer cục bộ ném ngoại lệ, Decorator tự động ghi cảnh báo và chuyển tiếp ngay sang Jev Cloud (`DecisionSource = "cascade-cloud"`).
 3. **Độ tự tin hiệu chỉnh dưới ngưỡng (`localConfidence < CascadeConfidenceThreshold`, mặc định `0,85`):**
-   - **Chế độ Single-Head (`CascadeUseMultiHeadGate = false`):** Xét `conf(domain)` (Triage) hoặc `conf(severity)` (Observer). Ở `τ = 0,85`, tỷ lệ chuyển tiếp là **`46,4%`** (tiết kiệm **`53,6%`** chi phí Cloud).
-   - **Chế độ Multi-Head (`CascadeUseMultiHeadGate = true`):** Xét ngưỡng bảo thủ **`min(conf(domain), conf(workType))`** để chuyển tiếp ngay cả khi `domain` rõ nhưng `workType` mơ hồ. Ở `τ = 0,75`, tỷ lệ chuyển tiếp là `50,0%` (`WorkType F1` nhảy lên `0,969`).
+   - **Chế độ Single-Head (`CascadeUseMultiHeadGate = false`):** Xét `conf(domain)` (Triage) hoặc `conf(severity)` (Observer). Trên `.NET 10.0.15` ở `τ = 0,85`, tỷ lệ chuyển tiếp là **`48,8%`** (tiết kiệm **`51,2%`** chi phí Cloud, đạt `0,9435` Domain F1 trên Human Gold — `98,2%` trần Cloud; ở `τ = 0,75` tiết kiệm **`66,0%`**).
+   - **Chế độ Multi-Head (`CascadeUseMultiHeadGate = true`):** Xét ngưỡng bảo thủ **`min(conf(domain), conf(workType))`** để chuyển tiếp ngay cả khi `domain` rõ nhưng `workType` mơ hồ. Ở `τ = 0,85`, tỷ lệ chuyển tiếp là **`66,8%`** (`Domain F1 = 0,9456`, **`WorkType F1 = 0,9736`** — `98,7%` trần Cloud trên Human Gold, tiết kiệm **`33,2%`**; còn ở `τ = 0,75` tiết kiệm `48,4%` với `WorkType F1 = 0,9525`).
 
 ### 2.2. Tác động Độ trễ, Chi phí & Cơ chế Fallback Ngược An toàn
-- **Trường hợp chốt tại Local (`cascade-local`):** Độ trễ đo được P50 **`31,6 ms`** (`$0`).
-- **Trường hợp phải Escalate (`cascade-cloud`):** Cộng thêm một lượt gọi OpenRouter Jev Cloud (P50 **`+621,6 ms`**, timeout cứng **`20 giây`** cấu hình qua `Jev:TimeoutSeconds`, **không retry** để không treo giao diện người dùng), chi phí tương đương **`$3,05 / 100.000`** lượt chuyển tiếp. Tính chung toàn phân phối ở `Cascade Single-Head (τ = 0,85)`, P50 tổng thể chỉ còn **`98,2 ms`** (nhanh gấp **`6,3×`** Cloud thuần).
+- **Trường hợp chốt tại Local (`cascade-local`):** Độ trễ thực đo trong `.NET 10.0.15` đạt P50 **`13,7 ms`** (`P95: 21,5 ms`) cho Auto-Triage INT8 và **`0,107 ms`** (`P95: 0,128 ms`) cho Observer LightGBM (`$0`).
+- **Trường hợp phải Escalate (`cascade-cloud`):** Cộng thêm một lượt gọi OpenRouter Jev Cloud (P50 **`+621,6 ms`**, timeout cứng **`20 giây`** cấu hình qua `Jev:TimeoutSeconds`, **không retry** để không treo giao diện người dùng), chi phí tương đương **`$3,05 / 100.000`** lượt chuyển tiếp. Tính chung toàn phân phối trên `.NET 10` ở `Cascade Single-Head (τ = 0,85)`, P50 tổng thể chỉ còn **`23,2 ms`** (vì `51,2%` mẫu chốt cục bộ ở `13,7 ms` nên trung vị rơi ngay vào nhánh Local; P95 là `713,0 ms`).
 - **Fallback ngược khi Cloud gặp sự cố (`cascade-local-fallback`):** Khi `Jev:FallbackToLocalOnCloudError = true` (mặc định) và Jev Cloud trả HTTP `429/5xx` hoặc timeout sau `20s`, `CascadingJevDecisionProvider` **không ném HTTP 502** mà trả lại kết quả cục bộ đã tính sẵn trước đó kèm gắn nhãn minh bạch `DecisionSource = "cascade-local-fallback"`. Giao diện `JevTriagePanel.tsx` hiển thị rõ badge `Local Fallback` để người dùng biết nguồn gốc dự đoán.
 - **Phân biệt `ManualRequired` vs `Degraded`:** Trong `TaskTriageService.cs`, cờ `Degraded` chỉ đặt `true` khi `Usage is null` (provider thực sự sập/timeout). Nếu Jev trả về hợp lệ nhưng `confidence < 0,50`, hệ thống đánh dấu `RoutingAdvice = "ManualRequired"`, xóa trắng giá trị gợi ý và **`Degraded = false`** — thông báo trung thực *"chưa đủ cơ sở phân loại, mời người dùng tự chọn"* thay vì báo giả *"dịch vụ AI bị lỗi"*.
 

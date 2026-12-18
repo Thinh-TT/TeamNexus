@@ -33,11 +33,11 @@
 | Mục cổng nộp | Nội dung cần hoàn thiện | Trạng thái | Ghi chú |
 | :---: | :--- | :---: | :--- |
 | **2.2** | Nội dung và ý tưởng | ✅ Đã đóng gói | `3.121` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
-| **2.3** | Cơ sở lý thuyết và công nghệ sử dụng | ✅ Đã đóng gói | `3.449` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
+| **2.3** | Cơ sở lý thuyết và công nghệ sử dụng | ✅ Đã nâng cấp *(Phiên 17.13)* | `4.499` ký tự Plain · Bổ sung dữ liệu chưng cất (`4.000`/`1.750`), Human Gold (`25/250`), Real-World Shift (`50`) & Escalation/Fallback 2 tầng có 3 lớp kiểm duyệt an toàn |
 | **2.4** | Chức năng chính của sản phẩm | ✅ Đã đóng gói | `3.054` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
-| **2.5** | Tính sáng tạo và khả năng ứng dụng, thương mại hóa | ✅ Đã đóng gói | `3.435` ký tự Plain · So sánh thị trường + B2B SaaS 3 tầng + `app.teamnexus.cloud` |
-| **2.6** | Hướng phát triển trong tương lai | ✅ Đã đóng gói | `2.743` ký tự Plain · Lộ trình 3 chặng (Flutter P18, Adaptive Distillation, Multi-Agent) |
-| **2.7** | Hình ảnh minh họa (`5/5` ảnh) & Kịch bản Video Demo sản phẩm | ✅ Đã đóng gói *(chờ quay & nộp web)* | `5/5` ảnh PNG `1920×1080` (`465–602 KB ≤ 2 MB`) tại [`competition/01-preliminary/assets/`](../competition/01-preliminary/assets/) + [`03-chu-thich-5-anh.md`](../competition/01-preliminary/03-chu-thich-5-anh.md) · Kịch bản Video Motion Design 3m40s tại [`02-kich-ban-video-demo-motion.md`](../competition/01-preliminary/02-kich-ban-video-demo-motion.md) |
+| **2.5** | Tính sáng tạo và khả năng ứng dụng, thương mại hóa | ✅ Đã nâng cấp *(Phiên 17.13)* | `4.375` ký tự Plain · Chứng cứ `.NET 10` Human Gold + Real-World Holdout (`100%` `38/38`) + TCO 4 tầng (đo RAM thật) + B2B SaaS 3 tầng (`129k`, biên gộp `78%–85%`, 4 điểm chuyển đổi) |
+| **2.6** | Hướng phát triển trong tương lai | ✅ Đã cập nhật *(Phiên 17.13)* | `2.881` ký tự Plain · Ghi nhận hoàn tất Human Gold `250` + Real-World `50`, mở rộng Pilot `10–15` SME & Flutter P18 |
+| **2.7** | Hình ảnh minh họa (`5/5` ảnh) & Kịch bản Video Demo sản phẩm | ✅ Đã cập nhật *(chờ quay & nộp web)* | `5/5` ảnh PNG `1920×1080` (`465–613 KB ≤ 2 MB`, đã tái xuất Ảnh 1 & Ảnh 2 theo số đo `.NET 10`) tại [`competition/01-preliminary/assets/`](../competition/01-preliminary/assets/) + [`03-chu-thich-5-anh.md`](../competition/01-preliminary/03-chu-thich-5-anh.md) · Kịch bản Video Motion Design `3m45s` tại [`02-kich-ban-video-demo-motion.md`](../competition/01-preliminary/02-kich-ban-video-demo-motion.md) |
 
 ---
 
@@ -185,3 +185,16 @@
 - [`02-kich-ban-video-demo-motion.md`](../competition/01-preliminary/02-kich-ban-video-demo-motion.md): Kịch bản 6 phân đoạn (`3 phút 40 giây`, `642` âm tiết lời thoại) trình diễn 4 trụ cột AI kết hợp hướng dẫn Motion Design, tiêu đề/mô tả dán mục `2.7B` và checklist chuẩn bị quay.
 
 **Kiểm chứng & Giới hạn.** Không chỉnh sửa mã nguồn Backend/Frontend (giữ nguyên mốc nghiệm thu Phiên 17.11: `1.600/1.600` BE, `893/893` FE, `0` lỗi/cảnh báo). Đã chạy kiểm tra tự động độ dài ký tự, chuẩn Rich Text, dung lượng 5 ảnh (`<= 2 MB`) và kiểm tra thị giác từng ảnh. `L7` Bước dán hồ sơ lên cổng `itgottalent.hutech.edu.vn`, xác minh đủ `02–04` thành viên đội theo Điều 3 & 6 thể lệ và quay dựng video theo kịch bản `02-kich-ban-video-demo-motion.md` do người dùng hoàn tất trước hạn `22/12/2026`.
+
+### Phiên 17.13 — Tích hợp Thực nghiệm `.NET 10` Track B, Nâng cấp Thuyết minh & Tái xuất Sơ đồ (2026-12-18)
+
+**Phạm vi.** Hoàn thiện phản hồi theo 5 góp ý chuyên môn của GVHD Lê Trung Hiếu (`18/12/2026`): tích hợp toàn bộ số đo thực tế trên runtime `.NET 10.0.15` (Human Ground Truth `25/250`, Real-World Holdout Shift `n = 50`, đo RAM `OnnxLocalStudentInferenceEngine`) vào trọn bộ 6 tài liệu Bán kết/Chung kết, nâng cấp mục `2.3`/`2.5`/`2.6` thuyết minh Vòng Sơ loại, đồng bộ kịch bản Video `3m45s` và tái xuất Ảnh 1 & Ảnh 2 (`1920×1080`).
+
+**Quyết định.** `K19` dùng 100% số đo in-process `.NET 10.0.15` (`LocalOnly 13,7 ms`, `Cascade SH τ=0,85 23,2 ms`, `Observer 0,107 ms`, RAM `+42,85 MB` Observer / `+280,48 MB` đỉnh `395,03 MB` Full ONNX, `0` memory leak) thay thế số liệu ước lượng/Python cũ trên toàn bộ tài liệu dự thi và 2 biểu đồ. `K20` tách tường minh Tầng 1 Escalation (`ONNX ⇄ Jev Cloud`, reverse `cascade-local-fallback`) và Tầng 2 Fallback (`Observer → DeepSeek → ObserverFindingValidator`, còn `Triage < 0,50` cố ý trả `ManualRequired` không gọi LLM) trên cả văn bản lẫn sơ đồ kiến trúc.
+
+**Sản phẩm cập nhật (`project-docs/competition/`).**
+- **Hồ sơ Bán kết/Chung kết (`02-semifinal-and-final/` & `README.md`):** Xóa `100%` (`0` còn sót) thẻ giữ chỗ `[TRACK_B:*]`; bổ sung đầy đủ Benchmark B (`25/250 = 10%` hiệu chỉnh nhãn Teacher, 4 mẫu lỗi hệ thống, `Cascade 0,9435–0,9456` vs `Cloud 0,9610`, per-class F1), Benchmark C (`n = 50` thẻ nhiễu đời thực: ghi nhận trung thực `LocalOnly` giảm `Priority 0,520` / `Security 0,774` / `ECE 0,0838` nhưng `SH@0,85` đạt `100%` Local Domain Acc `38/38` chặn trọn `5/5` lỗi miền, `MH@0,85` đạt `100%` Dom + `92,0%` WT chặn `6/8` lỗi WorkType), bảng đo RAM `.NET 10.0.15` và đồng bộ toàn bộ `03`, `05`, `06`, `README.md`.
+- **Thuyết minh Vòng Sơ loại (`01-thuyet-minh-bang-d.md`):** Nâng cấp `2.3` (`4.499` ký tự Plain), `2.5` (`4.375` ký tự Plain) và `2.6` (`2.881` ký tự Plain), giữ sạch tuyệt đối chuẩn Rich Text (`0` backtick, `0` bảng Markdown, `0` LaTeX, `0` ảnh, `0` link GitHub).
+- **Kịch bản Video & Ảnh Minh họa (`02-kich-ban-video-demo-motion.md`, `03-chu-thich-5-anh.md`, `assets/01..02`):** Cập nhật kịch bản `3m45s` (`608` từ / `~670` âm tiết); tái dựng và kiểm duyệt thị giác 2 ảnh PNG `1920×1080` — `01-architecture-hybrid-ai-mcp.png` (`613,1 KB`) và `02-benchmark-onnx-cascading.png` (`485,8 KB`) bảo đảm `0` chồng nhãn, `0` cắt chữ, sắc nét dấu tiếng Việt.
+
+**Kiểm chứng.** Không chỉnh sửa mã nguồn Backend/Frontend/Tests/ML Pipeline. Chạy script kiểm định tự động xác nhận `0` thẻ `[TRACK_B:*]`, `5/5` mục `2.2–2.6` đạt chuẩn Rich Text và ngưỡng độ dài (`2.881–4.499` ký tự Plain), `2/2` ảnh tái xuất đúng `1920×1080` và `<= 2 MB`, đã duyệt thị giác trực tiếp.
