@@ -75,8 +75,8 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
         size="small"
         style={{
           borderRadius: 8,
-          borderColor: isRunning ? '#93c5fd' : 'rgba(0,0,0,0.09)',
-          background: isRunning ? '#f0f9ff' : '#ffffff',
+          borderColor: isRunning ? '#ddd6fe' : 'rgba(0,0,0,0.09)',
+          background: isRunning ? '#f5f3ff' : '#ffffff',
         }}
         styles={{ body: { padding: 14 } }}
       >
@@ -156,7 +156,10 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                 disabled={isRunning}
                 loading={actionLoading}
                 onClick={onStartRun}
-                style={{ backgroundColor: isRunning ? undefined : '#0075de' }}
+                style={{
+                  backgroundColor: isRunning ? undefined : '#7c3aed',
+                  borderColor: isRunning ? undefined : '#7c3aed',
+                }}
                 data-testid="start-agent-btn"
               >
                 Chạy Agent
@@ -270,7 +273,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
       {currentRun?.aiActionLogId && (
         <div>
           <Divider style={{ margin: '8px 0 14px' }}>
-            <Typography.Text strong style={{ fontSize: 12.5, color: '#0075de' }}>
+            <Typography.Text strong style={{ fontSize: 12.5, color: '#6d28d9' }}>
               Bản thảo kết quả cần phê duyệt
             </Typography.Text>
           </Divider>
@@ -314,7 +317,7 @@ export const AgentRunPanel: React.FC<AgentRunPanelProps> = ({
                   <Timeline
                     items={trace.map((entry, idx) => ({
                       key: idx,
-                      color: entry.isError ? 'red' : '#0075de',
+                      color: entry.isError ? 'red' : '#7c3aed',
                       // AntD v6 deprecated `items.children` in favour of `items.content`.
                       content: (
                         <div style={{ fontSize: 12 }}>

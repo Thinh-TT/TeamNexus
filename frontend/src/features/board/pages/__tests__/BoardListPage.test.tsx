@@ -42,7 +42,7 @@ describe('BoardListPage', () => {
     vi.clearAllMocks()
   })
 
-  it('renders "Tạo board bằng AI" button for Manager / Admin', async () => {
+  it('renders "Tạo bảng bằng AI" button for Manager / Admin', async () => {
     vi.spyOn(useWorkspaceRoleModule, 'useWorkspaceRole').mockReturnValue({
       role: 'Manager',
       isManagerOrAdmin: true,
@@ -61,6 +61,7 @@ describe('BoardListPage', () => {
 
     expect(await screen.findByText('Sprint 1')).toBeInTheDocument()
     expect(screen.getByTestId('board-template-btn')).toBeInTheDocument()
+    expect(screen.getByTestId('board-template-btn')).toHaveTextContent('Tạo bảng bằng AI')
     expect(screen.getByRole('button', { name: /Tạo Bảng Mới/i })).toBeInTheDocument()
 
     // Clicking AI template button opens modal

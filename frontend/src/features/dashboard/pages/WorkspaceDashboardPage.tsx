@@ -34,7 +34,7 @@ export const WorkspaceDashboardPage: React.FC = () => {
 
   if (!workspaceId) {
     return (
-      <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
+      <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
         <AppHeader />
         <Content style={{ padding: '48px 24px', maxWidth: 800, margin: '0 auto', width: '100%' }}>
           <Result
@@ -53,7 +53,7 @@ export const WorkspaceDashboardPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container">
@@ -138,17 +138,23 @@ export const WorkspaceDashboardPage: React.FC = () => {
                 <div
                   style={{
                     height: '100%',
-                    borderRadius: 10,
-                    border: '1px solid rgba(0, 0, 0, 0.09)',
-                    backgroundColor: '#f6f5f4',
-                    padding: 12,
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-                    gap: 10,
+                    gap: 12,
                     alignContent: 'stretch',
                   }}
                 >
-                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                  <div
+                    className="tn-metric-cell"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      padding: '14px 16px',
+                      borderTop: '3px solid #64748b',
+                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                    }}
+                  >
                     <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
                       Tổng số thẻ
                     </Typography.Text>
@@ -160,7 +166,17 @@ export const WorkspaceDashboardPage: React.FC = () => {
                     </Typography.Text>
                   </div>
 
-                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                  <div
+                    className="tn-metric-cell"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      padding: '14px 16px',
+                      borderTop: '3px solid #1aae39',
+                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                    }}
+                  >
                     <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
                       Thẻ đã hoàn thành
                     </Typography.Text>
@@ -174,7 +190,17 @@ export const WorkspaceDashboardPage: React.FC = () => {
                     </Typography.Text>
                   </div>
 
-                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                  <div
+                    className="tn-metric-cell"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      padding: '14px 16px',
+                      borderTop: '3px solid #4f46e5',
+                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                    }}
+                  >
                     <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
                       Thẻ đang mở
                     </Typography.Text>
@@ -192,9 +218,11 @@ export const WorkspaceDashboardPage: React.FC = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'center',
-                      padding: '12px 14px',
+                      padding: '14px 16px',
                       backgroundColor: dashboard.summary.overdueTasks > 0 ? '#fdf2f2' : '#ffffff',
                       borderColor: dashboard.summary.overdueTasks > 0 ? '#f5c6c2' : 'rgba(0, 0, 0, 0.09)',
+                      borderTop: `3px solid ${dashboard.summary.overdueTasks > 0 ? '#c9372c' : '#cbd5e1'}`,
+                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
                     }}
                   >
                     <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
@@ -216,7 +244,17 @@ export const WorkspaceDashboardPage: React.FC = () => {
                     </Typography.Text>
                   </div>
 
-                  <div className="tn-metric-cell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 14px' }}>
+                  <div
+                    className="tn-metric-cell"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      padding: '14px 16px',
+                      borderTop: '3px solid #0075de',
+                      boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                    }}
+                  >
                     <Typography.Text style={{ fontSize: 12, fontWeight: 500, color: '#615d59' }}>
                       Thẻ mở của tôi
                     </Typography.Text>

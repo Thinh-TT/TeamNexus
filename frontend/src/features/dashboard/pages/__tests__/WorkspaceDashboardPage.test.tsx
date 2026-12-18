@@ -63,7 +63,7 @@ describe('WorkspaceDashboardPage', () => {
     )
 
     expect(await screen.findByText(/Tổng Quan Workspace: Nexus Workspace/i)).toBeInTheDocument()
-    expect(screen.getByText('Task của tôi')).toBeInTheDocument()
+    expect(screen.getByText('Thẻ của tôi')).toBeInTheDocument()
     expect(screen.getByText('Cảnh báo AI Observer')).toBeInTheDocument()
     expect(screen.getByText('Tóm tắt bảng Kanban')).toBeInTheDocument()
     expect(screen.getByText('Hoạt động gần đây')).toBeInTheDocument()

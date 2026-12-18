@@ -21,21 +21,28 @@ export interface TaskPriorityConfig {
 
 /**
  * Bảng màu/nhãn của 4 mức ưu tiên; `null` (không đặt ưu tiên) trả `null`.
+ * Chấp nhận `string | null | undefined` (không phân biệt hoa/thường) để dùng chung
+ * cho cả dữ liệu typed `TaskPriority` lẫn gợi ý thô từ AI / snapshot.
  */
-export const getPriorityConfig = (priority: TaskPriority | null): TaskPriorityConfig | null => {
-  switch (priority) {
-    case 'Urgent':
+export const getPriorityConfig = (
+  priority: TaskPriority | string | null | undefined
+): TaskPriorityConfig | null => {
+  switch (priority?.trim().toLowerCase()) {
+    case 'urgent':
       return { color: 'error', label: 'Khẩn cấp', bg: '#fef2f2', border: '#fecaca' }
-    case 'High':
+    case 'high':
       return { color: 'warning', label: 'Cao', bg: '#fffbeb', border: '#fde68a' }
-    case 'Medium':
+    case 'medium':
       return { color: 'processing', label: 'Trung bình', bg: '#eff6ff', border: '#bfdbfe' }
-    case 'Low':
+    case 'low':
       return { color: 'default', label: 'Thấp', bg: '#f8fafc', border: '#e2e8f0' }
     default:
       return null
   }
 }
+
+/** Alias ngữ nghĩa dùng tại các component AI/Accountability để hiển thị nhãn ưu tiên tiếng Việt. */
+export const getTaskPriorityMeta = getPriorityConfig
 
 /**
  * Thứ hạng ưu tiên để **sắp xếp tất định** (số lớn = gấp hơn).

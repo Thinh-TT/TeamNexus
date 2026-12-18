@@ -62,8 +62,8 @@ describe('AiActionHistoryDrawer', () => {
         status: undefined,
         take: 50,
       })
-      expect(screen.getByText('Tạo sub-tasks đề xuất')).toBeInTheDocument()
-      expect(screen.getByText('3 tasks')).toBeInTheDocument()
+      expect(screen.getByText('Tạo thẻ con đề xuất')).toBeInTheDocument()
+      expect(screen.getByText('3 thẻ')).toBeInTheDocument()
     })
   })
 

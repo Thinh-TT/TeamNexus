@@ -7,7 +7,7 @@ import type { TaskTriageResponse } from '../../types/jev.types'
 describe('JevTriagePanel', () => {
   it('renders loading state when isLoading is true', () => {
     render(<JevTriagePanel triageData={null} isLoading={true} isDegraded={false} />)
-    expect(screen.getByText('Jev đang phân tích và triage thẻ...')).toBeInTheDocument()
+    expect(screen.getByText('Jev đang phân tích và phân loại thẻ...')).toBeInTheDocument()
   })
 
   it('renders degraded message when isDegraded is true', () => {
@@ -50,7 +50,7 @@ describe('JevTriagePanel', () => {
 
     expect(screen.getByText('Backend')).toBeInTheDocument()
     expect(screen.getByText('Bug')).toBeInTheDocument()
-    expect(screen.getByText('High')).toBeInTheDocument()
+    expect(screen.getByText('Cao')).toBeInTheDocument()
     expect(screen.getByText('240ms')).toBeInTheDocument()
     expect(
       screen.getByText('Thẻ này có yếu tố bảo mật/dữ liệu nhạy cảm cần được rà soát.')
@@ -184,7 +184,7 @@ describe('JevTriagePanel', () => {
 
       expect(screen.getByText('DevOps')).toBeInTheDocument()
       expect(screen.getByText('Documentation')).toBeInTheDocument()
-      expect(screen.getByText('Low')).toBeInTheDocument()
+      expect(screen.getByText('Thấp')).toBeInTheDocument()
 
       // …and the header title must not be glued to the confidence badge either.
       expect(screen.getByText('Phân loại thông minh (Jev System 1)')).toBeInTheDocument()
@@ -396,6 +396,7 @@ describe('JevTriagePanel', () => {
       expect(screen.getByTestId('jev-option-domain-Frontend')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByTestId('jev-option-domain-UI/UX')).toHaveAttribute('aria-pressed', 'false')
       expect(screen.getByTestId('jev-option-priority-High')).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByTestId('jev-option-priority-High')).toHaveTextContent('Cao')
     })
   })
 })

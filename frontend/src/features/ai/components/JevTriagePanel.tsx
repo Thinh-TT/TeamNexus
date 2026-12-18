@@ -23,6 +23,7 @@ import {
   isManualRequired,
   isOfferChoices,
 } from '../utils/confidenceHelpers'
+import { getTaskPriorityMeta } from '../../board/utils/taskPriority'
 
 interface JevTriagePanelProps {
   triageData: TaskTriageResponse | null
@@ -90,8 +91,8 @@ const getDecisionSourceBadge = (source?: string | null): SourceBadgeSpec | null 
         label: 'Jev Cloud',
         tooltip: 'Độ tự tin model cục bộ chưa đạt ngưỡng — hệ thống đã tự động chuyển tiếp lên Jev 1.13.',
         color: '#4338ca',
-        bg: '#f2f9ff',
-        border: '#cde4fc',
+        bg: '#eef2ff',
+        border: '#c7d2fe',
       }
     default:
       return null
@@ -176,14 +177,14 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
         size="small"
         style={{
           borderRadius: 10,
-          borderColor: '#cde4fc',
-          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
+          borderColor: '#ddd6fe',
+          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
         }}
       >
         <Flex align="center" gap={8}>
-          <LoadingOutlined style={{ fontSize: 14, color: '#0075de' }} />
+          <LoadingOutlined style={{ fontSize: 14, color: '#7c3aed' }} />
           <Typography.Text style={{ fontSize: 12.5, color: '#5b21b6', fontWeight: 500 }}>
-            Jev đang phân tích và triage thẻ...
+            Jev đang phân tích và phân loại thẻ...
           </Typography.Text>
         </Flex>
       </Card>
@@ -212,8 +213,8 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 width: 22,
                 height: 22,
                 borderRadius: 6,
-                backgroundColor: '#eef2ff',
-                color: '#4f46e5',
+                backgroundColor: '#f5f3ff',
+                color: '#7c3aed',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -250,8 +251,9 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
               onClick={triggerFn}
               style={{
                 borderRadius: 6,
-                borderColor: '#cde4fc',
-                color: '#0075de',
+                borderColor: '#ddd6fe',
+                backgroundColor: '#f5f3ff',
+                color: '#6d28d9',
                 fontWeight: 500,
                 fontSize: 12,
                 whiteSpace: 'nowrap',
@@ -351,7 +353,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
       size="small"
       style={{
         borderRadius: 10,
-        borderColor: '#cde4fc',
+        borderColor: '#ddd6fe',
         background: 'linear-gradient(180deg, #faf5ff 0%, #ffffff 100%)',
         boxShadow: '0 0 0 1px rgba(124, 58, 237, 0.06), 0 4px 12px rgba(124, 58, 237, 0.05)',
       }}
@@ -366,7 +368,7 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 width: 24,
                 height: 24,
                 borderRadius: 6,
-                backgroundColor: '#0075de',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
                 color: '#ffffff',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -510,22 +512,24 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                   key: 'domain',
                   label: 'Miền kỹ thuật',
                   value: suggestedDomain || 'Chung',
-                  color: '#0075de',
-                  border: domainAlreadyApplied ? '#6ee7b7' : '#cde4fc',
+                  color: '#6d28d9',
+                  border: domainAlreadyApplied ? '#6ee7b7' : '#ddd6fe',
                   applied: domainAlreadyApplied,
                 },
                 {
                   key: 'workType',
                   label: 'Loại hình',
                   value: suggestedWorkType || 'Feature',
-                  color: '#0075de',
-                  border: workTypeAlreadyApplied ? '#6ee7b7' : '#cde4fc',
+                  color: '#6d28d9',
+                  border: workTypeAlreadyApplied ? '#6ee7b7' : '#ddd6fe',
                   applied: workTypeAlreadyApplied,
                 },
                 {
                   key: 'priority',
                   label: 'Mức ưu tiên',
-                  value: suggestedPriority || 'Medium',
+                  value:
+                    getTaskPriorityMeta(suggestedPriority || 'Medium')?.label ??
+                    (suggestedPriority || 'Trung bình'),
                   color: '#d97706',
                   border: priorityAlreadyApplied ? '#6ee7b7' : '#fde68a',
                   applied: priorityAlreadyApplied,
@@ -589,8 +593,10 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                 data-testid="jev-triage-apply-all-btn"
                 icon={<CheckCircleOutlined />}
                 style={{
-                  backgroundColor: allDirectApplied ? undefined : '#0075de',
-                  borderColor: allDirectApplied ? undefined : '#0075de',
+                  background: allDirectApplied
+                    ? undefined
+                    : 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
+                  borderColor: allDirectApplied ? undefined : '#7c3aed',
                   borderRadius: 8,
                   fontWeight: 600,
                   boxShadow: allDirectApplied ? 'none' : '0 2px 6px rgba(124, 58, 237, 0.25)',
@@ -635,7 +641,11 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                     <Space size={[6, 6]} wrap>
                       {fieldOptions.map((opt, idx) => {
                         const probPct = Math.round(opt.probability * 100)
-                        const label = `${fieldLabel(opt.field)}: ${opt.value}`
+                        const displayValue =
+                          opt.field === 'priority'
+                            ? (getTaskPriorityMeta(opt.value)?.label ?? opt.value)
+                            : opt.value
+                        const label = `${fieldLabel(opt.field)}: ${displayValue}`
                         const selected = isOptionSelected(opt)
                         const optionKey = `${opt.field}:${opt.value}`
                         const optionLoading = applyingOptionKey === optionKey
@@ -655,23 +665,23 @@ export const JevTriagePanel: React.FC<JevTriagePanelProps> = ({
                               data-testid={`jev-option-${opt.field}-${opt.value}`}
                               style={{
                                 borderRadius: 6,
-                                borderColor: selected ? '#4f46e5' : '#cde4fc',
-                                backgroundColor: selected ? '#eef2ff' : '#ffffff',
+                                borderColor: selected ? '#6d28d9' : '#ddd6fe',
+                                backgroundColor: selected ? '#f5f3ff' : '#ffffff',
                               }}
                               onClick={() => onSelectOption?.(opt)}
                             >
                               <Space size={4}>
                                 {selected && (
-                                  <CheckOutlined style={{ fontSize: 11, color: '#4f46e5' }} />
+                                  <CheckOutlined style={{ fontSize: 11, color: '#6d28d9' }} />
                                 )}
                                 <Typography.Text
                                   strong
                                   style={{
                                     fontSize: 12,
-                                    color: selected ? '#3730a3' : '#191919',
+                                    color: selected ? '#5b21b6' : '#191919',
                                   }}
                                 >
-                                  {opt.value}
+                                  {displayValue}
                                 </Typography.Text>
                                 {probPct > 0 && (
                                   <Tag

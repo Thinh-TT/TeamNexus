@@ -78,13 +78,13 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
       <Button
         size="small"
         block
-        icon={<ThunderboltOutlined style={{ color: '#0075de' }} />}
+        icon={<ThunderboltOutlined style={{ color: '#7c3aed' }} />}
         onClick={handleFetchSuggestions}
         style={{
           borderRadius: 8,
-          borderColor: '#cde4fc',
-          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
-          color: '#5b21b6',
+          borderColor: '#ddd6fe',
+          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
+          color: '#6d28d9',
           fontWeight: 600,
           fontSize: 12,
           height: 30,
@@ -107,7 +107,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
           style={{
             marginTop: 8,
             borderRadius: 10,
-            borderColor: '#cde4fc',
+            borderColor: '#ddd6fe',
             backgroundColor: '#ffffff',
             boxShadow: '0 4px 12px rgba(124, 58, 237, 0.08)',
           }}
@@ -115,7 +115,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
         >
           {isLoading && (
             <Flex align="center" justify="center" gap={8} style={{ padding: '12px 0' }}>
-              <LoadingOutlined style={{ fontSize: 16, color: '#0075de' }} />
+              <LoadingOutlined style={{ fontSize: 16, color: '#7c3aed' }} />
               <Typography.Text style={{ fontSize: 12, color: '#5b21b6' }}>
                 Jev đang đối soát hồ sơ kỹ năng và tải việc...
               </Typography.Text>
@@ -280,7 +280,7 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                           <Flex align="center" gap={8} style={{ minWidth: 0, flex: 1 }}>
                             <Avatar
                               size={24}
-                              style={{ backgroundColor: '#0075de', fontSize: 10.5, fontWeight: 600, flexShrink: 0 }}
+                              style={{ backgroundColor: '#7c3aed', fontSize: 10.5, fontWeight: 600, flexShrink: 0 }}
                             >
                               {cand.displayName?.[0]?.toUpperCase() ?? 'U'}
                             </Avatar>
@@ -318,8 +318,8 @@ export const AssigneeSuggestion: React.FC<AssigneeSuggestionProps> = ({
                             disabled={cand.userId === currentAssigneeId}
                             style={{
                               borderRadius: 6,
-                              borderColor: '#cde4fc',
-                              color: '#0075de',
+                              borderColor: '#ddd6fe',
+                              color: '#6d28d9',
                               fontWeight: 500,
                             }}
                           >

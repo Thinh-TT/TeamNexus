@@ -82,7 +82,7 @@ export const MyTasksPanel: React.FC<MyTasksPanelProps> = ({
 
   return (
     <Card
-      title="Task của tôi"
+      title="Thẻ của tôi"
       extra={
         typeof myOpenTasks === 'number' && myOpenTasks > 0 ? (
           <Flex align="center" gap={8}>

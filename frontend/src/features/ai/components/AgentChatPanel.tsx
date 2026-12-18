@@ -202,14 +202,14 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const handleSave = async () => {
     const log = await saveAnswer()
     if (log) {
-      message.success('Đã tạo đề xuất bình luận — chờ Manager duyệt trong Lịch sử AI')
+      message.success('Đã tạo đề xuất bình luận — chờ Quản lý duyệt trong Lịch sử AI')
     }
   }
 
   const handleSubmitProposal = async () => {
     const log = await submitProposal()
     if (log) {
-      message.success('Đã tạo đề xuất — chờ Manager duyệt trong Lịch sử AI')
+      message.success('Đã tạo đề xuất — chờ Quản lý duyệt trong Lịch sử AI')
     }
   }
 
@@ -250,9 +250,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: '#ffffff',
-        borderLeft: isOver ? '2px dashed #0075de' : '1px solid rgba(0,0,0,0.09)',
+        borderLeft: isOver ? '2px dashed #7c3aed' : '1px solid rgba(0,0,0,0.09)',
         boxShadow: isOver
-          ? '-4px 0 14px rgba(0, 117, 222, 0.12)'
+          ? '-4px 0 14px rgba(124, 58, 237, 0.14)'
           : '-2px 0 6px rgba(15, 23, 42, 0.03)',
         userSelect: 'none',
         transition: 'border-left 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
@@ -265,7 +265,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         style={{
           padding: '12px 14px',
           borderBottom: '1px solid rgba(0,0,0,0.09)',
-          background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
+          background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
         }}
       >
         <Space size={10}>
@@ -274,7 +274,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               width: 30,
               height: 30,
               borderRadius: 8,
-              backgroundColor: '#0075de',
+              background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
               color: '#ffffff',
               display: 'inline-flex',
               alignItems: 'center',
@@ -358,8 +358,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         data-testid="agent-chat-attach-list"
         style={{
           padding: '10px 14px',
-          borderBottom: '1px dashed #cde4fc',
-          backgroundColor: isOver ? '#f2f9ff' : '#f6f5f4',
+          borderBottom: '1px dashed #ddd6fe',
+          backgroundColor: isOver ? '#f5f3ff' : '#f6f5f4',
           transition: 'background-color 0.15s ease-in-out',
         }}
       >
@@ -369,7 +369,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           </Text>
           <Space size={6}>
             {attachments.length > 0 && (
-              <Badge count={attachments.length} style={{ backgroundColor: '#0075de' }} />
+              <Badge count={attachments.length} style={{ backgroundColor: '#7c3aed' }} />
             )}
             <Popover
               trigger="click"
@@ -483,13 +483,13 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 <Avatar
                   size={22}
                   icon={isUser ? <UserOutlined /> : <RobotOutlined />}
-                  style={{ backgroundColor: isUser ? '#0075de' : '#0075de', flexShrink: 0, fontSize: 11 }}
+                  style={{ backgroundColor: isUser ? '#0075de' : '#7c3aed', flexShrink: 0, fontSize: 11 }}
                 />
                 <div
                   style={{
                     maxWidth: '90%',
                     backgroundColor: isUser ? '#0075de' : '#ffffff',
-                    border: `1px solid ${isUser ? '#4338ca' : 'rgba(0,0,0,0.09)'}`,
+                    border: `1px solid ${isUser ? '#005bab' : 'rgba(0,0,0,0.09)'}`,
                     borderRadius: isUser ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
                     padding: '8px 11px',
                     whiteSpace: 'pre-wrap',
@@ -520,7 +520,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
 
           {streamingAnswer && (
             <Flex gap={6} align="flex-start">
-              <Avatar size={22} icon={<RobotOutlined />} style={{ backgroundColor: '#0075de', flexShrink: 0, fontSize: 11 }} />
+              <Avatar size={22} icon={<RobotOutlined />} style={{ backgroundColor: '#7c3aed', flexShrink: 0, fontSize: 11 }} />
               <div
                 aria-live="polite"
                 style={{
@@ -550,7 +550,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   </div>
                 )}
                 {streamingAnswer}
-                {isStreaming && <LoadingOutlined style={{ marginLeft: 6, color: '#0075de' }} spin />}
+                {isStreaming && <LoadingOutlined style={{ marginLeft: 6, color: '#7c3aed' }} spin />}
               </div>
             </Flex>
           )}
@@ -659,7 +659,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 ? 'Gắn ít nhất một thẻ để biết bình luận sẽ được lưu vào đâu'
                 : savable.length > 2000
                   ? 'Bình luận tối đa 2000 ký tự — câu trả lời này quá dài để lưu'
-                  : 'Lưu câu trả lời thành bình luận (cần Manager duyệt)'
+                  : 'Lưu câu trả lời thành bình luận (cần Quản lý duyệt)'
             }
           >
             <Button
@@ -711,7 +711,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
               style={
                 !input.trim() || isBusy
                   ? { backgroundColor: 'rgba(0,0,0,0.09)', borderColor: '#cbd5e1', color: '#615d59' }
-                  : { backgroundColor: '#0075de', borderColor: '#0075de' }
+                  : { backgroundColor: '#7c3aed', borderColor: '#7c3aed' }
               }
             >
               Gửi

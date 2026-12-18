@@ -32,12 +32,12 @@
 
 | Mục cổng nộp | Nội dung cần hoàn thiện | Trạng thái | Ghi chú |
 | :---: | :--- | :---: | :--- |
-| **2.2** | Nội dung và ý tưởng | ✅ Đã đóng gói | `3.121` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../preliminary-submission/01-thuyet-minh-bang-d.md) |
-| **2.3** | Cơ sở lý thuyết và công nghệ sử dụng | ✅ Đã đóng gói | `3.449` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../preliminary-submission/01-thuyet-minh-bang-d.md) |
-| **2.4** | Chức năng chính của sản phẩm | ✅ Đã đóng gói | `3.054` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../preliminary-submission/01-thuyet-minh-bang-d.md) |
+| **2.2** | Nội dung và ý tưởng | ✅ Đã đóng gói | `3.121` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
+| **2.3** | Cơ sở lý thuyết và công nghệ sử dụng | ✅ Đã đóng gói | `3.449` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
+| **2.4** | Chức năng chính của sản phẩm | ✅ Đã đóng gói | `3.054` ký tự Plain · [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md) |
 | **2.5** | Tính sáng tạo và khả năng ứng dụng, thương mại hóa | ✅ Đã đóng gói | `3.435` ký tự Plain · So sánh thị trường + B2B SaaS 3 tầng + `app.teamnexus.cloud` |
 | **2.6** | Hướng phát triển trong tương lai | ✅ Đã đóng gói | `2.743` ký tự Plain · Lộ trình 3 chặng (Flutter P18, Adaptive Distillation, Multi-Agent) |
-| **2.7** | Hình ảnh minh họa (`5/5` ảnh) & Kịch bản Video Demo sản phẩm | ✅ Đã đóng gói *(chờ quay & nộp web)* | `5/5` ảnh PNG `1920×1080` (`465–602 KB ≤ 2 MB`) tại [`preliminary-submission/assets/`](../preliminary-submission/assets/) + [`03-chu-thich-5-anh.md`](../preliminary-submission/03-chu-thich-5-anh.md) · Kịch bản Video Motion Design 3m40s tại [`02-kich-ban-video-demo-motion.md`](../preliminary-submission/02-kich-ban-video-demo-motion.md) |
+| **2.7** | Hình ảnh minh họa (`5/5` ảnh) & Kịch bản Video Demo sản phẩm | ✅ Đã đóng gói *(chờ quay & nộp web)* | `5/5` ảnh PNG `1920×1080` (`465–602 KB ≤ 2 MB`) tại [`competition/01-preliminary/assets/`](../competition/01-preliminary/assets/) + [`03-chu-thich-5-anh.md`](../competition/01-preliminary/03-chu-thich-5-anh.md) · Kịch bản Video Motion Design 3m40s tại [`02-kich-ban-video-demo-motion.md`](../competition/01-preliminary/02-kich-ban-video-demo-motion.md) |
 
 ---
 
@@ -179,9 +179,9 @@
 
 **Quyết định.** `K17` định vị nội dung ~80% trọng tâm AI (*Hybrid AI System-1/System-2*, *ONNX Distillation & Model Cascading v2*, *Semantic RAG `pgvector`*, *Unified Agent Chat 19 tools*, *Stateless MCP Server*, *Zero Direct Write*), phong cách tối giản `2.500–3.500` ký tự/mục sạch Rich Text (không backtick/bảng Markdown/LaTeX), chỉ công khai `https://app.teamnexus.cloud` (không công khai link GitHub) và mô hình B2B SaaS 3 tầng. `K18` tái dựng đồ thị Cost–Accuracy ONNX v2 từ số đo gốc (khử chồng nhãn ở ảnh `cascade_tradeoff.png` cũ) kết hợp `reliability_diagram.png` gốc và chụp trực tiếp giao diện thật trên production (chỉ đọc, không tạo/sửa dữ liệu hay lộ token).
 
-**Sản phẩm bàn giao (`project-docs/preliminary-submission/`).**
-- [`01-thuyet-minh-bang-d.md`](../preliminary-submission/01-thuyet-minh-bang-d.md): 5 mục `2.2`–`2.6` đạt chuẩn Rich Text (`3.121` / `3.449` / `3.054` / `3.435` / `2.743` ký tự Plain, đối chiếu trực tiếp 5 tiêu chí Điều 10 và so sánh Jira Rovo / Linear / Notion AI).
-- [`assets/`](../preliminary-submission/assets/) (`5/5` ảnh PNG `1920×1080`, `465–602 KB ≤ 2 MB`) & [`03-chu-thich-5-anh.md`](../preliminary-submission/03-chu-thich-5-anh.md): 1 sơ đồ kiến trúc AI, 1 biểu đồ thực nghiệm ONNX v2, 3 ảnh UI thật chụp từ `app.teamnexus.cloud` (*Kanban + Panel Hỏi AI*, *Auto-Triage 98% + Kho tri thức 413 chunks*, *MCP Server + Audit Logs 84ms + Accountability Hoàn tác + Dashboard Sức khỏe 69*).
-- [`02-kich-ban-video-demo-motion.md`](../preliminary-submission/02-kich-ban-video-demo-motion.md): Kịch bản 6 phân đoạn (`3 phút 40 giây`, `642` âm tiết lời thoại) trình diễn 4 trụ cột AI kết hợp hướng dẫn Motion Design, tiêu đề/mô tả dán mục `2.7B` và checklist chuẩn bị quay.
+**Sản phẩm bàn giao (`project-docs/competition/01-preliminary/`).**
+- [`01-thuyet-minh-bang-d.md`](../competition/01-preliminary/01-thuyet-minh-bang-d.md): 5 mục `2.2`–`2.6` đạt chuẩn Rich Text (`3.121` / `3.449` / `3.054` / `3.435` / `2.743` ký tự Plain, đối chiếu trực tiếp 5 tiêu chí Điều 10 và so sánh Jira Rovo / Linear / Notion AI).
+- [`assets/`](../competition/01-preliminary/assets/) (`5/5` ảnh PNG `1920×1080`, `465–602 KB ≤ 2 MB`) & [`03-chu-thich-5-anh.md`](../competition/01-preliminary/03-chu-thich-5-anh.md): 1 sơ đồ kiến trúc AI, 1 biểu đồ thực nghiệm ONNX v2, 3 ảnh UI thật chụp từ `app.teamnexus.cloud` (*Kanban + Panel Hỏi AI*, *Auto-Triage 98% + Kho tri thức 413 chunks*, *MCP Server + Audit Logs 84ms + Accountability Hoàn tác + Dashboard Sức khỏe 69*).
+- [`02-kich-ban-video-demo-motion.md`](../competition/01-preliminary/02-kich-ban-video-demo-motion.md): Kịch bản 6 phân đoạn (`3 phút 40 giây`, `642` âm tiết lời thoại) trình diễn 4 trụ cột AI kết hợp hướng dẫn Motion Design, tiêu đề/mô tả dán mục `2.7B` và checklist chuẩn bị quay.
 
 **Kiểm chứng & Giới hạn.** Không chỉnh sửa mã nguồn Backend/Frontend (giữ nguyên mốc nghiệm thu Phiên 17.11: `1.600/1.600` BE, `893/893` FE, `0` lỗi/cảnh báo). Đã chạy kiểm tra tự động độ dài ký tự, chuẩn Rich Text, dung lượng 5 ảnh (`<= 2 MB`) và kiểm tra thị giác từng ảnh. `L7` Bước dán hồ sơ lên cổng `itgottalent.hutech.edu.vn`, xác minh đủ `02–04` thành viên đội theo Điều 3 & 6 thể lệ và quay dựng video theo kịch bản `02-kich-ban-video-demo-motion.md` do người dùng hoàn tất trước hạn `22/12/2026`.

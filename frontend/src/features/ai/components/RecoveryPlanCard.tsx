@@ -105,11 +105,11 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
   const renderKindIcon = () => {
     switch (kind) {
       case 'ReassignTask':
-        return <UserOutlined style={{ fontSize: 16, color: '#0075de' }} />
+        return <UserOutlined style={{ fontSize: 16, color: '#7c3aed' }} />
       case 'ExtendDeadline':
         return <CalendarOutlined style={{ fontSize: 16, color: '#10b981' }} />
       case 'SplitSubtasks':
-        return <BranchesOutlined style={{ fontSize: 16, color: '#0075de' }} />
+        return <BranchesOutlined style={{ fontSize: 16, color: '#7c3aed' }} />
       case 'EscalateManager':
       default:
         return <ExclamationCircleOutlined style={{ fontSize: 16, color: '#f59e0b' }} />
@@ -137,7 +137,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
       size="small"
       style={{
         borderRadius: 10,
-        borderColor: '#cde4fc',
+        borderColor: '#ddd6fe',
         background: 'linear-gradient(180deg, #faf5ff 0%, #ffffff 100%)',
         boxShadow: '0 2px 8px rgba(124, 58, 237, 0.06)',
         marginBottom: 8,
@@ -157,9 +157,9 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
               style={{
                 padding: '5px 7px',
                 borderRadius: 8,
-                backgroundColor: '#f2f9ff',
-                border: '1px solid #cde4fc',
-                color: '#0075de',
+                backgroundColor: '#f5f3ff',
+                border: '1px solid #ddd6fe',
+                color: '#7c3aed',
                 display: 'flex',
                 alignItems: 'center',
               }}
@@ -305,7 +305,7 @@ export const RecoveryPlanCard: React.FC<RecoveryPlanCardProps> = ({
                 size="small"
                 onClick={handleUndo}
                 loading={isActing}
-                icon={<UndoOutlined style={{ color: '#0075de' }} />}
+                icon={<UndoOutlined style={{ color: '#7c3aed' }} />}
                 style={{ borderRadius: 6 }}
               >
                 Hoàn tác (Undo)

@@ -228,7 +228,7 @@ describe('KnowledgeBasePage (Phase 14.7 §B)', () => {
 
     // The wording matters: an action was queued, the document was NOT written.
     expect(
-      await screen.findByText(/chờ Manager duyệt/)
+      await screen.findByText(/chờ Quản lý duyệt/)
     ).toBeInTheDocument()
   })
 
@@ -275,7 +275,7 @@ describe('KnowledgeBasePage (Phase 14.7 §B)', () => {
     await waitFor(() => expect(mocked.deleteDocument).toHaveBeenCalledWith(wsId, 'doc-1'))
     // The row is still there: the document is only removed once a Manager approves.
     expect(screen.getByText('Quy trình rà soát bảo mật')).toBeInTheDocument()
-    expect(screen.getByText(/chờ Manager duyệt/)).toBeInTheDocument()
+    expect(screen.getByText(/chờ Quản lý duyệt/)).toBeInTheDocument()
   })
 
   it('hides the write controls from a plain Member', async () => {

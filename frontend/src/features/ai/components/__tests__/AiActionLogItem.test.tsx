@@ -74,8 +74,8 @@ describe('AiActionLogItem', () => {
     )
 
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument()
-    expect(screen.getByText('Tạo sub-tasks đề xuất')).toBeInTheDocument()
-    expect(screen.getByText('2 tasks')).toBeInTheDocument()
+    expect(screen.getByText('Tạo thẻ con đề xuất')).toBeInTheDocument()
+    expect(screen.getByText('2 thẻ')).toBeInTheDocument()
     expect(screen.getByText('Thinh-TT')).toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: /Duyệt & áp dụng/i })).toBeInTheDocument()
@@ -176,7 +176,7 @@ describe('AiActionLogItem', () => {
     })
   })
 
-  it('renders "Tạo board từ mẫu AI" label for action CreateBoardFromTemplate', () => {
+  it('renders "Tạo bảng từ mẫu AI" label for action CreateBoardFromTemplate', () => {
     const templateLog: AiActionLog = {
       ...mockPendingLog,
       action: 'CreateBoardFromTemplate',
@@ -192,7 +192,7 @@ describe('AiActionLogItem', () => {
       />
     )
 
-    expect(screen.getByText('Tạo board từ mẫu AI')).toBeInTheDocument()
+    expect(screen.getByText('Tạo bảng từ mẫu AI')).toBeInTheDocument()
   })
 
   it('displays custom Popconfirm description for CreateBoardFromTemplate when Undo is clicked', async () => {
@@ -262,7 +262,7 @@ describe('AiActionLogItem', () => {
     )
 
     expect(screen.getByText('Tự động chuyển thẻ (GitHub PR)')).toBeInTheDocument()
-    expect(screen.queryByText('0 tasks')).not.toBeInTheDocument()
+    expect(screen.queryByText('0 thẻ')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Hoàn tác hành động/i })).toBeInTheDocument()
   })
 
@@ -277,7 +277,7 @@ describe('AiActionLogItem', () => {
     )
 
     expect(screen.getByText('Tạo thẻ từ GitHub Issue')).toBeInTheDocument()
-    expect(screen.getByText('1 tasks')).toBeInTheDocument()
+    expect(screen.getByText('1 thẻ')).toBeInTheDocument()
   })
 
   it('describes the GitHub basis instead of rendering an empty description', async () => {

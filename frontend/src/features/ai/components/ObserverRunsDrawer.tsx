@@ -89,7 +89,7 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                 onClick={closeRun}
               />
             ) : (
-              <RadarChartOutlined style={{ color: '#0075de', fontSize: 18 }} />
+              <RadarChartOutlined style={{ color: '#7c3aed', fontSize: 18 }} />
             )}
             <Typography.Text strong style={{ fontSize: 16 }}>
               {selectedRun ? 'Chi tiết đợt quét' : 'AI Observer — Lịch sử quét'}
@@ -119,7 +119,11 @@ export const ObserverRunsDrawer: React.FC<ObserverRunsDrawerProps> = ({
                     type="primary"
                     icon={<PlayCircleOutlined />}
                     loading={status === 'scanning'}
-                    style={{ backgroundColor: '#0075de', borderRadius: 6 }}
+                    style={{
+                      background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+                      borderColor: '#6d28d9',
+                      borderRadius: 6,
+                    }}
                   >
                     Quét ngay
                   </Button>

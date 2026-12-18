@@ -92,7 +92,7 @@ export const WorkspaceActivityPage: React.FC = () => {
   const boardNameMap = new Map(boards.map((b) => [b.id, b.name]))
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container" style={{ maxWidth: 920 }}>

@@ -29,6 +29,7 @@ import type {
   AiActionStatus,
 } from '../types/aiAction.types'
 import { formatDateTime, getUndoConfirmDescription } from '../utils/aiActionHelpers'
+import { getTaskPriorityMeta } from '../../board/utils/taskPriority'
 import { RecoveryPlanCard } from './RecoveryPlanCard'
 
 const { Text, Paragraph } = Typography
@@ -38,8 +39,8 @@ const { Text, Paragraph } = Typography
  * actions, and the old chain silently fell through to the raw identifier ("GitHubPrMoveTask") in the UI.
  */
 const ACTION_LABELS: Record<string, string> = {
-  CreateSubtasks: 'Tạo sub-tasks đề xuất',
-  CreateBoardFromTemplate: 'Tạo board từ mẫu AI',
+  CreateSubtasks: 'Tạo thẻ con đề xuất',
+  CreateBoardFromTemplate: 'Tạo bảng từ mẫu AI',
   RecoveryPlan: 'Kế hoạch phục hồi (AI Observer)',
   UpdateTaskFields: 'Cập nhật thẻ (AI đề xuất)',
   MoveTaskToColumn: 'Di chuyển thẻ (AI đề xuất)',
@@ -301,7 +302,7 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
             )}
             {log.taskCount > 0 && (
               <Tag color="blue" style={{ borderRadius: 10 }}>
-                {log.taskCount} tasks
+                {log.taskCount} thẻ
               </Tag>
             )}
           </Space>
@@ -338,7 +339,7 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
                   : 'Xử lý bởi:'}
               </span>
               <Text strong style={{ fontSize: 12, color: '#334155' }}>
-                {log.decidedByName || 'Manager'}
+                {log.decidedByName || 'Quản lý'}
               </Text>
               <span>• {formatDateTime(log.decidedAt)}</span>
             </Space>
@@ -408,55 +409,50 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
                 {detail.afterSnapshot?.tasks && detail.afterSnapshot.tasks.length > 0 && (
                   <div>
                     <Text strong style={{ fontSize: 12.5, color: '#475569' }}>
-                      Danh sách sub-tasks ({detail.afterSnapshot.tasks.length}):
+                      Danh sách thẻ con ({detail.afterSnapshot.tasks.length}):
                     </Text>
                     <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {detail.afterSnapshot.tasks.map((task, idx) => (
-                        <div
-                          key={idx}
-                          style={{
-                            padding: '6px 10px',
-                            backgroundColor: '#ffffff',
-                            borderRadius: 6,
-                            border: '1px solid #e2e8f0',
-                            fontSize: 12.5,
-                          }}
-                        >
-                          <Flex justify="space-between" align="center">
-                            <Text strong>{task.title}</Text>
-                            {task.priority && (
-                              <Tag
-                                color={
-                                  task.priority === 'Urgent'
-                                    ? 'red'
-                                    : task.priority === 'High'
-                                    ? 'orange'
-                                    : task.priority === 'Medium'
-                                    ? 'blue'
-                                    : 'default'
-                                }
-                                style={{ margin: 0, fontSize: 11 }}
-                              >
-                                {task.priority}
-                              </Tag>
-                            )}
-                          </Flex>
-                          {task.description && (
-                            <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
-                              {task.description}
-                            </div>
-                          )}
-                          {task.labels && task.labels.length > 0 && (
-                            <Space size={4} wrap style={{ marginTop: 4 }}>
-                              {task.labels.map((lbl, lIdx) => (
-                                <Tag key={lIdx} style={{ fontSize: 10.5, borderRadius: 8, margin: 0 }}>
-                                  {lbl.name}
+                      {detail.afterSnapshot.tasks.map((task, idx) => {
+                        const priorityMeta = getTaskPriorityMeta(task.priority)
+                        return (
+                          <div
+                            key={idx}
+                            style={{
+                              padding: '6px 10px',
+                              backgroundColor: '#ffffff',
+                              borderRadius: 6,
+                              border: '1px solid #e2e8f0',
+                              fontSize: 12.5,
+                            }}
+                          >
+                            <Flex justify="space-between" align="center">
+                              <Text strong>{task.title}</Text>
+                              {task.priority && (
+                                <Tag
+                                  color={priorityMeta?.color ?? 'default'}
+                                  style={{ margin: 0, fontSize: 11 }}
+                                >
+                                  {priorityMeta?.label ?? task.priority}
                                 </Tag>
-                              ))}
-                            </Space>
-                          )}
-                        </div>
-                      ))}
+                              )}
+                            </Flex>
+                            {task.description && (
+                              <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                                {task.description}
+                              </div>
+                            )}
+                            {task.labels && task.labels.length > 0 && (
+                              <Space size={4} wrap style={{ marginTop: 4 }}>
+                                {task.labels.map((lbl, lIdx) => (
+                                  <Tag key={lIdx} style={{ fontSize: 10.5, borderRadius: 8, margin: 0 }}>
+                                    {lbl.name}
+                                  </Tag>
+                                ))}
+                              </Space>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 )}
@@ -486,12 +482,17 @@ export const AiActionLogItem: React.FC<AiActionLogItemProps> = ({
                                 <Text strong>{detail.afterSnapshot.title || '(trống)'}</Text>
                               </div>
                             )}
-                            {detail.afterSnapshot.priority !== undefined && (
-                              <div>
-                                <Text type="secondary">Độ ưu tiên: </Text>
-                                <Tag style={{ margin: 0 }}>{detail.afterSnapshot.priority}</Tag>
-                              </div>
-                            )}
+                            {detail.afterSnapshot.priority !== undefined && (() => {
+                              const priorityMeta = getTaskPriorityMeta(detail.afterSnapshot.priority)
+                              return (
+                                <div>
+                                  <Text type="secondary">Độ ưu tiên: </Text>
+                                  <Tag color={priorityMeta?.color ?? 'default'} style={{ margin: 0 }}>
+                                    {priorityMeta?.label ?? detail.afterSnapshot.priority ?? '(không đặt)'}
+                                  </Tag>
+                                </div>
+                              )
+                            })()}
                             {detail.afterSnapshot.dueDate !== undefined && (
                               <div>
                                 <Text type="secondary">Hạn chót: </Text>

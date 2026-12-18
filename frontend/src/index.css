@@ -1,6 +1,6 @@
 :root {
   /* Notion Calm Workspace (Light-first) — Design Tokens */
-  --tn-bg-canvas: #ffffff;
+  --tn-bg-canvas: #f8fafc;
   --tn-bg-surface: #ffffff;
   --tn-bg-subtle: #f6f5f4;
   --tn-bg-sidebar: #f7f6f3;
@@ -22,12 +22,14 @@
   --tn-primary-bg: #f2f9ff;
   --tn-primary-border: #cde4fc;
 
-  /* AI Accent (Harmonized with Primary Blue & Soft Warm Surface) */
-  --tn-ai-accent: #0075de;
-  --tn-ai-accent-hover: #005bab;
-  --tn-ai-bg: #f2f9ff;
-  --tn-ai-border: #cde4fc;
-  --tn-ai-glow: 0 2px 8px rgba(0, 117, 222, 0.08);
+  /* AI Brand Accent (Electric Violet) */
+  --tn-ai-accent: #7c3aed;
+  --tn-ai-accent-hover: #6d28d9;
+  --tn-ai-accent-strong: #4f46e5;
+  --tn-ai-gradient: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%);
+  --tn-ai-bg: #f5f3ff;
+  --tn-ai-border: #ddd6fe;
+  --tn-ai-glow: 0 4px 14px rgba(124, 58, 237, 0.16);
 
   /* Light-Violet Glass Surfaces (NexusLogo Purple Ribbon Palette #C084FC -> #8B5CF6 -> #6D28D9) */
   --tn-violet-glass-bg: linear-gradient(
@@ -108,7 +110,7 @@ pre,
 .tn-page-container {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 28px 32px;
+  padding: 28px 32px 96px;
   width: 100%;
 }
 
@@ -161,6 +163,7 @@ pre,
   border: 1px solid var(--tn-border);
   border-radius: var(--tn-radius-lg);
   padding: 14px 16px;
+  box-shadow: var(--tn-shadow-sm);
 }
 
 .tn-live-dot {

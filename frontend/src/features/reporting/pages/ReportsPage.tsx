@@ -113,7 +113,7 @@ export const ReportsPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       {/* App Header */}
       <AppHeader workspaceId={workspaceId} />
 
