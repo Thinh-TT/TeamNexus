@@ -241,7 +241,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                   type="primary"
                   key="close"
                   onClick={handleClose}
-                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#0075de' }}
+                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
                 >
                   Đóng
                 </Button>,
@@ -281,7 +281,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
           {currentStatus === 'Undone' && (
             <Result
               status="info"
-              icon={<RollbackOutlined style={{ color: '#0075de' }} />}
+              icon={<RollbackOutlined style={{ color: '#7c3aed' }} />}
               title="Đã hoàn tác hành động thành công"
               subTitle={
                 <div style={{ maxWidth: 540, margin: '0 auto', textAlign: 'center' }}>
@@ -295,7 +295,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                   type="primary"
                   key="close"
                   onClick={handleClose}
-                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#0075de' }}
+                  style={{ borderRadius: 8, minWidth: 100, backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
                 >
                   Đóng
                 </Button>,
@@ -345,12 +345,12 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
               title="Tóm tắt đề xuất từ AI:"
               description={summary}
               type="info"
-              icon={<RobotOutlined style={{ color: '#0075de', fontSize: 16 }} />}
+              icon={<RobotOutlined style={{ color: '#7c3aed', fontSize: 16 }} />}
               showIcon
               style={{
                 borderRadius: 8,
-                backgroundColor: '#eff6ff',
-                borderColor: '#bfdbfe',
+                backgroundColor: '#f5f3ff',
+                borderColor: '#ddd6fe',
               }}
             />
           )}
@@ -494,9 +494,9 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
         <div
           style={{
             padding: '12px 16px',
-            background: 'linear-gradient(135deg, #f2f9ff 0%, #f2f9ff 100%)',
+            background: 'linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%)',
             borderRadius: 8,
-            border: '1px solid #e0e7ff',
+            border: '1px solid #ddd6fe',
           }}
         >
           <Flex align="center" gap={10}>
@@ -505,7 +505,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
                 width: 36,
                 height: 36,
                 borderRadius: '50%',
-                backgroundColor: '#0075de',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -616,12 +616,17 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
             loading={status === 'generating'}
             onClick={handleGenerate}
             disabled={!description.trim() || status === 'generating'}
-            style={{
-              backgroundColor: '#0075de',
-              borderRadius: 8,
-              fontWeight: 600,
-              minWidth: 160,
-            }}
+            style={
+              !description.trim() || status === 'generating'
+                ? { borderRadius: 8, fontWeight: 600, minWidth: 160 }
+                : {
+                    background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+                    borderColor: '#6d28d9',
+                    borderRadius: 8,
+                    fontWeight: 600,
+                    minWidth: 160,
+                  }
+            }
           >
             {status === 'generating' ? 'AI đang phân tích...' : 'Tạo đề xuất với AI'}
           </Button>
@@ -634,7 +639,7 @@ export const SmartSetupModal: React.FC<SmartSetupModalProps> = ({
     <Modal
       title={
         <Space size={8}>
-          <RobotOutlined style={{ color: '#0075de', fontSize: 18 }} />
+          <RobotOutlined style={{ color: '#7c3aed', fontSize: 18 }} />
           <span>AI Smart Setup</span>
         </Space>
       }

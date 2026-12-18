@@ -512,3 +512,10 @@ reports/
 
 TeamNexus.mdj
 TeamNexus.mdj.bak
+
+# ---- Video demo artifacts (HyperFrames renders, raw captures & caches) ----
+videos/**/renders/
+videos/**/captures/
+videos/**/.hyperframes/
+videos/**/.media/
+videos/**/node_modules/

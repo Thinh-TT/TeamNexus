@@ -86,7 +86,7 @@ export const ToolActivityAccordion: React.FC<ToolActivityAccordionProps> = ({
       >
         <Flex align="center" gap={7} style={{ minWidth: 0 }}>
           {runningCount > 0 ? (
-            <LoadingOutlined style={{ color: '#0075de', fontSize: 12 }} spin />
+            <LoadingOutlined style={{ color: '#7c3aed', fontSize: 12 }} spin />
           ) : hasError ? (
             <CloseCircleFilled style={{ color: '#dd5b00', fontSize: 12 }} />
           ) : (
@@ -134,7 +134,7 @@ export const ToolActivityAccordion: React.FC<ToolActivityAccordionProps> = ({
               >
                 <Flex align="flex-start" gap={6} style={{ minWidth: 0, flex: 1 }}>
                   {step.status === 'running' ? (
-                    <LoadingOutlined style={{ color: '#0075de', fontSize: 11, marginTop: 3 }} spin />
+                    <LoadingOutlined style={{ color: '#7c3aed', fontSize: 11, marginTop: 3 }} spin />
                   ) : step.isError ? (
                     <CloseCircleFilled style={{ color: '#c9372c', fontSize: 11, marginTop: 3 }} />
                   ) : (

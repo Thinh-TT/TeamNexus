@@ -113,7 +113,7 @@ export const TaskSearchPage: React.FC = () => {
   )
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container" style={{ maxWidth: 1040 }}>

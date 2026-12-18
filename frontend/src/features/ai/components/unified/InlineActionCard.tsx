@@ -9,6 +9,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import { Button, Card, Flex, Input, Space, Tag, Typography } from 'antd'
+import { getTaskPriorityMeta } from '../../../board/utils/taskPriority'
 import type { AgentInlineActionCard, AgentRunInlineCard } from '../../types/unifiedAgentChat.types'
 
 const { Text } = Typography
@@ -107,16 +108,24 @@ export const InlineActionCard: React.FC<InlineActionCardProps> = ({
               border: '1px solid rgba(0,0,0,0.06)',
             }}
           >
-            {previewTasks.slice(0, 5).map((t, idx) => (
-              <Flex key={idx} justify="space-between" align="center" gap={8} style={{ fontSize: 11.5, padding: '2px 0' }}>
-                <Text ellipsis style={{ color: '#1e293b', flex: 1 }}>
-                  • {t.title}
-                </Text>
-                {t.priority && (
-                  <Tag style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>{t.priority}</Tag>
-                )}
-              </Flex>
-            ))}
+            {previewTasks.slice(0, 5).map((t, idx) => {
+              const priorityMeta = getTaskPriorityMeta(t.priority)
+              return (
+                <Flex key={idx} justify="space-between" align="center" gap={8} style={{ fontSize: 11.5, padding: '2px 0' }}>
+                  <Text ellipsis style={{ color: '#1e293b', flex: 1 }}>
+                    • {t.title}
+                  </Text>
+                  {t.priority && (
+                    <Tag
+                      color={priorityMeta?.color ?? 'default'}
+                      style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}
+                    >
+                      {priorityMeta?.label ?? t.priority}
+                    </Tag>
+                  )}
+                </Flex>
+              )
+            })}
             {previewTasks.length > 5 && (
               <Text type="secondary" style={{ fontSize: 11 }}>
                 +{previewTasks.length - 5} thẻ khác...

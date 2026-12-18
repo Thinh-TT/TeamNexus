@@ -224,7 +224,7 @@ export const UnifiedAgentChatPanel: React.FC<UnifiedAgentChatPanelProps> = ({
     const truncated = text.length > 2000 ? text.slice(0, 2000) : text
     const log = await saveComment(attachments[0].taskId, truncated)
     if (log) {
-      message.success('Đã tạo đề xuất bình luận — chờ Manager duyệt')
+      message.success('Đã tạo đề xuất bình luận — chờ Quản lý duyệt')
     }
   }
 

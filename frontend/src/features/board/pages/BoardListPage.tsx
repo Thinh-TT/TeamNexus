@@ -139,7 +139,7 @@ export const BoardListPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       {/* Top Header */}
       <AppHeader workspaceId={workspaceId} />
 
@@ -166,26 +166,31 @@ export const BoardListPage: React.FC = () => {
               {isManagerOrAdmin && (
                 <>
                   <Button
-                    icon={<HistoryOutlined />}
+                    icon={<HistoryOutlined style={{ color: '#7c3aed' }} />}
                     data-testid="workspace-ai-history-btn"
-                    style={{ borderRadius: 6, borderColor: 'rgba(0, 0, 0, 0.12)', color: '#191919' }}
+                    style={{
+                      borderRadius: 6,
+                      borderColor: 'rgba(0, 0, 0, 0.12)',
+                      color: '#191919',
+                      backgroundColor: '#ffffff',
+                    }}
                     onClick={() => setAiHistoryOpen(true)}
                   >
                     Lịch sử AI
                   </Button>
                   <Button
-                    icon={<RobotOutlined />}
+                    icon={<RobotOutlined style={{ color: '#7c3aed' }} />}
                     data-testid="board-template-btn"
                     style={{
                       borderRadius: 6,
-                      borderColor: 'rgba(0, 0, 0, 0.12)',
-                      backgroundColor: '#f6f5f4',
-                      color: '#191919',
-                      fontWeight: 500,
+                      borderColor: '#ddd6fe',
+                      backgroundColor: '#f5f3ff',
+                      color: '#6d28d9',
+                      fontWeight: 600,
                     }}
                     onClick={() => setAiTemplateModalOpen(true)}
                   >
-                    Tạo board bằng AI
+                    Tạo bảng bằng AI
                   </Button>
                   <Button
                     type="primary"

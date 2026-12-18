@@ -1,0 +1,79 @@
+{
+  "voice": "vi-VN-NamMinhNeural",
+  "rate": "+2%",
+  "total_duration": 220.48,
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "Hook & Bài toán",
+      "wav": "assets/audio/vo/scene-01.wav",
+      "scene_start": 0.0,
+      "scene_duration": 30.0,
+      "audio_start": 0.6,
+      "audio_local_start": 0.6,
+      "audio_duration": 25.644,
+      "tail_gap": 3.76,
+      "target_slot_s": 30.0
+    },
+    {
+      "id": "scene-02",
+      "title": "Trụ cột 1: Hybrid AI & Phân tầng ONNX",
+      "wav": "assets/audio/vo/scene-02.wav",
+      "scene_start": 30.0,
+      "scene_duration": 45.0,
+      "audio_start": 30.6,
+      "audio_local_start": 0.6,
+      "audio_duration": 42.54,
+      "tail_gap": 1.86,
+      "target_slot_s": 45.0
+    },
+    {
+      "id": "scene-03",
+      "title": "Trụ cột 2: Trợ lý AI hợp nhất & Kho tri thức ngữ nghĩa",
+      "wav": "assets/audio/vo/scene-03.wav",
+      "scene_start": 75.0,
+      "scene_duration": 45.0,
+      "audio_start": 75.6,
+      "audio_local_start": 0.6,
+      "audio_duration": 34.836,
+      "tail_gap": 9.56,
+      "target_slot_s": 45.0
+    },
+    {
+      "id": "scene-04",
+      "title": "Trụ cột 3: Máy chủ MCP không trạng thái",
+      "wav": "assets/audio/vo/scene-04.wav",
+      "scene_start": 120.0,
+      "scene_duration": 45.0,
+      "audio_start": 120.6,
+      "audio_local_start": 0.6,
+      "audio_duration": 34.596,
+      "tail_gap": 9.8,
+      "target_slot_s": 45.0
+    },
+    {
+      "id": "scene-05",
+      "title": "Trụ cột 4: Lớp giải trình AI & Bộ giám sát tự động",
+      "wav": "assets/audio/vo/scene-05.wav",
+      "scene_start": 165.0,
+      "scene_duration": 35.48,
+      "audio_start": 165.6,
+      "audio_local_start": 0.6,
+      "audio_duration": 33.876,
+      "tail_gap": 1.0,
+      "target_slot_s": 35.0
+    },
+    {
+      "id": "scene-06",
+      "title": "Kết & Bằng chứng triển khai thực tế",
+      "wav": "assets/audio/vo/scene-06.wav",
+      "scene_start": 200.48,
+      "scene_duration": 20.0,
+      "audio_start": 201.08,
+      "audio_local_start": 0.6,
+      "audio_duration": 17.7,
+      "tail_gap": 1.7,
+      "target_slot_s": 20.0
+    }
+  ]
+}

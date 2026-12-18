@@ -128,7 +128,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container">
@@ -182,13 +182,15 @@ export const WorkspaceSettingsPage: React.FC = () => {
                       style={{
                         borderRadius: 10,
                         border: '1px solid rgba(0, 0, 0, 0.09)',
-                        backgroundColor: '#f6f5f4',
+                        borderTop: '3px solid #0075de',
+                        backgroundColor: '#ffffff',
+                        boxShadow: 'var(--tn-shadow-sm)',
                       }}
                     >
                       <Statistic
                         title="Số thành viên"
                         value={detail.memberCount}
-                        prefix={<TeamOutlined style={{ color: '#615d59' }} />}
+                        prefix={<TeamOutlined style={{ color: '#0075de' }} />}
                       />
                     </Card>
                   </Col>
@@ -197,13 +199,15 @@ export const WorkspaceSettingsPage: React.FC = () => {
                       style={{
                         borderRadius: 10,
                         border: '1px solid rgba(0, 0, 0, 0.09)',
-                        backgroundColor: '#f6f5f4',
+                        borderTop: '3px solid #4f46e5',
+                        backgroundColor: '#ffffff',
+                        boxShadow: 'var(--tn-shadow-sm)',
                       }}
                     >
                       <Statistic
                         title="Số bảng Kanban"
                         value={detail.boardCount}
-                        prefix={<ProjectOutlined style={{ color: '#615d59' }} />}
+                        prefix={<ProjectOutlined style={{ color: '#4f46e5' }} />}
                       />
                     </Card>
                   </Col>
@@ -212,7 +216,11 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   <Col xs={24}>
                     <Card
                       title="Thông tin chung"
-                      style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
+                      style={{
+                        borderRadius: 10,
+                        border: '1px solid rgba(0, 0, 0, 0.09)',
+                        boxShadow: 'var(--tn-shadow-sm)',
+                      }}
                     >
                       <Descriptions bordered column={{ xs: 1, sm: 2 }}>
                         <Descriptions.Item label="Tên không gian làm việc" span={{ xs: 1, sm: 2 }}>
@@ -300,7 +308,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
               key: 'mcp',
               label: (
                 <Space size={6} data-testid="workspace-mcp-tab">
-                  <RobotOutlined />
+                  <RobotOutlined style={{ color: activeTab === 'mcp' ? '#7c3aed' : undefined }} />
                   <span>MCP Server</span>
                 </Space>
               ),

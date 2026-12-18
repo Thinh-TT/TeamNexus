@@ -142,7 +142,7 @@ export const WorkspaceShell: React.FC = () => {
         height: '100vh',
         width: '100%',
         overflow: 'hidden',
-        backgroundColor: 'var(--tn-bg-canvas, #ffffff)',
+        backgroundColor: 'var(--tn-bg-canvas, #f8fafc)',
       }}
       data-testid="workspace-shell"
     >
@@ -430,7 +430,7 @@ export const WorkspaceShell: React.FC = () => {
           overflowX: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--tn-bg-canvas, #f8fafc)',
         }}
       >
         <WorkspaceContext.Provider value={{ workspaceId, workspaceName }}>

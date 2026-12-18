@@ -22,6 +22,7 @@ import {
   RobotOutlined,
 } from '@ant-design/icons'
 import { useBoardTemplate } from '../hooks/useBoardTemplate'
+import { getTaskPriorityMeta } from '../../board/utils/taskPriority'
 
 const { Text, Paragraph } = Typography
 
@@ -30,13 +31,6 @@ interface BoardTemplateModalProps {
   onClose: () => void
   workspaceId: string
   onCreated?: () => void
-}
-
-const PRIORITY_COLORS: Record<string, string> = {
-  Urgent: 'red',
-  High: 'orange',
-  Medium: 'blue',
-  Low: 'default',
 }
 
 export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
@@ -101,7 +95,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
     if (!proposal) return
     const result = await confirm()
     if (result) {
-      message.success('Đã tạo đề xuất — chờ Manager duyệt trong Lịch sử AI')
+      message.success('Đã tạo đề xuất — chờ Quản lý duyệt trong Lịch sử AI')
       onCreated?.()
       handleCancel()
     }
@@ -117,7 +111,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
       destroyOnHidden
       title={
         <Space size={8}>
-          <RobotOutlined style={{ color: '#0075de', fontSize: 18 }} />
+          <RobotOutlined style={{ color: '#7c3aed', fontSize: 18 }} />
           <span>Tạo Bảng Công Việc Bằng AI (AI Board Template)</span>
         </Space>
       }
@@ -139,7 +133,10 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                 type="primary"
                 onClick={handleConfirm}
                 loading={isConfirming}
-                style={{ backgroundColor: '#0075de' }}
+                style={{
+                  background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+                  borderColor: '#6d28d9',
+                }}
               >
                 Xác nhận tạo
               </Button>
@@ -155,7 +152,14 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
               onClick={handleGenerate}
               loading={isGenerating}
               disabled={descriptionInput.trim().length < 20}
-              style={{ backgroundColor: '#0075de' }}
+              style={
+                descriptionInput.trim().length >= 20
+                  ? {
+                      background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+                      borderColor: '#6d28d9',
+                    }
+                  : undefined
+              }
             >
               Tạo mẫu đề xuất
             </Button>
@@ -315,14 +319,17 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
                         <Text strong style={{ fontSize: 13 }}>
                           {task.title}
                         </Text>
-                        {task.priority && (
-                          <Tag
-                            color={PRIORITY_COLORS[task.priority] || 'default'}
-                            style={{ margin: 0, fontSize: 11 }}
-                          >
-                            {task.priority}
-                          </Tag>
-                        )}
+                        {task.priority && (() => {
+                          const priorityMeta = getTaskPriorityMeta(task.priority)
+                          return (
+                            <Tag
+                              color={priorityMeta?.color ?? 'default'}
+                              style={{ margin: 0, fontSize: 11 }}
+                            >
+                              {priorityMeta?.label ?? task.priority}
+                            </Tag>
+                          )
+                        })()}
                       </Flex>
 
                       {task.description && (

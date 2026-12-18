@@ -280,7 +280,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       ),
     },
     {
-      title: 'Scopes',
+      title: 'Phạm vi quyền',
       dataIndex: 'allowedScopes',
       key: 'allowedScopes',
       width: 145,
@@ -396,7 +396,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       ),
     },
     {
-      title: 'Token / Client',
+      title: 'Token / Ứng dụng',
       key: 'token',
       render: (_, record) => (
         <Flex vertical gap={2}>
@@ -412,7 +412,7 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
       ),
     },
     {
-      title: 'Method / Tool',
+      title: 'Phương thức / Công cụ',
       key: 'target',
       render: (_, record) => (
         <Flex vertical gap={2}>
@@ -558,7 +558,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
           header: { paddingBlock: 12, minHeight: 'auto' },
           title: { whiteSpace: 'normal', overflow: 'visible', paddingBlock: 0 },
         }}
-        style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
+        style={{
+          borderRadius: 10,
+          border: '1px solid rgba(0, 0, 0, 0.09)',
+          boxShadow: 'var(--tn-shadow-sm)',
+        }}
       >
         <Flex vertical gap={12}>
           {!mcpEnabled && (
@@ -622,7 +626,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
             <span>API Tokens ({tokens.length})</span>
           </Space>
         }
-        style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
+        style={{
+          borderRadius: 10,
+          border: '1px solid rgba(0, 0, 0, 0.09)',
+          boxShadow: 'var(--tn-shadow-sm)',
+        }}
       >
         <Table<McpTokenResponse>
           rowKey="id"
@@ -668,7 +676,11 @@ export const McpServerSection: React.FC<McpServerSectionProps> = ({
           header: { paddingBlock: 12, minHeight: 'auto' },
           title: { whiteSpace: 'normal', overflow: 'visible', paddingBlock: 0 },
         }}
-        style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}
+        style={{
+          borderRadius: 10,
+          border: '1px solid rgba(0, 0, 0, 0.09)',
+          boxShadow: 'var(--tn-shadow-sm)',
+        }}
       >
         <Flex vertical gap={12}>
           <Table<McpAuditLogResponse>

@@ -17,7 +17,7 @@ const notionCalmTheme = {
     colorError: '#c9372c',
     colorTextBase: '#191919',
     colorTextSecondary: '#615d59',
-    colorBgLayout: '#ffffff',
+    colorBgLayout: '#f8fafc',
     colorBgContainer: '#ffffff',
     colorBorder: '#e5e3de',
     colorBorderSecondary: '#efede9',

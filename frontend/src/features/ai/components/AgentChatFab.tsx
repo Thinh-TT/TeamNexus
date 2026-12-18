@@ -42,7 +42,7 @@ export const AgentChatFab: React.FC<AgentChatFabProps> = ({ open, attachedCount,
         <Button
           shape="circle"
           size="large"
-          icon={open ? <CloseOutlined /> : <RobotOutlined style={{ color: '#0075de' }} />}
+          icon={open ? <CloseOutlined /> : <RobotOutlined style={{ color: '#7c3aed' }} />}
           onClick={onToggle}
           data-testid="agent-chat-fab"
           aria-label={open ? 'Đóng AI Agent Chat' : 'Mở AI Agent Chat của bảng'}

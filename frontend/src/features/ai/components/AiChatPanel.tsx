@@ -60,7 +60,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
   const handleSave = async (contentToSave: string) => {
     try {
       await saveAnswer(contentToSave)
-      message.success('Đã tạo đề xuất — chờ Manager duyệt trong Lịch sử AI')
+      message.success('Đã tạo đề xuất — chờ Quản lý duyệt trong Lịch sử AI')
     } catch {
       // Error handled in hook and error state
     }
@@ -99,7 +99,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
               border: '1px dashed #cbd5e1',
             }}
           >
-            <RobotOutlined style={{ fontSize: 28, color: '#0075de', marginBottom: 8 }} />
+            <RobotOutlined style={{ fontSize: 28, color: '#7c3aed', marginBottom: 8 }} />
             <div style={{ fontWeight: 600, color: '#334155', marginBottom: 4 }}>
               Hỏi AI về nhiệm vụ này
             </div>
@@ -140,7 +140,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
                 size={28}
                 icon={isUser ? <UserOutlined /> : <RobotOutlined />}
                 style={{
-                  backgroundColor: isUser ? '#3b82f6' : '#0075de',
+                  backgroundColor: isUser ? '#0075de' : '#7c3aed',
                   flexShrink: 0,
                 }}
               />
@@ -171,7 +171,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
                       title={
                         msg.content.length > 2000
                           ? 'Bình luận tối đa 2000 ký tự — câu trả lời này quá dài để lưu'
-                          : 'Lưu câu trả lời này thành bình luận (cần Manager duyệt)'
+                          : 'Lưu câu trả lời này thành bình luận (cần Quản lý duyệt)'
                       }
                     >
                       <Button
@@ -200,14 +200,14 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
             <Avatar
               size={28}
               icon={<RobotOutlined />}
-              style={{ backgroundColor: '#0075de', flexShrink: 0 }}
+              style={{ backgroundColor: '#7c3aed', flexShrink: 0 }}
             />
             <div
               aria-live="polite"
               style={{
                 maxWidth: '85%',
                 backgroundColor: '#f6f5f4',
-                border: '1px solid #cde4fc',
+                border: '1px solid #ddd6fe',
                 borderRadius: 8,
                 padding: '8px 12px',
               }}
@@ -223,7 +223,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
               >
                 {streamingAnswer}
                 {isStreaming && (
-                  <LoadingOutlined style={{ marginLeft: 6, color: '#0075de' }} spin />
+                  <LoadingOutlined style={{ marginLeft: 6, color: '#7c3aed' }} spin />
                 )}
               </div>
 
@@ -233,7 +233,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
                     title={
                       isTooLongToSave
                         ? 'Bình luận tối đa 2000 ký tự — câu trả lời này quá dài để lưu'
-                        : 'Lưu câu trả lời này thành bình luận (cần Manager duyệt)'
+                        : 'Lưu câu trả lời này thành bình luận (cần Quản lý duyệt)'
                     }
                   >
                     <Button
@@ -301,7 +301,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({ taskId }) => {
               onClick={handleSend}
               loading={isStreaming}
               disabled={!inputContent.trim()}
-              style={{ backgroundColor: '#0075de', borderRadius: 6 }}
+              style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed', borderRadius: 6 }}
             >
               Gửi
             </Button>

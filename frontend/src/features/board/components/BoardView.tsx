@@ -708,13 +708,13 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                     items: [
                       {
                         key: 'ai-smart-setup',
-                        icon: <RobotOutlined style={{ color: '#0075de' }} />,
+                        icon: <RobotOutlined style={{ color: '#7c3aed' }} />,
                         label: 'AI Smart Setup',
                         onClick: () => setSmartSetupModalOpen(true),
                       },
                       {
                         key: 'ai-observer',
-                        icon: <RadarChartOutlined style={{ color: '#615d59' }} />,
+                        icon: <RadarChartOutlined style={{ color: '#7c3aed' }} />,
                         label: 'AI Observer',
                         onClick: () => setObserverRunsOpen(true),
                       },
@@ -743,43 +743,43 @@ export const BoardView: React.FC<BoardViewProps> = ({ workspaceId, boardId }) =>
                   }}
                 >
                   <Button
-                    icon={<RobotOutlined style={{ color: '#0075de' }} />}
+                    icon={<RobotOutlined style={{ color: '#7c3aed' }} />}
                     data-testid="board-ai-assistant-dropdown"
                     style={{
                       borderRadius: 6,
-                      borderColor: 'rgba(0, 0, 0, 0.12)',
-                      color: '#191919',
+                      borderColor: '#ddd6fe',
+                      color: '#5b21b6',
                       fontWeight: 500,
-                      backgroundColor: '#ffffff',
+                      backgroundColor: '#faf5ff',
                       fontSize: 13,
                     }}
                   >
-                    Công cụ AI <DownOutlined style={{ fontSize: 10, color: '#9b9a97' }} />
+                    Công cụ AI <DownOutlined style={{ fontSize: 10, color: '#7c3aed' }} />
                   </Button>
                 </Dropdown>
                 </Badge>
               </span>
             )}
 
-            <Tooltip title="Mở Trợ lý AI Rovo (Alt+A)">
+            <Tooltip title="Mở Trợ lý AI TeamNexus (Alt+A)">
               <Button
-                icon={<RobotOutlined style={{ color: rovoOpen ? '#ffffff' : '#4f46e5' }} />}
+                icon={<RobotOutlined style={{ color: rovoOpen ? '#ffffff' : '#7c3aed' }} />}
                 onClick={() => (rovoOpen ? closeRovo() : openRovoSide())}
                 data-testid="board-ask-ai-btn"
                 style={
                   rovoOpen
                     ? {
-                        backgroundColor: '#4f46e5',
-                        borderColor: '#4f46e5',
+                        background: 'linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%)',
+                        borderColor: '#6d28d9',
                         color: '#ffffff',
                         fontWeight: 600,
                         borderRadius: 6,
                         fontSize: 13,
                       }
                     : {
-                        backgroundColor: '#eef2ff',
-                        borderColor: '#c7d2fe',
-                        color: '#3730a3',
+                        backgroundColor: '#f5f3ff',
+                        borderColor: '#ddd6fe',
+                        color: '#6d28d9',
                         fontWeight: 600,
                         borderRadius: 6,
                         fontSize: 13,

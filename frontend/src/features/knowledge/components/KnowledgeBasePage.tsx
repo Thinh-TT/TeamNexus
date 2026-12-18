@@ -99,7 +99,7 @@ export const KnowledgeBasePage: React.FC = () => {
     }
 
     // Never "đã thêm tài liệu": the server answered with an action, and a Manager still has to approve it.
-    msg.success('Đã gửi yêu cầu thêm tài liệu — chờ Manager duyệt trong Lịch sử AI')
+    msg.success('Đã gửi yêu cầu thêm tài liệu — chờ Quản lý duyệt trong Lịch sử AI')
     return true
   }
 
@@ -107,7 +107,7 @@ export const KnowledgeBasePage: React.FC = () => {
     const log = await remove(documentId)
 
     if (log) {
-      msg.success('Đã gửi yêu cầu xoá tài liệu — chờ Manager duyệt trong Lịch sử AI')
+      msg.success('Đã gửi yêu cầu xoá tài liệu — chờ Quản lý duyệt trong Lịch sử AI')
     }
   }
 
@@ -210,13 +210,13 @@ export const KnowledgeBasePage: React.FC = () => {
             !enabled
               ? 'Bộ nhớ ngữ nghĩa đang tắt nên không thể xoá tài liệu'
               : !isManagerOrAdmin
-                ? 'Chỉ Manager hoặc Admin mới có quyền xoá tài liệu'
-                : 'Gửi yêu cầu xoá tài liệu (cần Manager duyệt)'
+                ? 'Chỉ Quản lý hoặc Quản trị viên mới có quyền xoá tài liệu'
+                : 'Gửi yêu cầu xoá tài liệu (cần Quản lý duyệt)'
           }
         >
           <Popconfirm
             title="Gửi yêu cầu xoá tài liệu?"
-            description="Tài liệu chỉ bị xoá sau khi Manager duyệt yêu cầu này."
+            description="Tài liệu chỉ bị xoá sau khi Quản lý duyệt yêu cầu này."
             okText="Gửi yêu cầu"
             cancelText="Đóng"
             okButtonProps={{ danger: true }}
@@ -241,7 +241,7 @@ export const KnowledgeBasePage: React.FC = () => {
   ]
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#ffffff' }}>
+    <Layout style={{ minHeight: '100vh', backgroundColor: 'var(--tn-bg-canvas, #f8fafc)' }}>
       <AppHeader workspaceId={workspaceId} />
 
       <Content className="tn-page-container">
@@ -277,7 +277,7 @@ export const KnowledgeBasePage: React.FC = () => {
                   !enabled
                     ? 'Bộ nhớ ngữ nghĩa đang tắt (Jev:RagEnabled)'
                     : !isManagerOrAdmin
-                      ? 'Chỉ Manager hoặc Admin mới có quyền thêm tài liệu'
+                      ? 'Chỉ Quản lý hoặc Quản trị viên mới có quyền thêm tài liệu'
                       : ''
                 }
               >
@@ -329,7 +329,14 @@ export const KnowledgeBasePage: React.FC = () => {
           <>
             <Row gutter={[12, 12]}>
               <Col xs={24} sm={8}>
-                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                <div
+                  className="tn-metric-cell"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    borderTop: '3px solid #0075de',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  }}
+                >
                   <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
                     Tổng tài liệu ngữ nghĩa
                   </Text>
@@ -339,22 +346,36 @@ export const KnowledgeBasePage: React.FC = () => {
                 </div>
               </Col>
               <Col xs={24} sm={8}>
-                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                <div
+                  className="tn-metric-cell"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    borderTop: '3px solid #1aae39',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  }}
+                >
                   <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
-                    Vector chunks đã lập chỉ mục
+                    Đoạn vector đã lập chỉ mục
                   </Text>
                   <Text strong style={{ fontSize: 18, color: '#1aae39', fontFamily: 'var(--tn-font-mono)' }}>
-                    {documents.reduce((sum, d) => sum + (d.chunkCount || 0), 0)} chunks
+                    {documents.reduce((sum, d) => sum + (d.chunkCount || 0), 0)} đoạn
                   </Text>
                 </div>
               </Col>
               <Col xs={24} sm={8}>
-                <div className="tn-metric-cell" style={{ backgroundColor: '#f6f5f4' }}>
+                <div
+                  className="tn-metric-cell"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    borderTop: '3px solid #7c3aed',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+                  }}
+                >
                   <Text style={{ fontSize: 12, color: '#615d59', display: 'block' }}>
                     Cơ chế kiểm soát AI
                   </Text>
                   <Text strong style={{ fontSize: 13.5, color: '#191919' }}>
-                    Human-in-the-Loop (Manager Approval)
+                    Kiểm duyệt con người (Quản lý duyệt)
                   </Text>
                 </div>
               </Col>
@@ -363,14 +384,20 @@ export const KnowledgeBasePage: React.FC = () => {
             <Alert
               type="info"
               showIcon
-              title="Mọi thay đổi tài liệu đều cần Manager duyệt"
-              description="Yêu cầu thêm hoặc xoá tài liệu được ghi thành một đề xuất chờ duyệt trong Lịch sử AI; bộ nhớ chỉ thay đổi sau khi Manager phê duyệt."
+              title="Mọi thay đổi tài liệu đều cần Quản lý duyệt"
+              description="Yêu cầu thêm hoặc xoá tài liệu được ghi thành một đề xuất chờ duyệt trong Lịch sử AI; bộ nhớ chỉ thay đổi sau khi Quản lý phê duyệt."
             />
           </>
         )}
 
         {enabled && (
-          <Card style={{ borderRadius: 10, border: '1px solid rgba(0, 0, 0, 0.09)' }}>
+          <Card
+            style={{
+              borderRadius: 10,
+              border: '1px solid rgba(0, 0, 0, 0.09)',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+            }}
+          >
             <Table<KnowledgeDocument>
               dataSource={documents}
               columns={columns}
