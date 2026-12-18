@@ -33,18 +33,26 @@ Nhóm phát triển hướng tới một sản phẩm AI **đã triển khai ch�
 <!-- SECTION:2.3 -->
 **1. Cơ sở lý thuyết Trí tuệ Nhân tạo cốt lõi**
 
-- **Lý thuyết Nhận thức Kép (Dual-Process Theory — System-1 & System-2):** Áp dụng cơ chế tư duy phản xạ nhanh và tư duy phân tích sâu vào kiến trúc AI. *System-1* dùng mô hình quyết định phi tự hồi quy (**TypeSafe Jev 1.13**) đánh giá trạng thái trong một lượt suy luận duy nhất, trả về kiểu dữ liệu tĩnh (*Choice, Score, Noul*) kèm phân phối xác suất, triệt tiêu hoàn toàn lỗi vỡ cú pháp JSON và giảm mạnh ảo giác. *System-2* dùng **DeepSeek LLM** chuyên trách hội thoại streaming, phân rã yêu cầu và suy luận đa bước.
-- **Chưng cất Tri thức (Response-Based Knowledge Distillation):** Khai thác phân phối xác suất mềm (*soft targets*) từ Jev 1.13 để huấn luyện 2 mô hình học trò (Student Models) chạy cục bộ bằng hàm mất mát hỗn hợp giữa **Kullback–Leibler Divergence** (học cấu trúc tương quan giữa các lớp từ Teacher) và **Cross-Entropy** (neo chặt độ chính xác nhãn đúng).
-- **Hiệu chỉnh Xác suất (Probability Calibration — Temperature Scaling):** Khắc phục hiện tượng tự tin thái quá của mạng nơ-ron sau lượng tử hóa bằng tham số nhiệt độ tối ưu hậu kiểm trên tập Validation, chuẩn hóa chỉ số **Expected Calibration Error (ECE)** xuống còn **0,0287** (tập Gold Test đạt **0,0429**, thấp hơn gần 3 lần so với mô hình đám mây).
-- **Định tuyến Phân tầng theo Độ tự tin (Model Cascading & Confidence Routing):** Áp dụng hàng rào phạm vi năng lực (*Eligibility Gate*) kết hợp ngưỡng tin cậy 3 tầng (**>= 0,85:** đề xuất trực tiếp; **0,50–0,85:** gợi ý đa phương án kèm tỷ lệ %; **< 0,50:** yêu cầu con người xử lý hoặc chuyển tiếp lên đám mây), kèm cổng đa đầu ra (*Multi-Head Gate*) bảo vệ đồng thời cả lĩnh vực lẫn loại công việc.
-- **Truy xuất Tăng cường Ngữ nghĩa (Semantic RAG) & Tác nhân ReAct:** Tài liệu nội bộ dự án được tách đoạn, nhúng vector **1.536 chiều** và lập chỉ mục **HNSW (Cosine Similarity)** trên PostgreSQL pgvector; tác nhân AI thực thi vòng lặp *Reasoning + Acting* có giới hạn ngân sách nghiêm ngặt (tối đa 15 lượt gọi công cụ, 5 phút và 50.000 token).
+- **Lý thuyết Nhận thức Kép (Dual-Process Theory — System-1 & System-2):** Tách biệt tư duy phản xạ nhanh và tư duy phân tích sâu. *System-1* dùng mô hình quyết định phi tự hồi quy (**TypeSafe Jev 1.13**) trả về kiểu dữ liệu tĩnh (*Choice, Score, Noul*) kèm phân phối xác suất trong một lượt suy luận, loại bỏ lỗi vỡ cú pháp JSON và giảm ảo giác. *System-2* dùng **DeepSeek LLM** chuyên trách hội thoại streaming, phân rã yêu cầu và suy luận đa bước.
+- **Chưng cất Tri thức & Hiệu chỉnh Xác suất (Knowledge Distillation + Temperature Scaling):** Khai thác phân phối xác suất mềm (*soft targets*) từ Jev 1.13 để huấn luyện 2 mô hình ONNX cục bộ bằng hàm mất mát hỗn hợp **Kullback–Leibler Divergence + Cross-Entropy**, sau đó tối ưu nhiệt độ hậu lượng tử hóa trên tập Validation (giảm Val ECE từ **0,0551 xuống 0,0287**; Gold Test đạt **0,0373** theo nhãn người thật, hiệu chỉnh tốt hơn **2,3 lần** so với Cloud).
+- **Truy xuất Tăng cường Ngữ nghĩa (Semantic RAG) & Tác nhân ReAct:** Tài liệu nội bộ dự án được tách đoạn, nhúng vector **1.536 chiều** và lập chỉ mục **HNSW (Cosine Similarity)** trên PostgreSQL pgvector; tác nhân ReAct chạy vòng lặp *Reasoning + Acting* có giới hạn ngân sách cứng (tối đa 15 lượt gọi công cụ, 5 phút và 50.000 token).
 
-**2. Công nghệ khó và Giải pháp kỹ thuật mới đã triển khai**
+**2. Tập dữ liệu chưng cất, quy trình làm sạch và kiểm chứng độ lệch**
 
-- **Suy luận ONNX trực tiếp trong ứng dụng doanh nghiệp (.NET 10):** Tích hợp Microsoft.ML.OnnxRuntime và Microsoft.ML.Tokenizers chạy trực tiếp trên CPU container mà không cần máy chủ GPU rời, gồm 2 mô hình v2: **Auto-Triage Multilingual Transformer lượng tử hóa INT8 (113,1 MB)** và **Observer Risk LightGBM 3 đầu ra hợp nhất (2,0 MB)**.
-- **Stateless MCP Server chuẩn Streamable HTTP:** Xây dựng trên SDK chính thức ModelContextProtocol.AspNetCore (Stateless = true, điểm cuối POST /mcp), không giữ trạng thái phiên trong RAM, chịu được cơ chế *cold-start* trên hạ tầng Cloud, xác thực bằng Workspace Bearer Token băm **SHA-256**, kiểm tra phân quyền thực tế theo thời gian gọi, giới hạn băng thông và kích thước gói tin 128 KB.
-- **Kiến trúc Modular Monolith & Bảo mật đa lớp:** Backend **.NET 10 + EF Core 10** tổ chức chặt chẽ thành 4 phân hệ nghiệp vụ (Auth, Board, Ai, Reporting) với chiều phụ thuộc một chiều, **18 bản di trú CSDL (39 bảng vật lý)**. Frontend **React 19, TypeScript 6, Vite 8, Ant Design v6** đồng bộ thời gian thực qua **SignalR**. Toàn hệ thống bảo vệ bởi OAuth 2.0 (Google/GitHub), JWT trong HttpOnly Cookie, chống CSRF, chữ ký HMAC-SHA256, chặn SSRF, mã hóa khóa bí mật và bộ lọc hai đầu chống rò rỉ GUID/PII.
-- **Hạ tầng Cloud thực tế & Kỷ luật Kiểm thử:** Vận hành live trên **Vercel**, **Render Docker**, **Neon Serverless PostgreSQL (pgvector)** và **Cloudflare**; đạt **2.493 bài kiểm thử tự động thành công 100%** (1.600 xUnit Backend + 893 Vitest Frontend, 0 cảnh báo, 0 lỗi).
+- **Nguồn dữ liệu tổng hợp có kiểm soát:** Tầng **Auto-Triage** gồm **4.000 mẫu** thẻ song ngữ Việt/Anh sinh trên **14 bối cảnh miền phần mềm thực tế** (tách phân tầng **3.038 train / 712 val / 250 gold_test**, giữ chủ động **19,3% thẻ ngắn không có mô tả** và 13% ca mơ hồ liên miền). Tầng **Observer Risk** gồm **1.750 kịch bản** workspace (1.200 / 300 / 250) mô phỏng chuẩn 1-1 từ bộ dò tín hiệu C# production trên đủ 5 họ rủi ro. Toàn bộ nhãn mềm thu trực tiếp từ Jev 1.13 với tổng chi phí **0,185 USD** và **0 lỗi**.
+- **Làm sạch & kiểm định độc lập chống lệch phân phối:** Áp dụng lọc trùng tuyệt đối kết hợp lọc gần trùng **Jaccard >= 0,74**, cân bằng lớp thiểu số theo nhãn thực của Teacher (*UI/UX* từ 5,9% lên 12,5%; *DevOps* từ 8,1% lên 11,3%) và khử *Train–Serve Skew* giữa Python và SentencePieceTokenizer của .NET 10. Nhóm đã **rà soát thủ công độc lập Human Ground Truth** (phát hiện và hiệu chỉnh **25/250 = 10% ca Teacher sai lệch**, chủ yếu ở rà soát bảo mật và ranh giới UI/UX–Frontend–Mobile) cùng bộ **50 thẻ Real-World Holdout** (không dấu, viết tắt, stacktrace) để đo trực tiếp khả năng bù lệch của mô hình.
+
+**3. Cơ chế Escalation & Fallback 2 tầng có kiểm duyệt an toàn**
+
+- **Tầng 1 (Nội bộ System-1):** Mọi yêu cầu đi qua *Eligibility Gate* (chỉ xử lý cục bộ nhãn chuẩn); chạy **ONNX CPU (.NET 10, P50 13,7 ms)** và tự động chuyển tiếp lên **Jev 1.13 Cloud (621,6 ms)** khi ngoài phạm vi, lỗi cục bộ hoặc độ tự tin hiệu chỉnh **< 0,85** (hỗ trợ cả Single-Head và Multi-Head). Khi Cloud lỗi hoặc quá giờ 20 giây, hệ thống tự **fallback ngược về kết quả cục bộ (cascade-local-fallback)** mà không báo lỗi 502.
+- **Tầng 2 (Rẽ nhánh lên System-2 Cloud LLM DeepSeek):** Chỉ tự động kích hoạt trong **AI Observer** khi Jev lỗi, *ManualRequired* hoặc mức rủi ro **>= Medium** (bỏ qua hoàn toàn DeepSeek khi mức *Low* để tiết kiệm 100% token, đồng thời cô lập miền lỗi để fallback về bộ dò C# nếu LLM hỏng). Riêng **Auto-Triage khi < 0,50** cố ý trả **ManualRequired** cho người chọn, tuyệt đối không gọi DeepSeek nhằm bảo vệ độ trễ 1,5–4 giây và ngân sách.
+- **Ba lớp kiểm duyệt an toàn bắt buộc cho mọi đầu ra LLM:** (1) Chặn trần ngữ cảnh và token cứng trong cấu hình; (2) Đối chiếu tập ID thật qua **ObserverFindingValidator** chống ảo giác định danh kết hợp bộ lọc hai đầu **chống rò rỉ GUID/PII** trên cả Chat và MCP; (3) Bất biến kiến trúc **Zero Direct Write** thông qua cổng duy nhất **AiActionService** (**Chờ duyệt → Phê duyệt CAS chống duyệt trùng → Hoàn tác 100%**).
+
+**4. Nền tảng kỹ thuật cốt lõi đã triển khai**
+
+- **Suy luận ONNX in-process (.NET 10):** Tích hợp Microsoft.ML.OnnxRuntime chạy trực tiếp trên CPU container với **Auto-Triage INT8 (113,1 MB)** và **Observer LightGBM 3 đầu ra (2,0 MB)**.
+- **Stateless MCP Server (POST /mcp):** Xây dựng trên ModelContextProtocol.AspNetCore (*Stateless = true*), chịu được *cold-start* Cloud, xác thực Workspace Bearer Token băm **SHA-256**, kiểm tra Live RBAC, giới hạn 128 KB và 60 lượt/phút.
+- **Modular Monolith & Kiểm thử:** Backend **.NET 10 + EF Core 10** (4 phân hệ, 18 migrations, 39 bảng PostgreSQL 18 pgvector), Frontend **React 19 + TypeScript 6 + Ant Design v6 + SignalR**, bảo mật OAuth 2.0, HttpOnly JWT, CSRF, HMAC-SHA256 và chống SSRF; vận hành live trên Vercel, Render, Neon, Cloudflare với **2.493 bài kiểm thử tự động PASS 100%** (1.600 BE + 893 FE, 0 cảnh báo, 0 lỗi).
 <!-- END:2.3 -->
 
 ---
@@ -80,25 +88,30 @@ Nhóm phát triển hướng tới một sản phẩm AI **đã triển khai ch�
 ---
 
 <!-- SECTION:2.5 -->
-**1. Tính sáng tạo và Khác biệt so với các sản phẩm trên thị trường**
+**1. Tính sáng tạo và Bằng chứng Thực nghiệm Toàn diện (3 Tầng Đánh giá trên .NET 10)**
 
-Trên thị trường hiện nay đã có các nền tảng quản trị công việc tích hợp AI như *Jira (Atlassian Rovo)*, *Linear* hay *Notion AI*. Tuy nhiên, các giải pháp này chủ yếu phụ thuộc 100% vào Cloud LLM chi phí cao, hoạt động theo cơ chế hộp đen khó hoàn tác khi AI thao tác sai, và thường đóng kín hoặc phức tạp khi kết nối tác nhân AI từ môi trường lập trình của doanh nghiệp vừa và nhỏ. **TeamNexus tạo ra 4 khác biệt đột phá đã được kiểm chứng bằng số đo thực nghiệm:**
+So với *Jira (Atlassian Rovo)*, *Linear* hay *Notion AI* vốn phụ thuộc 100% Cloud LLM chi phí cao, khó hoàn tác khi AI thao tác sai và phức tạp khi nối tác nhân từ IDE, **TeamNexus** tạo ra lợi thế công nghệ đã được đo đạc minh bạch trên 3 tầng đánh giá độc lập trong tiến trình **.NET 10**:
 
-1. **Làm chủ vòng đời mô hình lai (ONNX Knowledge Distillation + Model Cascading) thay vì lệ thuộc API bên thứ 3:**
-   - Qua thực nghiệm đối chứng vòng v2 trên tập kiểm thử vàng (250 mẫu song ngữ Việt/Anh), mô hình tự host **Auto-Triage INT8** đạt độ chính xác **0,980 Domain Macro-F1** khi kết hợp Cascade (ngưỡng 0,85), rút ngắn độ trễ P50 từ **621,6 ms xuống còn 98,2 ms (nhanh gấp 6,3 lần)** và cắt giảm **53,6% đến 67,6% chi phí API** so với gọi đám mây thuần túy.
-   - Mô hình **Observer Risk LightGBM ONNX (2,0 MB)** đạt **0,9953 Severity Macro-F1 (ECE = 0,0026)**, cho phép quét giám sát rủi ro liên tục ở chi phí **0 USD** ngay trên CPU ứng dụng mà không cần thuê máy chủ GPU.
-2. **Accountable Agentic AI — Cưỡng chế Zero Direct Write xuyên suốt từ Web đến MCP:** Khác với các công cụ để AI tự sửa dữ liệu gây lo ngại cho doanh nghiệp, TeamNexus biến **Lớp Giải trình AI** thành cổng duy nhất không thể vượt qua: mọi tác động từ Chat nội bộ, ReAct Executor, GitHub Bot cho tới AI IDE bên ngoài qua MCP đều phải qua duyệt bởi con người và hoàn tác được 100%.
-3. **Stateless MCP Server chuẩn Cloud-Native sẵn sàng cho hệ sinh thái lập trình:** Triển khai đầy đủ bộ 14 Tools, 5 Resources và 3 Prompts không lưu phiên trên RAM, tích hợp sẵn bộ lọc chống lộ email/UUID và kiểm tra phân quyền theo thời gian thực.
-4. **Độ chín kỹ thuật cao, triển khai thực tế ngay:** Sản phẩm không dừng ở bản thử nghiệm nội bộ mà đã vận hành trực tuyến tại **https://app.teamnexus.cloud** với giao diện tiếng Việt chuyên nghiệp và **2.493 bài kiểm thử tự động đạt 100%**.
+1. **Thực nghiệm Human Ground Truth & Real-World Shift (ONNX Model Cascading v2):**
+   - Trên **250 mẫu Gold Test đã duyệt tay độc lập** (hiệu chỉnh 10% ca Teacher sai lệch), Jev Cloud đạt trần **0,961 Domain F1**, trong khi **Cascade ở ngưỡng 0,85** bảo toàn **0,944–0,946 Domain F1 (98,2%–98,4% trần Cloud)** và **0,974 WorkType F1 (98,7% trần Cloud)**. Độ trễ P50 trên .NET 10 rút từ **621,6 ms xuống 23,2 ms** (nhánh cục bộ chỉ **13,7 ms**, ECE đạt **0,037** — hiệu chỉnh tốt hơn **2,3 lần** Cloud), đồng thời cắt giảm **33,2%–51,2% chi phí API** (lên tới **66% ở ngưỡng 0,75**).
+   - Trên **50 thẻ nhiễu đời thực (Real-World Holdout: 48% không dấu, 36% không mô tả, 22% stacktrace)**, dù nhánh LocalOnly ghi nhận độ lệch ở độ ưu tiên và rà soát bảo mật, cổng **Cascade ngưỡng 0,85 đạt 100% độ chính xác miền cho toàn bộ ca chốt cục bộ** (38/38 Single-Head và 25/25 Multi-Head), đồng thời tự đẩy chính xác 5/5 lỗi miền lên Cloud.
+   - Mô hình **Observer Risk LightGBM (2,0 MB)** đạt **0,990 Severity F1 (ECE 0,007)** trong **0,11 ms** ở chi phí **0 USD**.
+2. **Accountable Agentic AI & Stateless MCP Server sẵn sàng triển khai:** Cưỡng chế **Zero Direct Write** xuyên suốt từ Web Chat, ReAct Executor, GitHub Bot đến **14 MCP Tools / 5 Resources / 3 Prompts** (hoàn tác nguyên trạng 100%). Hệ thống đã chạy thật tại **https://app.teamnexus.cloud** với **2.493 bài kiểm thử tự động PASS 100%**.
 
-**2. Khả năng ứng dụng thực tiễn và Định hướng Thương mại hóa**
+**2. Bài toán Chi phí Triển khai & Vận hành Minh bạch (TCO 4 Tầng)**
 
-- **Đối tượng ứng dụng ngay:** Phù hợp trực tiếp cho các đội ngũ phát triển phần mềm SME, startup công nghệ, phòng thí nghiệm và nhóm sinh viên làm đồ án CNTT — những nơi cần sức mạnh điều phối AI, kết nối GitHub/Slack/AI IDE nhưng bị rào cản bởi chi phí bản quyền đắt đỏ của các giải pháp quốc tế.
-- **Lợi thế kinh tế sẵn sàng khởi nghiệp:** Rào cản lớn nhất khi khởi nghiệp sản phẩm SaaS tích hợp AI là biên lợi nhuận bị bào mòn bởi hóa đơn token của người dùng miễn phí. Nhờ kiến trúc **ONNX cục bộ và Model Cascading**, TeamNexus đưa chi phí biên của các tác vụ AI tần suất cao về gần 0, giúp mô hình kinh doanh bền vững ngay từ quy mô nhỏ.
-- **Mô hình Thương mại hóa B2B SaaS 3 tầng:**
-  - *Gói Free (Sinh viên, đồ án, nhóm tối đa 5 thành viên):* Sử dụng miễn phí Kanban thời gian thực, tích hợp cơ bản cùng **Auto-Triage & AI Observer chạy hoàn toàn bằng ONNX cục bộ (chi phí API bằng 0)**.
-  - *Gói Pro (Đội ngũ phần mềm SME & Startup — thu phí theo thành viên/tháng):* Mở khóa trọn vẹn Hybrid AI Cascade, Semantic RAG pgvector, 4 AI Personas, Unified Agent Chat không giới hạn và **Stateless MCP Server** kết nối Cursor/VS Code/Claude.
-  - *Gói Enterprise / Self-Hosted (Doanh nghiệp yêu cầu bảo mật cao):* Hỗ trợ tự mang khóa API riêng (**BYOK**) hoặc triển khai chế độ **LocalOnly ONNX nội bộ**, đáp ứng yêu cầu kiểm toán dữ liệu chặt chẽ, bảo mật mã nguồn và cam kết SLA.
+Nhóm tách rạch ròi biên phí suy luận ONNX (**0 USD/lượt**) với chi phí hạ tầng vận hành dài hạn dựa trên số đo RAM thực tế trong .NET 10:
+- **Hồ sơ RAM thực tế & Hạ tầng đám mây:** Mô hình Observer LightGBM chỉ tăng **+42,9 MB Working Set** (chạy dư dả ngay trên Render Free 512 MB), còn nạp đồng thời Auto-Triage INT8 (113,1 MB) và bộ tách từ (17,1 MB) tăng **+280,5 MB** (đỉnh **395 MB**, không rò rỉ bộ nhớ sau 550 lượt gọi). Vì vậy, bản Demo công khai cố ý chạy chế độ Cloud trên gói miễn phí 512 MB, còn **bản Production thương mại** chạy trên Container **1–2 GB RAM (khoảng 15–25 USD/tháng)**, cộng PostgreSQL pgvector HNSW (khoảng 15–20 KB/chunk) và CDN/Email chỉ tốn tổng **45–95 USD/tháng cho 10–50 nhóm SME** — rẻ hơn **6–10 lần** so với thuê máy chủ GPU rời.
+- **Kiểm soát chi phí dài hạn:** Cài đặt sẵn 4 tiến trình tự động dọn nhật ký sau **30/90 ngày** chống phình cơ sở dữ liệu, gắn trần token cứng cho mọi luồng DeepSeek System-2 và quy trình tái chưng cất mô hình ONNX định kỳ dưới **5 USD mỗi đợt**.
+
+**3. Kế hoạch Thương mại hóa B2B SaaS & Lộ trình Chuyển đổi**
+
+- **Khách hàng mục tiêu ưu tiên số 1 (Beachhead ICP):** **Doanh nghiệp phần mềm SME, công ty outsourcing và startup quy mô 10–50 lập trình viên tại Việt Nam**, nơi giá Jira Rovo / Linear / Notion AI (15–20 USD/ghế/tháng) vượt quá ngân sách nhưng nhu cầu nối AI IDE và kiểm soát an toàn dữ liệu rất cao. Nhóm sinh viên và đồ án (<= 5 thành viên) được định vị riêng làm **phễu lan tỏa miễn phí** nhờ biên phí ONNX gần như bằng 0.
+- **Khung giá giả định 3 tầng & Kinh tế đơn vị:**
+  - *Gói Free (0 VNĐ):* Tối đa 5 thành viên, 3 bảng Kanban, Auto-Triage & Observer chạy hoàn toàn bằng ONNX cục bộ (biên phí **< 0,10 USD/người/tháng**), MCP chế độ chỉ đọc.
+  - *Gói Pro (129.000 VNĐ ~ 5 USD/thành viên/tháng; gói năm 99.000 VNĐ, 14 ngày dùng thử):* Rẻ hơn khoảng 3 lần đối thủ quốc tế; mở đầy đủ Cascade, 4 Personas, 50 tài liệu RAG, GitHub Automation và MCP hai chiều. Với 1 nhóm chuẩn **15 ghế** (doanh thu 75 USD/tháng, tổng giá vốn API + hạ tầng khoảng 11–17 USD), **biên lợi nhuận gộp đạt 78%–85%** và chỉ cần **2 nhóm Pro để hòa vốn hạ tầng cố định**.
+  - *Gói Enterprise / Self-Hosted (299.000 VNĐ/thành viên/tháng hoặc bản quyền nội bộ 5–10 triệu VNĐ/tháng):* Hỗ trợ mang khóa API riêng (**BYOK**) hoặc triển khai **Air-Gapped LocalOnly ONNX**.
+- **Phễu chuyển đổi Free → Pro qua 4 điểm chạm tự nhiên:** (1) Đòn bẩy mạnh nhất là nâng cấp **Stateless MCP** từ chỉ đọc sang ủy quyền đề xuất và chạy ReAct từ Cursor/VS Code/Antigravity; (2) Vượt ngưỡng 5 thành viên hoặc 3 bảng; (3) Nhu cầu kho tri thức RAG quy mô lớn kèm 4 AI Personas; (4) Xuất báo cáo PDF/Excel và kiểm toán doanh nghiệp — đặt mục tiêu **tỷ lệ chuyển đổi 5%–8% trong 6 tháng đầu thương mại hóa**.
 <!-- END:2.5 -->
 
 ---
@@ -109,7 +122,7 @@ Nhằm đưa **TeamNexus** từ một nền tảng Web + AI hoàn chỉnh trở 
 **1. Giai đoạn Ngắn hạn (0–3 tháng — Giai đoạn 18 của lộ trình dự án)**
 
 - **Phát triển Ứng dụng Di động Đa nền tảng (Flutter cho iOS & Android):** Tái sử dụng trọn vẹn hệ thống REST API (đã thiết kế theo nguyên tắc tương thích ngược Append-Only DTO) và kênh thời gian thực SignalR BoardHub. Trọng tâm trải nghiệm di động là giúp Quản lý dự án nhận cảnh báo tức thời từ AI Observer và thực hiện **Phê duyệt / Từ chối / Hoàn tác đề xuất AI chỉ bằng một chạm** ngay trên điện thoại.
-- **Mở rộng Đánh giá Học thuật độc lập:** Hoàn tất rà soát chéo tập kiểm thử vàng (Gold Test Set) với chuyên gia kỹ thuật độc lập để đo lường thêm độ lệch giữa mô hình đám mây, mô hình ONNX v2 và quyết định thực tế của con người, làm cơ sở công bố khoa học.
+- **Mở rộng Đánh giá Học thuật & Dữ liệu Thực chiến:** Sau khi đã hoàn tất kiểm định độc lập Human Ground Truth trên 250 mẫu Gold Test (hiệu chỉnh 10% nhãn Teacher) và thực nghiệm độ lệch phân phối trên 50 thẻ Real-World Holdout, nhóm sẽ triển khai thí điểm cho 10–15 nhóm SME để thu thập telemetry ẩn danh đa tổ chức (opt-in), phục vụ tái chưng cất ONNX v3 và chuẩn bị bài báo công bố khoa học.
 
 **2. Giai đoạn Trung hạn (3–12 tháng)**
 
