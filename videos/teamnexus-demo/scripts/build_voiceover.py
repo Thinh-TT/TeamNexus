@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Synthesize Vietnamese voiceover clips per scene using Edge Neural TTS (vi-VN-NamMinhNeural).
-Splits each scene into short sentences and sends direct WebSocket SSML with xml:lang='vi-VN'
-plus fast retries to avoid Microsoft Bing TTS 1006 connection drops on long payloads.
+Uses edge_tts.Communicate (with SSL_CTX, ClientWSTimeout, and compress=15) while patching
+mkssml() to emit xml:lang='vi-VN' so Vietnamese neural voices return complete audio reliably.
 """
 
 import argparse
@@ -13,9 +13,8 @@ import re
 import subprocess
 import sys
 
-import aiohttp
-from edge_tts import constants, drm, protocol
-from edge_tts.config import TTSConfig
+import edge_tts
+import edge_tts.communicate
 
 if sys.platform == "win32":
     try:
@@ -23,6 +22,21 @@ if sys.platform == "win32":
         sys.stderr.reconfigure(encoding="utf-8")
     except Exception:
         pass
+
+
+def _mkssml_vi(tc, escaped_text):
+    if isinstance(escaped_text, bytes):
+        escaped_text = escaped_text.decode("utf-8")
+    return (
+        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='vi-VN'>"
+        f"<voice name='{tc.voice}'>"
+        f"<prosody pitch='{tc.pitch}' rate='{tc.rate}' volume='{tc.volume}'>"
+        f"{escaped_text}"
+        "</prosody></voice></speak>"
+    )
+
+
+edge_tts.communicate.mkssml = _mkssml_vi
 
 
 def probe_duration(path: str) -> float:
@@ -50,59 +64,33 @@ def split_sentences(text: str) -> list[str]:
     return parts
 
 
-async def synth_sentence(text: str, voice: str, rate: str, out_mp3: str, max_retries: int = 25):
-    tc = TTSConfig(voice, rate, "+0%", "+0Hz", "SentenceBoundary")
-    ssml = (
-        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='vi-VN'>"
-        f"<voice name='{tc.voice}'>"
-        f"<prosody pitch='{tc.pitch}' rate='{tc.rate}' volume='{tc.volume}'>"
-        f"{text}"
-        "</prosody></voice></speak>"
-    )
+async def synth_sentence(text: str, voice: str, rate: str, out_mp3: str, max_retries: int = 12) -> int:
     for attempt in range(1, max_retries + 1):
-        audio = bytearray()
         try:
-            url = (
-                f"{constants.WSS_URL}"
-                f"&Sec-MS-GEC={drm.DRM.generate_sec_ms_gec()}"
-                f"&Sec-MS-GEC-Version={constants.SEC_MS_GEC_VERSION}"
-                f"&ConnectionId={protocol.connect_id()}"
+            comm = edge_tts.Communicate(
+                text,
+                voice,
+                rate=rate,
+                connect_timeout=10,
+                receive_timeout=15,
+                max_retries=1,
+                retry_delay=0.5,
             )
-            timeout = aiohttp.ClientTimeout(total=22, sock_connect=8, sock_read=15)
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                async with session.ws_connect(
-                    url,
-                    headers=drm.DRM.headers_with_muid(constants.WSS_HEADERS),
-                    ssl=True,
-                ) as ws:
-                    cfg = (
-                        f"X-Timestamp:{protocol.date_to_string()}\r\n"
-                        "Content-Type:application/json; charset=utf-8\r\n"
-                        "Path:speech.config\r\n\r\n"
-                        '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n'
-                    )
-                    await ws.send_str(cfg)
-                    await ws.send_str(
-                        protocol.ssml_headers_plus_data(
-                            protocol.connect_id(), protocol.date_to_string(), ssml
-                        )
-                    )
-                    async for msg in ws:
-                        if msg.type == aiohttp.WSMsgType.BINARY and len(msg.data) >= 2:
-                            hlen = int.from_bytes(msg.data[:2], "big")
-                            audio.extend(msg.data[hlen + 2 :])
-                        elif msg.type == aiohttp.WSMsgType.TEXT and "Path:turn.end" in msg.data:
-                            break
-            if len(audio) > 512:
-                with open(out_mp3, "wb") as f:
-                    f.write(audio)
+            await comm.save(out_mp3)
+            if os.path.exists(out_mp3) and os.path.getsize(out_mp3) > 512:
                 return attempt
-            raise RuntimeError("0 audio bytes")
+            raise RuntimeError("Empty audio file")
         except Exception as exc:
+            if os.path.exists(out_mp3):
+                try:
+                    os.remove(out_mp3)
+                except OSError:
+                    pass
+            print(f"    [RETRY {attempt}/{max_retries}] {type(exc).__name__}: {exc}", flush=True)
             if attempt == max_retries:
-                raise RuntimeError(f"Failed after {max_retries} attempts: {exc}") from exc
-            wait_s = 12.0 if attempt % 5 == 0 else min(3.0, 0.8 + attempt * 0.25)
-            await asyncio.sleep(wait_s)
+                raise
+            await asyncio.sleep(min(4.0, 0.7 + attempt * 0.35))
+    raise RuntimeError("Unreachable")
 
 
 async def synthesize_all(
@@ -112,11 +100,31 @@ async def synthesize_all(
     results = []
     current_start = 0.0
 
+    sil_wav = os.path.join(out_dir, "_sil_160ms.wav")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=44100:cl=mono",
+            "-t",
+            "0.16",
+            "-c:a",
+            "pcm_s16le",
+            sil_wav,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+
     for item in scenes:
         sid = item["id"]
         text = item["text"].strip()
         target_slot = float(item.get("target_slot_s", 30.0))
-        lead_in = float(item.get("lead_in_s", 0.6))
+        lead_in = float(item.get("lead_in_s", 0.5))
         wav_out = os.path.join(out_dir, f"{sid}.wav")
 
         if force or not (os.path.exists(wav_out) and os.path.getsize(wav_out) > 10240):
@@ -127,7 +135,7 @@ async def synthesize_all(
                 seg_wav = os.path.join(out_dir, f"{sid}.p{idx}.wav")
                 if force or not (os.path.exists(seg_mp3) and os.path.getsize(seg_mp3) > 512):
                     tries = await synth_sentence(sent, voice, rate, seg_mp3)
-                    print(f"  [OK] {sid}.p{idx} ({tries} try): {sent[:42]}...", flush=True)
+                    print(f"  [OK] {sid}.p{idx} ({tries} try): {sent[:48]}...", flush=True)
                 subprocess.run(
                     [
                         "ffmpeg",
@@ -147,34 +155,15 @@ async def synthesize_all(
                     check=True,
                 )
                 seg_wavs.append(seg_wav)
-                await asyncio.sleep(0.4)
+                await asyncio.sleep(0.25)
 
-            # Concatenate sentence WAVs with 180ms pause between sentences
-            sil_wav = os.path.join(out_dir, "_sil_180ms.wav")
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    "anullsrc=r=44100:cl=mono",
-                    "-t",
-                    "0.18",
-                    "-c:a",
-                    "pcm_s16le",
-                    sil_wav,
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=True,
-            )
             concat_txt = os.path.join(out_dir, f"{sid}.concat.txt")
             with open(concat_txt, "w", encoding="utf-8") as cf:
                 for i, sw in enumerate(seg_wavs):
-                    cf.write(f"file '{sw}'\n")
+                    cf.write(f"file '{os.path.abspath(sw)}'\n")
                     if i < len(seg_wavs) - 1:
-                        cf.write(f"file '{sil_wav}'\n")
+                        cf.write(f"file '{os.path.abspath(sil_wav)}'\n")
+
             merged_wav = os.path.join(out_dir, f"{sid}.merged.wav")
             subprocess.run(
                 [
@@ -218,7 +207,7 @@ async def synthesize_all(
             print(f"  [CACHE] {sid}.wav", flush=True)
 
         dur = probe_duration(wav_out)
-        min_needed = round(lead_in + dur + 1.0, 2)
+        min_needed = round(lead_in + dur + 0.8, 2)
         slot_dur = max(target_slot, min_needed)
         results.append(
             {
@@ -248,7 +237,7 @@ def main():
     parser.add_argument("--scenes", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--voice", default="vi-VN-NamMinhNeural")
-    parser.add_argument("--rate", default="+2%")
+    parser.add_argument("--rate", default="+4%")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 

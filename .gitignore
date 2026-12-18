@@ -518,4 +518,13 @@ videos/**/renders/
 videos/**/captures/
 videos/**/.hyperframes/
 videos/**/.media/
+videos/**/.thumbnails/
+videos/**/.waveform-cache/
+videos/**/.venv/
 videos/**/node_modules/
+videos/**/storage_state.json
+videos/**/assets/audio/vo/*.p*
+videos/**/assets/audio/vo/*.merged.wav
+videos/**/assets/audio/vo/*.concat.txt
+videos/**/assets/audio/vo/_sil_*.wav
+videos/**/assets/audio/vo/test*

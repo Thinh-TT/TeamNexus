@@ -2,342 +2,342 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <title>Scene 06 — Kết &amp; Bằng chứng Triển khai</title>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Scene 06 — Kết, TCO Minh bạch &amp; Mô hình Thương mại hóa</title>
   </head>
   <body>
     <template>
       <style>
-        /* hf-inline-fonts */ @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "Be Vietnam Pro"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic-ext.woff2") format("woff2"); unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-cyrillic.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-greek.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; } @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-        #root {
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-style: normal; src: url("assets/fonts/be-vietnam-pro-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-style: normal; src: url("assets/fonts/be-vietnam-pro-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-style: normal; src: url("assets/fonts/be-vietnam-pro-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-style: normal; src: url("assets/fonts/be-vietnam-pro-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-style: normal; src: url("assets/fonts/be-vietnam-pro-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; src: url("assets/fonts/jetbrains-mono-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; src: url("assets/fonts/jetbrains-mono-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+        @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url("assets/fonts/jetbrains-mono-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+FEFF, U+FFFD; }
+
+        #f06-root {
           position: absolute;
           inset: 0;
+          width: 100%;
+          height: 100%;
           overflow: hidden;
-          font-family: "Be Vietnam Pro", sans-serif;
+          font-family: "Be Vietnam Pro", system-ui, sans-serif;
           color: #0f172a;
         }
-        .s6-canvas-bg {
+        .f06-bg {
           position: absolute;
           inset: 0;
           background:
-            radial-gradient(960px 620px at 84% 16%, rgba(79, 70, 229, 0.16), transparent 70%),
-            radial-gradient(920px 600px at 16% 86%, rgba(16, 185, 129, 0.13), transparent 70%),
+            radial-gradient(980px 580px at 18% 18%, rgba(79, 70, 229, 0.11), transparent 65%),
+            radial-gradient(900px 540px at 84% 84%, rgba(16, 185, 129, 0.10), transparent 65%),
             #f8fafc;
         }
-        .s6-dot-grid {
+        .f06-mono { font-family: "JetBrains Mono", monospace; }
+        .f06-header-band {
           position: absolute;
-          inset: 0;
-          background-image: radial-gradient(rgba(79, 70, 229, 0.15) 1.5px, transparent 1.5px);
-          background-size: 36px 36px;
-          opacity: 0.68;
-        }
-        .s6-topbar {
-          position: absolute;
-          top: 52px;
-          left: 112px;
-          right: 112px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          z-index: 30;
-        }
-        .s6-chapter-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-          padding: 10px 22px;
-          border-radius: 9999px;
+          top: 34px;
+          left: 64px;
+          right: 64px;
+          height: 78px;
           background: #ffffff;
-          border: 2px solid #a5b4fc;
-          font-size: 18px;
-          font-weight: 700;
-          color: #3730a3;
-          white-space: nowrap;
-        }
-        .s6-chapter-badge {
-          background: #4f46e5;
-          color: #ffffff;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 15px;
-          font-weight: 700;
-          padding: 4px 10px;
-          border-radius: 9999px;
-        }
-        .s6-mono-pill {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 18px;
-          font-weight: 600;
-          color: #065f46;
-          padding: 10px 20px;
-          border-radius: 9999px;
-          background: #d1fae5;
-          border: 2px solid #6ee7b7;
-          white-space: nowrap;
-        }
-
-        /* Act 6A: Architecture & 4 KPI Grid */
-        .s6-evidence-stage {
-          position: absolute;
-          inset: 0;
+          border: 1px solid #e2e8f0;
+          border-radius: 16px;
+          padding: 0 28px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 44px;
-          padding: 128px 112px 72px;
-          box-sizing: border-box;
+          box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+          z-index: 20;
         }
-        .s6-arch-card {
-          width: 920px;
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 22px;
-          padding: 22px;
-          box-sizing: border-box;
-          box-shadow: 0 28px 60px -20px rgba(15, 23, 42, 0.2);
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-        .s6-arch-img {
-          width: 100%;
-          height: 615px;
-          object-fit: contain;
-          border-radius: 12px;
-          background: #f8fafc;
-        }
-        .s6-arch-foot {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-family: "JetBrains Mono", monospace;
+        .f06-badge {
+          background: #eef2ff;
+          border: 1px solid #c7d2fe;
+          color: #4338ca;
+          padding: 6px 14px;
+          border-radius: 8px;
           font-size: 16px;
           font-weight: 700;
-          color: #334155;
+          white-space: nowrap;
         }
-        .s6-kpi-col {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          gap: 18px;
-        }
-        .s6-kpi-card {
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          border-radius: 18px;
-          padding: 20px 26px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 18px;
-          box-shadow: 0 18px 38px -18px rgba(15, 23, 42, 0.14);
-        }
-        .s6-kpi-title {
-          font-size: 22px;
-          font-weight: 800;
-          color: #0f172a;
-          margin-bottom: 4px;
-        }
-        .s6-kpi-sub {
-          font-size: 17px;
-          font-weight: 500;
-          color: #475569;
-        }
-        .s6-kpi-val {
-          font-family: "JetBrains Mono", monospace;
-          font-size: 40px;
+        .f06-title { font-size: 26px; font-weight: 800; color: #0f172a; }
+        .f06-pass-pill {
+          background: #ecfdf5;
+          border: 1px solid #6ee7b7;
+          color: #047857;
+          padding: 8px 16px;
+          border-radius: 9px;
+          font-size: 16px;
           font-weight: 700;
-          font-variant-numeric: tabular-nums;
           white-space: nowrap;
         }
 
-        /* Act 6B: Final Outro Lockup */
-        .s6-outro-stage {
+        /* Stage A: Architecture + 2,493 Tests Proof + Live Cloud Preview (0 -> 11.5s) */
+        #f06-stage-proof {
+          position: absolute;
+          top: 134px;
+          left: 64px;
+          right: 64px;
+          bottom: 40px;
+          display: grid;
+          grid-template-columns: 1.05fr 0.95fr;
+          gap: 28px;
+        }
+        .f06-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 20px;
+          padding: 24px 28px;
+          box-shadow: 0 18px 44px -14px rgba(15, 23, 42, 0.1);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 16px;
+          overflow: hidden;
+        }
+        .f06-card img {
+          width: 100%;
+          height: 540px;
+          object-fit: contain;
+          border-radius: 12px;
+        }
+        .f06-test-strip {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 14px;
+        }
+        .f06-test-tile {
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          border-radius: 12px;
+          padding: 16px 18px;
+        }
+        .f06-test-n { font-size: 32px; font-weight: 800; color: #047857; }
+        .f06-test-l { font-size: 15px; font-weight: 600; color: #1e293b; margin-top: 2px; }
+        .f06-video-wrap {
+          flex: 1;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .f06-video-wrap video { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Stage B: TCO & Commercialization (11.5 -> 22.0s) */
+        #f06-stage-tco {
+          position: absolute;
+          top: 136px;
+          left: 64px;
+          right: 64px;
+          bottom: 44px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 28px;
+        }
+        .f06-tco-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 28px;
+        }
+        .f06-tco-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-top: 6px solid #059669;
+          border-radius: 20px;
+          padding: 36px 34px;
+          box-shadow: 0 18px 44px -14px rgba(15, 23, 42, 0.09);
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        .f06-tco-card.indigo { border-top-color: #4f46e5; }
+        .f06-tco-card.violet { border-top-color: #7c3aed; }
+        .f06-tco-k { font-size: 16px; font-weight: 700; color: #047857; }
+        .f06-tco-card.indigo .f06-tco-k { color: #4338ca; }
+        .f06-tco-card.violet .f06-tco-k { color: #6d28d9; }
+        .f06-tco-num { font-size: 48px; font-weight: 800; color: #0f172a; line-height: 1.1; }
+        .f06-tco-p { font-size: 20px; color: #334155; line-height: 1.48; }
+        .f06-road-strip {
+          background: #0f172a;
+          color: #f8fafc;
+          border-radius: 16px;
+          padding: 24px 32px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+        }
+
+        /* Stage C: Brand Finale (22.0 -> 28.5s) */
+        #f06-stage-finale {
           position: absolute;
           inset: 0;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 112px 140px 76px;
-          box-sizing: border-box;
+          gap: 24px;
+          padding: 48px;
+          z-index: 30;
+          background:
+            radial-gradient(920px 540px at 50% 44%, rgba(79, 70, 229, 0.12), transparent 68%),
+            #f8fafc;
         }
-        .s6-logo-box {
-          width: 176px;
-          height: 176px;
+        .f06-final-mark {
+          width: 112px;
+          height: 112px;
+          border-radius: 28px;
           background: #ffffff;
-          border: 2px solid #c7d2fe;
-          border-radius: 36px;
-          padding: 18px;
-          box-sizing: border-box;
+          border: 1px solid #cbd5e1;
+          box-shadow: 0 28px 60px -14px rgba(79, 70, 229, 0.25);
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 28px 60px -16px rgba(79, 70, 229, 0.28);
-          margin-bottom: 24px;
         }
-        .s6-brand {
-          margin: 0;
-          font-size: 84px;
-          line-height: 1.08;
-          font-weight: 800;
-          letter-spacing: -0.03em;
-          color: #0f172a;
-        }
-        .s6-brand-ai { color: #4f46e5; }
-        .s6-url-box {
-          margin: 20px 0 28px;
-          display: inline-flex;
-          align-items: center;
-          gap: 14px;
+        .f06-final-mark img { width: 76px; height: 76px; object-fit: contain; }
+        .f06-final-h { font-size: 72px; font-weight: 800; letter-spacing: -0.03em; color: #0f172a; text-align: center; }
+        .f06-final-url {
           padding: 14px 32px;
-          border-radius: 9999px;
-          background: #0f172a;
+          border-radius: 999px;
+          background: #4338ca;
           color: #ffffff;
-          font-family: "JetBrains Mono", monospace;
-          font-size: 24px;
-          font-weight: 600;
-          white-space: nowrap;
-          box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.35);
-        }
-        .s6-thanks {
-          margin: 0 0 22px;
-          font-size: 40px;
+          font-size: 26px;
           font-weight: 700;
-          color: #1e293b;
-          text-align: center;
+          box-shadow: 0 14px 36px -10px rgba(67, 56, 202, 0.45);
         }
-        .s6-contest-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-          padding: 14px 30px;
-          border-radius: 16px;
-          background: #eef2ff;
-          border: 2px solid #a5b4fc;
-          font-size: 23px;
-          font-weight: 700;
-          color: #3730a3;
-          white-space: nowrap;
-        }
+        .f06-final-thanks { font-size: 32px; font-weight: 700; color: #334155; text-align: center; }
       </style>
 
-      <div data-hf-id="hf-76oy" id="root" data-composition-id="scene-06" data-width="1920" data-height="1080">
-        <div data-hf-id="hf-ursr" id="s6-bg-layer" class="clip" data-start="0" data-duration="20" data-track-index="0">
-          <div data-hf-id="hf-vwl8" class="s6-canvas-bg"></div>
-          <div data-hf-id="hf-4wgy" class="s6-dot-grid"></div>
+      <div data-hf-id="hf-21r2" id="f06-root" data-composition-id="frame-06-closing" data-width="1920" data-height="1080">
+        <div data-hf-id="hf-0yqh" id="f06-bg" class="clip f06-bg" data-start="0" data-duration="28.5" data-track-index="0"></div>
+
+        <header data-hf-id="hf-142m" class="f06-header-band" id="f06-top-bar">
+          <div data-hf-id="hf-wkel" style="display:flex;align-items:center;gap:16px;">
+            <span data-hf-id="hf-jxa3" class="f06-badge f06-mono">TỔNG KẾT &amp; THƯƠNG MẠI HÓA</span>
+            <span data-hf-id="hf-qkrg" class="f06-title">Vận hành Thực tế Cloud · Kiểm chứng TCO &amp; Doanh thu B2B</span>
+          </div>
+          <span data-hf-id="hf-duub" class="f06-pass-pill f06-mono">2.493 / 2.493 TESTS PASS · 0 SKIPPED</span>
+        </header>
+
+        <!-- Stage A (0 -> 11.5s) -->
+        <div data-hf-id="hf-8053" id="f06-stage-proof">
+          <div data-hf-id="hf-ndsz" class="f06-card">
+            <img data-hf-id="hf-1hah" src="assets/images/01-architecture-hybrid-ai-mcp.png" alt="Kiến trúc tổng thể TeamNexus Hybrid AI và Stateless MCP" />
+            <div data-hf-id="hf-1mlo" class="f06-test-strip f06-mono">
+              <div data-hf-id="hf-5w2i" class="f06-test-tile">
+                <div data-hf-id="hf-scjb" class="f06-test-n">1.608</div>
+                <div data-hf-id="hf-vmg5" class="f06-test-l">Backend xUnit PASS</div>
+              </div>
+              <div data-hf-id="hf-hozi" class="f06-test-tile">
+                <div data-hf-id="hf-w3p7" class="f06-test-n">885</div>
+                <div data-hf-id="hf-zo4k" class="f06-test-l">Frontend Vitest PASS</div>
+              </div>
+              <div data-hf-id="hf-i3aj" class="f06-test-tile">
+                <div data-hf-id="hf-mz2m" class="f06-test-n">100%</div>
+                <div data-hf-id="hf-6ura" class="f06-test-l">2.493/2.493 Green CI</div>
+              </div>
+            </div>
+          </div>
+          <div data-hf-id="hf-svxf" class="f06-card">
+            <div data-hf-id="hf-1xzz" style="display:flex;justify-content:space-between;align-items:center;">
+              <span data-hf-id="hf-7qui" style="font-size:22px;font-weight:800;color:#0f172a;">Live Production · https://app.teamnexus.cloud</span>
+              <span data-hf-id="hf-gchk" class="f06-pass-pill f06-mono" style="font-size:14px;padding:6px 12px;">ONLINE</span>
+            </div>
+            <div data-hf-id="hf-hg2l" class="f06-video-wrap" style="position:relative;">
+              <div data-hf-id="hf-qo4f" id="f06-prod-splash" style="position:absolute;inset:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;text-align:center;padding:24px;">
+                <span data-hf-id="hf-cgv6" class="f06-badge f06-mono">PRODUCTION LIVE · CLOUD</span>
+                <div data-hf-id="hf-4oqg" style="font-size:32px;font-weight:800;color:#0f172a;">https://app.teamnexus.cloud</div>
+                <div data-hf-id="hf-17ks" style="font-size:18px;color:#334155;">.NET 10.0.15 · PostgreSQL 18 pgvector · React 19 · Ant Design 6</div>
+              </div>
+              <video data-hf-id="hf-fnqa"
+                id="f06-hero-vid"
+                class="clip"
+                src="assets/clips/clip-01-board-hero.mp4"
+                muted
+                playsinline
+                data-start="1.5"
+                data-duration="8.0"
+                data-hf-media-start-basis="local"
+                data-track-index="2"
+                style="position:relative;z-index:2;"
+              ></video>
+            </div>
+          </div>
         </div>
 
-        <div data-hf-id="hf-oyss" id="s6-top-header" class="clip s6-topbar" data-start="0" data-duration="20" data-track-index="1">
-          <div data-hf-id="hf-ypfd" class="s6-chapter-pill">
-            <span data-hf-id="hf-5edf" class="s6-chapter-badge">06 / 06</span>
-            <span data-hf-id="hf-7udq">Bằng chứng Triển khai Thực tế &amp; Mở rộng SaaS</span>
+        <!-- Stage B (11.5 -> 22.0s) -->
+        <div data-hf-id="hf-o5kb" id="f06-stage-tco">
+          <h2 data-hf-id="hf-wtev" style="font-size:38px;font-weight:800;color:#0f172a;">Tách bạch Biên AI 0 đồng với Hạ tầng Cloud SME &amp; Giá trị B2B</h2>
+          <div data-hf-id="hf-umxy" class="f06-tco-grid">
+            <div data-hf-id="hf-72qt" class="f06-tco-card" id="f06-tc1">
+              <span data-hf-id="hf-fkml" class="f06-tco-k f06-mono">BIÊN AI CỤC BỘ (.NET 10 ONNX)</span>
+              <div data-hf-id="hf-xd2d" class="f06-tco-num f06-mono">$0 / call</div>
+              <p data-hf-id="hf-os56" class="f06-tco-p">Bộ nhớ cực gọn trên CPU phổ thông: <strong data-hf-id="hf-c0sd">+42,9 MB</strong> (Triage) và <strong data-hf-id="hf-t8ev">+280,5 MB</strong> RAM (RAG), không cần GPU.</p>
+            </div>
+            <div data-hf-id="hf-b1vo" class="f06-tco-card indigo" id="f06-tc2">
+              <span data-hf-id="hf-9gk3" class="f06-tco-k f06-mono">HẠ TẦNG CLOUD SME (~100 USERS)</span>
+              <div data-hf-id="hf-ce5x" class="f06-tco-num f06-mono">~$45–$95/tháng</div>
+              <p data-hf-id="hf-5t5v" class="f06-tco-p">Tổng chi phí DB + App + LLM sau Cascade tiết kiệm <strong data-hf-id="hf-2ik2">6× – 10×</strong> so với thuê máy chủ GPU rời.</p>
+            </div>
+            <div data-hf-id="hf-a0m0" class="f06-tco-card violet" id="f06-tc3">
+              <span data-hf-id="hf-ip14" class="f06-tco-k f06-mono">MÔ HÌNH B2B SAAS PRO</span>
+              <div data-hf-id="hf-5bs2" class="f06-tco-num f06-mono">129k VNĐ/ghế</div>
+              <p data-hf-id="hf-hi9a" class="f06-tco-p">Biên lợi nhuận gộp đạt <strong data-hf-id="hf-eruz">78% – 85%</strong>; hòa vốn hạ tầng ngay từ <strong data-hf-id="hf-y232">2 nhóm</strong> trả phí đầu tiên.</p>
+            </div>
           </div>
-          <div data-hf-id="hf-r1rx" class="s6-mono-pill">2.493 / 2.493 AUTOMATED TESTS · 100% PASS</div>
+          <div data-hf-id="hf-5ibu" class="f06-road-strip f06-mono">
+            <span data-hf-id="hf-s6qz" style="font-size:20px;font-weight:700;color:#a5b4fc;">LỘ TRÌNH KẾ TIẾP: PHASE 18 FLUTTER MOBILE APP</span>
+            <span data-hf-id="hf-gg49" style="font-size:19px;color:#e2e8f0;">Duyệt hành động AI &amp; nhận cảnh báo Observer trực tiếp trên iOS / Android</span>
+          </div>
         </div>
 
-        <!-- Act 6A: Architecture Diagram + 4 Scale KPIs (0s -> 11.6s) -->
-        <section data-hf-id="hf-clmg" id="s6-evidence-clip" class="clip s6-evidence-stage" data-start="0" data-duration="11.6" data-track-index="2">
-          <div data-hf-id="hf-ycky" id="s6-arch-card" class="s6-arch-card">
-            <img data-hf-id="hf-79gz" id="s6-arch-img" class="s6-arch-img" src="assets/images/01-architecture-hybrid-ai-mcp.png" data-start="0" data-duration="11.6" alt="TeamNexus Full Architecture" />
-            <div data-hf-id="hf-ozph" class="s6-arch-foot">
-              <span data-hf-id="hf-3ijh">.NET 10 MODULAR MONOLITH · POSTGRESQL 18 · REACT 19</span>
-              <span data-hf-id="hf-pqlb" style="color:#4f46e5">PRODUCTION VERIFIED</span>
-            </div>
+        <!-- Stage C: Closing Brand Card (22.0 -> 28.5s) -->
+        <div data-hf-id="hf-ijom" id="f06-stage-finale">
+          <div data-hf-id="hf-f49f" class="f06-final-mark">
+            <img data-hf-id="hf-zyp4" src="assets/brand/teamnexus-logo.svg" alt="TeamNexus" />
           </div>
-
-          <div data-hf-id="hf-mqbr" class="s6-kpi-col">
-            <div data-hf-id="hf-65gn" id="s6-k1" class="s6-kpi-card" style="border-color:#10b981">
-              <div data-hf-id="hf-yeow">
-                <div data-hf-id="hf-u9vc" class="s6-kpi-title">Kiểm thử Tự động Toàn hệ thống</div>
-                <div data-hf-id="hf-8sp4" class="s6-kpi-sub">1.600 Backend xUnit + 893 Frontend Vitest</div>
-              </div>
-              <div data-hf-id="hf-ybv7" class="s6-kpi-val" style="color:#047857">2.493</div>
-            </div>
-
-            <div data-hf-id="hf-m6ll" id="s6-k2" class="s6-kpi-card" style="border-color:#4f46e5">
-              <div data-hf-id="hf-y7yw">
-                <div data-hf-id="hf-6vtg" class="s6-kpi-title">Độ chính xác Phân loại Miền</div>
-                <div data-hf-id="hf-fie7" class="s6-kpi-sub">Mô hình lai Jev System-1 + ONNX Cascading</div>
-              </div>
-              <div data-hf-id="hf-ilkz" class="s6-kpi-val" style="color:#4f46e5">0.980</div>
-            </div>
-
-            <div data-hf-id="hf-70u1" id="s6-k3" class="s6-kpi-card" style="border-color:#7c3aed">
-              <div data-hf-id="hf-x11t">
-                <div data-hf-id="hf-lbrj" class="s6-kpi-title">Tối ưu Tốc độ &amp; Chi phí API</div>
-                <div data-hf-id="hf-n6s3" class="s6-kpi-sub">Nhanh gấp 6,3 lần · Chi phí biên ONNX cục bộ ~0đ</div>
-              </div>
-              <div data-hf-id="hf-xyni" class="s6-kpi-val" style="color:#6d28d9">-67.6%</div>
-            </div>
-
-            <div data-hf-id="hf-66x0" id="s6-k4" class="s6-kpi-card" style="border-color:#0f172a">
-              <div data-hf-id="hf-xfcu">
-                <div data-hf-id="hf-j5yk" class="s6-kpi-title">Bảo chứng An toàn Dữ liệu AI</div>
-                <div data-hf-id="hf-cq12" class="s6-kpi-sub">Zero Direct Write · Phê duyệt &amp; Hoàn tác 100%</div>
-              </div>
-              <div data-hf-id="hf-g1iv" class="s6-kpi-val" style="color:#0f172a">100%</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Act 6B: Brand Closing Lockup (11.4s -> 20.0s) -->
-        <section data-hf-id="hf-8kvx" id="s6-outro-clip" class="clip s6-outro-stage" data-start="11.4" data-duration="8.6" data-track-index="3">
-          <div data-hf-id="hf-g45s" id="s6-logo-box" class="s6-logo-box">
-            <svg data-hf-id="hf-dg2y" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="128" height="128">
-              <defs data-hf-id="hf-mh0t">
-                <linearGradient data-hf-id="hf-38cw" id="s6-v3PurpleRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop data-hf-id="hf-iokn" offset="0%" stop-color="#C084FC" />
-                  <stop data-hf-id="hf-nzly" offset="50%" stop-color="#8B5CF6" />
-                  <stop data-hf-id="hf-c7kb" offset="100%" stop-color="#6D28D9" />
-                </linearGradient>
-                <linearGradient data-hf-id="hf-efai" id="s6-v3BlueRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop data-hf-id="hf-8z6c" offset="0%" stop-color="#60A5FA" />
-                  <stop data-hf-id="hf-kev5" offset="50%" stop-color="#3B82F6" />
-                  <stop data-hf-id="hf-xz20" offset="100%" stop-color="#1D4ED8" />
-                </linearGradient>
-                <filter data-hf-id="hf-fr8z" id="s6-v3Shadow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow data-hf-id="hf-5q1o" dx="2" dy="6" stdDeviation="8" flood-color="#05070E" flood-opacity="0.28" />
-                </filter>
-              </defs>
-              <path data-hf-id="hf-v42e" d="M 160,360 C 90,360 50,305 50,250 C 50,195 90,140 160,140 C 195,140 225,160 250,195 L 330,310 C 350,340 375,350 405,335 L 420,365 C 380,390 335,375 300,325 L 225,220 C 205,190 185,175 160,175 C 110,175 85,210 85,250 C 85,290 110,325 160,325 C 185,325 210,310 230,285 L 255,310 C 230,340 195,360 160,360 Z" fill="url(#s6-v3PurpleRibbon)" />
-              <path data-hf-id="hf-r4wg" filter="url(#s6-v3Shadow)" d="M 340,140 C 410,140 450,195 450,250 C 450,305 410,360 340,360 C 305,360 275,340 250,305 L 170,190 C 150,160 125,150 95,165 L 80,135 C 120,110 165,125 200,175 L 275,280 C 295,310 315,325 340,325 C 390,325 415,290 415,250 C 415,210 390,175 340,175 C 315,175 290,190 270,215 L 245,190 C 270,160 305,140 340,140 Z" fill="url(#s6-v3BlueRibbon)" />
-              <polygon data-hf-id="hf-vnx1" points="250,230 262,250 250,270 238,250" fill="#FFFFFF" opacity="0.96" />
-            </svg>
-          </div>
-          <h1 data-hf-id="hf-h4nd" id="s6-brand" class="s6-brand">TEAM<span data-hf-id="hf-l97c" class="s6-brand-ai">NEXUS</span></h1>
-          <div data-hf-id="hf-w8ky" id="s6-url-box" class="s6-url-box">
-            <span data-hf-id="hf-zsrt" style="width:12px;height:12px;border-radius:9999px;background:#10b981;display:inline-block"></span>
-            <span data-hf-id="hf-btgk">https://app.teamnexus.cloud</span>
-          </div>
-          <p data-hf-id="hf-uszc" id="s6-thanks" class="s6-thanks">Trân trọng cảm ơn Ban Giám khảo đã theo dõi!</p>
-          <div data-hf-id="hf-k6zs" id="s6-contest" class="s6-contest-badge">
-            <span data-hf-id="hf-u5jv">Hội thi Tìm kiếm Tài năng CNTT HUTECH 2026 — Bảng D (AI &amp; Blockchain)</span>
-          </div>
-        </section>
+          <h1 data-hf-id="hf-727g" class="f06-final-h">TeamNexus — Intelligent Workspace OS</h1>
+          <div data-hf-id="hf-00r8" class="f06-final-url f06-mono">https://app.teamnexus.cloud</div>
+          <p data-hf-id="hf-s7ab" class="f06-final-thanks">Trân trọng cảm ơn Ban Giám khảo đã theo dõi!</p>
+        </div>
       </div>
 
       <script>
         (function () {
+          gsap.set("#f06-stage-proof", { opacity: 1, y: 0 });
+          gsap.set("#f06-stage-tco", { opacity: 0, y: 24 });
+          gsap.set("#f06-stage-finale", { opacity: 0, scale: 0.96 });
+          gsap.set(["#f06-tc1", "#f06-tc2", "#f06-tc3"], { opacity: 0, y: 22 });
+
           const tl = gsap.timeline({ paused: true });
 
-          tl.fromTo("#s6-top-header", { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05);
+          // Stage A -> Stage B (9.5s)
+          tl.to("#f06-prod-splash", { opacity: 0, duration: 0.3, ease: "power2.in" }, 1.3);
+          tl.to("#f06-stage-proof", { opacity: 0, y: -20, duration: 0.45, ease: "power2.in" }, 9.05);
+          tl.to("#f06-stage-tco", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 9.5);
+          tl.to("#f06-tc1", { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 10.0);
+          tl.to("#f06-tc2", { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 12.2);
+          tl.to("#f06-tc3", { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 14.5);
 
-          // Act 6A: Architecture & 4 KPIs
-          tl.fromTo("#s6-arch-card", { x: -34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.2);
-          tl.fromTo("#s6-k1", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.48, ease: "back.out(1.2)" }, 1.2);
-          tl.fromTo("#s6-k2", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.48, ease: "back.out(1.2)" }, 2.6);
-          tl.fromTo("#s6-k3", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.48, ease: "back.out(1.2)" }, 4.2);
-          tl.fromTo("#s6-k4", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.48, ease: "back.out(1.2)" }, 6.0);
+          // Stage B -> Stage C Finale (22.0 -> 28.5s)
+          tl.to(["#f06-stage-tco", "#f06-top-bar"], { opacity: 0, duration: 0.45, ease: "power2.in" }, 21.55);
+          tl.to("#f06-stage-finale", { opacity: 1, scale: 1, duration: 0.65, ease: "power3.out" }, 22.0);
 
-          tl.to("#s6-evidence-clip", { opacity: 0, scale: 0.94, duration: 0.45, ease: "power2.in" }, 11.15);
-
-          // Act 6B: Outro Lockup
-          tl.fromTo("#s6-logo-box", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.65, ease: "back.out(1.5)" }, 11.45);
-          tl.fromTo("#s6-brand", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, 11.8);
-          tl.fromTo("#s6-url-box", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 12.3);
-          tl.fromTo("#s6-thanks", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 13.0);
-          tl.fromTo("#s6-contest", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 13.8);
-
-          window.__timelines["scene-06"] = tl;
+          window.__timelines["frame-06-closing"] = tl;
+          tl.seek(0);
         })();
       </script>
     </template>
