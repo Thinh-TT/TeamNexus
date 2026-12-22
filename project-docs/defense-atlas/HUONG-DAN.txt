@@ -1,0 +1,17 @@
+TEAMNEXUS  /  SỔ TAY ĐỒ ÁN
+Phiên bản nguồn c9a85b8
+
+Giải nén và mở index.html bằng Chrome hoặc Edge. Tệp đã chứa dữ liệu, sơ đồ, phông chữ và mã giao diện. Không cần mạng, đăng nhập hoặc máy chủ TeamNexus.
+
+Gợi ý diễn tập
+
+1. Chọn Tổng quan đồ án để phân biệt nền tảng kế thừa với đóng góp mới.
+2. Vào Kiến trúc, chọn từng thành phần, xem Phụ thuộc và Hạ tầng.
+3. Bấm Trình chiếu. Dùng phím mũi tên để đi từng bước và nút Luồng kế để chuyển chủ đề.
+4. Bấm Tra cứu khi được hỏi sâu. Chọn một bước để xem mã, số dòng, dữ liệu và kiểm thử liên quan. Nút Trình chiếu trở về đúng bước.
+5. Nhấn Ctrl+K để tìm theo tên chức năng, bảng, mã hàm hoặc đường dẫn. Thử MoveTaskAsync, phe duyet, workspace_knowledge_chunks.
+6. Mở Góc phản biện, chọn một câu hỏi rồi đối chiếu câu trả lời với luồng tương ứng.
+
+Mỗi mục là một luồng hoặc một thành phần của luồng. Số mục không phải số tính năng độc lập. Đoạn trích phục vụ giải thích, không chạy nghiệp vụ thật. Phần Lưu ý mô tả điều kiện cần kiểm tra. Phần Nhánh lỗi mở đoạn xử lý riêng nếu đã đối chiếu.
+
+Khi chia sẻ theo nhóm, dùng cùng tệp index.html trên máy chủ tĩnh đã giới hạn truy cập. Ai có tệp đều đọc được các đoạn mã đã nhúng. Chỉ gửi liên kết được nhóm cho phép và giữ nguyên phần sau dấu # để mở đúng bước.
