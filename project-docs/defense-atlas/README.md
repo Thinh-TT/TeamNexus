@@ -2,7 +2,15 @@
 
 Trang tĩnh độc lập dùng React, TypeScript, Ant Design và Vite đã có tại `frontend/`. Mở [index.html](./index.html) sau khi dựng hoặc giải nén gói ngoại tuyến. Xem [hướng dẫn trình bày](./HUONG-DAN.txt).
 
-## Phạm vi bản c9a85b8
+## Kiến thức nền
+
+Mở `#/kien-thuc-nen` hoặc chọn mục cùng tên. Danh mục trong [content/study.mjs](content/study.mjs) gồm 27 bài thuộc 12 nhóm, 6 lộ trình, 102 mục từ Anh – Việt, 27 tình huống phản biện và 81 cặp câu hỏi dùng cho thẻ nhớ và trắc nghiệm. Mỗi bài có ba tầng và một sơ đồ.
+
+Mỗi bài dùng mã ổn định để lưu hai dấu độc lập trong `tn-atlas-study-v1`. Giữ mã khi đổi tiêu đề. Tham số `flow` và `step` (đếm từ 0) xác định điểm dẫn sang mã nguồn và liên kết ngược. Các lộ trình có thể bỏ qua kiến thức đã biết, người học có thể mở bài tiền đề ở phần Căn bản.
+
+Bảy dòng đầu trong thân bài lần lượt chứa thuật ngữ, sơ đồ, nguyên lý, ứng dụng, câu hỏi, trả lời ngắn và phân tích giới hạn. Mỗi dòng tiếp theo có bốn trường phân cách bằng dấu | gồm câu hỏi, đáp án, phương án sai và giải thích. Chạy kiểm tra dữ liệu và rà ý nghĩa từng liên kết khi thay đổi mã nguồn.
+
+## Phạm vi bản 8cc22ad
 
 - Đặc tả 01 được chia thành 13 nhóm. 225 mục bao gồm thao tác nghiệp vụ, điểm vào kỹ thuật và các bước hỗ trợ. Các tập này giao nhau.
 - Đối chiếu tĩnh 123 khai báo HTTP dưới `src/Modules`, hai phương thức và 12 sự kiện BoardHub, 6 dịch vụ nền, 10 bộ áp dụng, 19 công cụ của trợ lý hợp nhất, 7 công cụ tác nhân cùng 14 công cụ, 5 tài nguyên và 3 mẫu lệnh MCP.

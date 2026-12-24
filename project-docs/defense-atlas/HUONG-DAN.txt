@@ -1,7 +1,15 @@
 TEAMNEXUS  /  SỔ TAY ĐỒ ÁN
-Phiên bản nguồn c9a85b8
+Phiên bản nguồn 8cc22ad
 
 Giải nén và mở index.html bằng Chrome hoặc Edge. Tệp đã chứa dữ liệu, sơ đồ, phông chữ và mã giao diện. Không cần mạng, đăng nhập hoặc máy chủ TeamNexus.
+
+Ôn tập với Kiến thức nền
+
+1. Chọn Kiến thức nền → Thư viện để lọc theo nhóm hoặc tìm không dấu. Thử “dong bo bang”, “RAG” hay “JWT”. Ctrl+K cũng tìm được bài học.
+2. Chọn Lộ trình để học theo thứ tự. Các lộ trình dùng chung bài và tiến độ. Mở Từ điển để đi từ thuật ngữ Anh – Việt đến bài tương ứng.
+3. Đọc Căn bản, Ứng dụng và Chuyên sâu. Nút Xem luồng mở đúng bước có mã nguồn. Dùng Alt+← để quay lại hoặc xem Kiến thức nền liên quan ở cuối luồng.
+4. Lật Thẻ nhớ, làm Trắc nghiệm rồi thử trả lời Phản biện trước khi mở gợi ý. Điểm trắc nghiệm chỉ hiển thị trong lượt hiện tại.
+5. Các nút cuối bài bật hoặc tắt hai dấu độc lập Đã học và Cần ôn lại. Xem danh sách tương ứng trên thanh đầu trang. Tiến độ lưu riêng theo trình duyệt, không đồng bộ giữa các máy. Có thể mất dấu khi chuyển tệp hoặc xóa dữ liệu. Nếu lưu trữ bị chặn, dấu chỉ giữ đến khi tải lại.
 
 Gợi ý diễn tập
 

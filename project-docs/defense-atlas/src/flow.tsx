@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { RelatedLessons } from './study'
 import { Button, Progress } from 'antd'
 import {
   ArrowRightOutlined,
@@ -324,6 +325,9 @@ export function FlowView({
               : 'Chưa liên kết kiểm thử riêng cho mục này.'}
           </small>
         </section>
+      </div>
+      <div className="rowHeading">
+        <RelatedLessons flow={f.id} />
       </div>
       <div className="rowHeading">
         <h2>Xem tiếp</h2>

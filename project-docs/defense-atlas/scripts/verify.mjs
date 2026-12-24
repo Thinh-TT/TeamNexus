@@ -6,6 +6,56 @@ const atlas = JSON.parse(readFileSync(home + '/atlas.json', 'utf8'))
 const { flows, groups, sources, tables } = atlas
 const ids = new Set(flows.map((f) => f.id))
 const matching = (re) => flows.filter((f) => re.test(f.id)).length
+import { lessons, subjects, paths } from '../content/study.mjs'
+const book = new Map(lessons.map((l) => [l.id, l]))
+assert.equal(book.size, lessons.length)
+assert.equal(subjects.length, 12)
+assert.equal(paths.length, 6)
+subjects.forEach((name, i) =>
+  assert.ok(
+    lessons.some((l) => l.group === i + 1),
+    name,
+  ),
+)
+const checked = new Set()
+function validateLesson(id, ancestors = []) {
+  assert.ok(!ancestors.includes(id), 'Vòng lặp tiền đề ' + id)
+  if (checked.has(id)) return
+  const l = book.get(id)
+  assert.ok(l && subjects[l.group - 1] && /^[a-z]+$/.test(id), id)
+  const flow = flows.find((f) => f.id === l.flow)
+  assert.ok(flow?.steps[l.step], id)
+  assert.ok(
+    paths.some((p) => p.ids.includes(id)),
+    id,
+  )
+  for (const value of [l.title, l.basic, l.use, l.question, l.answer, l.depth, l.reference, ...l.diagram])
+    assert.ok(value?.trim(), id)
+  assert.ok(l.diagram.length >= 2 && l.terms.length && l.items.length >= 3, id)
+  for (const pair of l.terms) assert.ok(pair.length === 2 && pair.every((x) => x.trim()), id)
+  for (const item of l.items) {
+    assert.ok(Object.values(item).every((x) => x?.trim()) && item.right !== item.wrong, id)
+  }
+  assert.equal(new Set(l.items.map((x) => x.prompt)).size, l.items.length)
+  for (const req of l.requires) validateLesson(req, [...ancestors, id])
+  checked.add(id)
+}
+for (const l of lessons) validateLesson(l.id)
+for (const path of paths) {
+  assert.equal(new Set(path.ids).size, path.ids.length)
+  path.ids.forEach((id, i) => {
+    assert.ok(book.has(id), id)
+    for (const req of book.get(id).requires) assert.ok(path.ids.indexOf(req) < i, path.name + ' ' + id)
+  })
+}
+console.log(
+  lessons.length,
+  'bài',
+  lessons.flatMap((l) => l.terms).length,
+  'thuật ngữ',
+  lessons.flatMap((l) => l.items).length,
+  'cặp thẻ và câu hỏi',
+)
 function validateStep(s) {
   const record = sources[s.ref]
   assert.ok(record && s.info && s.label, 'Thiếu dữ liệu bước')

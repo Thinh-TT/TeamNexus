@@ -12,6 +12,7 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "strict": true,
+    "allowJs": true,
     "skipLibCheck": true,
     "allowArbitraryExtensions": true,
     "noUncheckedSideEffectImports": false,

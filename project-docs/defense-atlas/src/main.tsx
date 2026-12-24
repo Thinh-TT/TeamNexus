@@ -39,6 +39,7 @@ import { tour } from './model'
 import { FlowList, FlowView, Snippet } from './flow'
 import { Overview } from './overview'
 import './theme.css'
+import { Study, searchLessons, studyFlow } from './study'
 
 const nav = [
   ['tongquan', 'Tổng quan đồ án', ReadOutlined],
@@ -47,6 +48,7 @@ const nav = [
   ['tep', 'Cây thư mục', FolderOpenOutlined],
   ['dulieu', 'Cơ sở dữ liệu', DatabaseOutlined],
   ['ai', 'Hệ thống AI', ThunderboltOutlined],
+  ['kien-thuc-nen', 'Kiến thức nền', ReadOutlined],
   ['hoidap', 'Góc phản biện', QuestionCircleOutlined],
 ] as const
 function Intro() {
@@ -494,7 +496,9 @@ function App() {
           ? (flows.find((x) => x.topic === Number(arg))?.id ?? featured[0])
           : page === 'ai'
             ? 'TaskTriage-Triage'
-            : featured[0],
+            : page === 'kien-thuc-nen'
+              ? (studyFlow(arg) ?? featured[0])
+              : featured[0],
       isFlow ? Number(n) : 0,
       true,
       isFlow && branch === 'loi',
@@ -605,6 +609,8 @@ function App() {
           <Browser path={arg || 'src/TeamNexus.Api/Program.cs'} />
         ) : page === 'dulieu' ? (
           <Data name={Object.hasOwn(tables, arg) ? arg : 'tasks'} />
+        ) : page === 'kien-thuc-nen' ? (
+          <Study route={route} />
         ) : page === 'hoidap' ? (
           <>
             <Title kicker="DIỄN TẬP" title="Góc phản biện">
@@ -651,6 +657,9 @@ function App() {
               if (hit) {
                 showSearch(false)
                 openFlow(hit.id)
+              } else if (searchLessons(q)[0]) {
+                showSearch(false)
+                go('kien-thuc-nen', searchLessons(q)[0].id)
               }
             }}
           />
@@ -660,6 +669,14 @@ function App() {
               if ((e.target as HTMLElement).closest('button')) showSearch(false)
             }}
           >
+            {q &&
+              searchLessons(q)
+                .slice(0, 4)
+                .map((l) => (
+                  <button className="path" key={l.id} onClick={() => go('kien-thuc-nen', l.id)}>
+                    <ReadOutlined /> Kiến thức nền · {l.title}
+                  </button>
+                ))}
             {q &&
               files
                 .filter((f) => normalize(tail(f)).includes(normalize(q)))
