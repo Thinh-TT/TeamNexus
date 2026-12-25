@@ -1,0 +1,42 @@
+{
+  "read": {
+    "taskKey": "TN-42",
+    "title": "Lỗi đăng nhập sau khi đổi mật khẩu",
+    "board": "Phát hành phiên bản 2.0",
+    "column": "Cần làm",
+    "totalTasks": 7
+  },
+  "arguments": {
+    "boardRef": "Phát hành phiên bản 2.0",
+    "summary": "TN-42: Sửa lỗi đăng nhập sau khi đổi mật khẩu",
+    "tasks": [
+      {
+        "title": "Sửa lỗi xác thực sau khi đổi mật khẩu"
+      },
+      {
+        "title": "Kiểm thử đăng nhập sau khi đổi mật khẩu"
+      }
+    ],
+    "rationale": "Tách TN-42 thành hai việc để sửa lỗi và kiểm thử riêng."
+  },
+  "proposal": {
+    "actionLogId": "d3cbcbf6-edb7-41b9-b55e-75b1ba9439fb",
+    "status": "Pending",
+    "action": "CreateSubtasks",
+    "board": "Phát hành phiên bản 2.0",
+    "summary": "Đã ghi nhận đề xuất tạo 2 thẻ con trên bảng 'Phát hành phiên bản 2.0' — chưa tạo thẻ nào.",
+    "reviewHint": "Đề xuất đang ở trạng thái Pending — Quản lý mở TeamNexus → Lịch sử AI để Phê duyệt hoặc Hoàn tác. Token MCP không có quyền tự duyệt."
+  },
+  "after": {
+    "board": "Phát hành phiên bản 2.0",
+    "totalTasks": 7
+  },
+  "audit": {
+    "rpcMethod": "tools/call",
+    "targetName": "propose_create_subtasks",
+    "status": "Succeeded",
+    "latencyMs": 763,
+    "aiActionStatus": "Pending",
+    "aiActionLogId": "d3cbcbf6-edb7-41b9-b55e-75b1ba9439fb"
+  }
+}

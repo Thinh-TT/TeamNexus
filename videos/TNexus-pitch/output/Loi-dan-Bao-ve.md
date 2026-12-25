@@ -1,148 +1,137 @@
-# TeamNexus · Bảo vệ đồ án
+# TeamNexus • Bảo vệ
 
-20 slide chính, 12 phút và 4 slide phản biện. Thay ba dòng tên, MSSV và lớp mẫu ở trang bìa trước khi nộp.
+## 1. TeamNexus
 
-## 01. TeamNexus (0:00–0:20)
+Thành viên 1   0:00–0:15
 
-Kính chào hội đồng. Nhóm TNexus xin giới thiệu TeamNexus. Chúng em đặt ra hai câu hỏi. Làm sao giảm chi phí phân loại công việc bằng AI? Khi AI có thể thay đổi bảng, ai là người quyết định? Phần đầu nêu rõ nền tảng đã có và phần nghiên cứu của nhóm.
+Kính chào quý thầy cô. Chúng em là nhóm TNexus. Với TeamNexus, nhóm nghiên cứu cách phân công cho AI khi một công việc mới xuất hiện trên bảng của đội phần mềm.
 
-*Tham khảo · project-docs/01-system-specification.md và https://www.hutech.edu.vn/khoacntt*
+Nguồn: Bìa TeamNexus, project-docs/competition/README.md
 
-## 02. Một lỗi đăng nhập trước ngày phát hành (0:20–1:00)
+## 2. Ba vấn đề nghiên cứu
 
-Hãy hình dung ngày mai nhóm phát hành phiên bản mới. Một người dùng báo rằng đổi mật khẩu xong vẫn bị đẩy về trang đăng nhập. Đây là thẻ TN-42 mà hội đồng sẽ gặp lại trong video. Nhóm cần phân loại nhanh, nhưng nếu trợ lý tự tạo thêm việc thì cả đội có thể nhận một kế hoạch chưa ai duyệt. TeamNexus tách hai quyết định này ra.
+Thành viên 1   0:15–0:50
 
-*Tham khảo · Kịch bản minh họa TN-42, bảng Phát hành phiên bản 2.0 trong môi trường thử nghiệm.*
+Khi một lỗi được báo lên, nhóm cần phân loại lỗi và có thể phải lập cả kế hoạch sửa. Hai việc này có cần cùng một mô hình không? Nếu mỗi lần phân loại đều gọi dịch vụ bên ngoài, phí sẽ tăng theo số thẻ. Và nếu trợ lý tự tạo thêm việc, ai có thể kiểm tra và sửa lại quyết định ấy? Đó là ba vấn đề nhóm tập trung nghiên cứu.
 
-## 03. Đồ án bổ sung gì cho nền tảng có sẵn? (1:00–1:30)
+Nguồn: 01, 06, 08 • project-docs, tài liệu đánh số theo tên tệp.
 
-Các con số ở đây là giai đoạn phát triển. Nền tảng ban đầu đã xử lý đồng bộ bảng và có trợ lý cơ bản. Phần nghiên cứu tập trung vào cách tổ chức quyết định AI, khai thác tri thức riêng của nhóm, đánh giá mô hình nhỏ và duy trì quyền kiểm soát khi AI có thể gọi công cụ.
+## 3. Mục tiêu và phạm vi
 
-*Tham khảo · project-docs/05-academic-project-transition.md, mục 3 và 4.*
+Thành viên 1   0:50–1:20
 
-## 04. Đề xuất của AI đi qua bước kiểm duyệt (1:30–2:00)
+Với câu hỏi đầu, nhóm xây dựng hai cách xử lý tùy theo nhiệm vụ. Với câu hỏi thứ hai, chúng em so sánh phí và chất lượng trên cùng một tập thẻ. Với câu hỏi cuối, nhóm theo dõi một đề xuất tạo việc con từ lúc chờ duyệt đến khi hoàn tác. Phạm vi đo chi phí ở đây chỉ gồm API phân loại.
 
-Từ ứng dụng web hay công cụ lập trình, yêu cầu đều phải đi qua kiểm tra quyền. Trợ lý đọc ngữ cảnh và tạo một bản ghi chờ duyệt. Dịch vụ quản lý bảng chỉ nhận lệnh tạo thẻ sau khi có quyết định. Điều này giúp nhóm kiểm tra được ai đã yêu cầu, ai phê duyệt và kết quả thay đổi. Mô hình có thể khác nhau nhưng quy trình duyệt vẫn giữ nguyên.
+Nguồn: 05, 08, 09 • project-docs, tài liệu đánh số theo tên tệp.
 
-*Tham khảo · project-docs/01-system-specification.md và project-docs/09-stateless-mcp-server-design.md*
+## 4. Đóng góp mới
 
-## 05. Dữ liệu cần để hoàn tác một đề xuất (2:00–2:25)
+Thành viên 1   1:20–2:00
 
-Từ không gian làm việc, hệ thống xác định bảng và người có quyền thao tác. Khi người quản lý duyệt, dịch vụ lưu mã các thẻ mới. Nhờ đó hệ thống có thể gỡ chính xác các thẻ do đề xuất tạo ra và giữ lại thẻ báo lỗi gốc.
+Ở giai đoạn trước, TeamNexus đã có bảng Kanban đồng bộ theo thời gian thực, trợ lý cơ bản và chức năng duyệt, hoàn tác. Trong đồ án này, chúng em phân tách hai loại quyết định AI và huấn luyện mô hình nhỏ để giảm số lượt gọi dịch vụ. Nhóm cũng bổ sung khả năng tìm tài liệu nội bộ và mở rộng cơ chế kiểm soát sang các đề xuất gửi từ công cụ bên ngoài qua MCP. Em xin minh họa bằng một lỗi đăng nhập.
 
-*Tham khảo · project-docs/04-database-design.md và CreateSubtasksApplier.cs*
+Nguồn: 05 mục 3–4 • project-docs, tài liệu đánh số theo tên tệp.
 
-## 06. Quyền duyệt phụ thuộc vào vai trò trong nhóm (2:25–2:45)
+## 5. TN-42
 
-Hệ thống kiểm tra vai trò tại thời điểm thao tác trong từng không gian làm việc. Người ở ngoài không thể dùng phản hồi để suy ra bảng có tồn tại. Khi người dùng thiếu quyền, API vẫn từ chối kể cả khi có người gửi yêu cầu trực tiếp.
+Thành viên 1   2:00–2:35
 
-*Tham khảo · project-docs/01-system-specification.md và AiActionService.cs*
+Ngày mai nhóm phát hành phiên bản mới. Một người dùng vừa báo rằng sau khi đổi mật khẩu, họ lại bị đưa về trang đăng nhập. Đây là thẻ TN-42. Để chuyển thẻ cho đúng người, nhóm cần xác định lĩnh vực và mức ưu tiên. Để xử lý lỗi, nhóm còn cần xem quy trình xác thực và quyết định phải kiểm thử lại những gì.
 
-## 07. Hai cách xử lý yêu cầu bằng AI (2:45–3:20)
+Nguồn: 06 và kịch bản TN-42 • project-docs, tài liệu đánh số theo tên tệp.
 
-Với TN-42, câu hỏi đầu tiên là lỗi thuộc lĩnh vực nào và cần xử lý gấp đến đâu. System 1 trả về các trường có cấu trúc để ứng dụng dùng ngay. Câu hỏi thứ hai đòi hỏi đọc bối cảnh và phối hợp các bước. System 2 có thể gọi công cụ để soạn một đề xuất. Phép thử tiết kiệm chi phí tiếp theo chỉ xét phần phân loại.
+## 6. Hybrid AI
 
-*Tham khảo · project-docs/06-adjust-and-upgrade-with-jev.md*
+Thành viên 1   2:35–3:15
 
-## 08. Mô hình nhỏ học từ các ví dụ Jev đã gán nhãn (3:20–3:55)
+Trong TeamNexus, System 1 trả về các trường có cấu trúc để ứng dụng sử dụng, chẳng hạn lĩnh vực hay mức ưu tiên. Jev đảm nhận phần phân loại trên đám mây. Còn khi cần phân tích tài liệu và lập kế hoạch, System 2 dùng DeepSeek để đọc ngữ cảnh và gọi công cụ. Việc chọn nhánh phụ thuộc vào nhiệm vụ. Bây giờ ta xét riêng nhánh phân loại để xem khi nào có thể tiết kiệm một lượt gọi Jev.
 
-Chưng cất tri thức ở đây nghĩa là dùng các dự đoán của mô hình lớn làm tín hiệu huấn luyện mô hình nhỏ. Hai bài toán có đầu vào khác nhau. Một mô hình nhận văn bản của thẻ, mô hình kia nhận đặc trưng của bảng. Khi mô hình lớn gán nhãn sai, mô hình nhỏ có thể học theo. Vì thế nhóm cần bộ kiểm tra riêng.
+Nguồn: 06 • project-docs, tài liệu đánh số theo tên tệp.
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md và project-docs/08-model-cascading-and-knowledge-distillation.md*
+## 7. Chưng cất và phân loại theo tầng
 
-## 09. Khi nào phải gọi dịch vụ đám mây? (3:55–4:30)
+Thành viên 1   3:15–4:00
 
-Đây là quyết định bên trong bước phân loại. Mô hình nhỏ xử lý trước. Nếu điểm tin cậy về lĩnh vực dưới 0,85, hệ thống chuyển yêu cầu cho Jev. Ngưỡng cao hơn sẽ đẩy nhiều yêu cầu lên đám mây hơn. Nhóm đo cả phí API và độ chính xác để không đánh đổi chất lượng một cách vô thức. Điểm 0,85 không đồng nghĩa với tỷ lệ đúng 85%.
+Khi huấn luyện, nhóm dùng dự đoán của Jev làm nhãn để mô hình nhỏ học cách phân loại. Cách này gọi là chưng cất tri thức. Khi vận hành, mô hình nhỏ chạy trước trên máy chủ. Nếu điểm tin cậy về lĩnh vực dưới ngưỡng, TeamNexus chuyển thẻ cho Jev. Ngưỡng 0,85 là điều kiện định tuyến, không có nghĩa mô hình luôn đúng 85%. Vì mô hình nhỏ cũng có thể học theo lỗi của Jev, em xin mời bạn tiếp theo trình bày cách nhóm kiểm chứng kết quả.
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md · Benchmark B, Cascade Single-Head.*
+Nguồn: 08 và Benchmark B (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md) • project-docs, tài liệu đánh số theo tên tệp.
 
-## 10. Nhóm kiểm tra lại nhãn và dữ liệu đầu vào (4:30–5:00)
+## 8. Thiết kế thực nghiệm
 
-Có 25 nhãn lĩnh vực trong 250 mẫu khác kết quả ban đầu của Jev. Vì vậy, chỉ đo độ giống Jev sẽ bỏ qua một phần sai lệch. Macro-F1 tính trung bình điểm F1 của từng lớp, giúp lớp có ít ví dụ vẫn có trọng lượng khi đánh giá. Nhóm tách riêng tập 50 thẻ thực tế.
+Thành viên 2   4:00–4:50
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md · Benchmark B và C.*
+Từ 4.000 mẫu, nhóm dùng 3.038 mẫu để huấn luyện và 712 mẫu riêng để hiệu chỉnh điểm tin cậy. Chúng em giữ lại 250 mẫu để kiểm thử. Khi rà soát tập này, người đánh giá sửa 26 trường nhãn trên 25 dòng, trong đó có tám nhãn lĩnh vực. Vì vậy, nhóm chấm cả hai cấu hình theo nhãn đã rà soát. Một cấu hình luôn gọi Jev. Cấu hình còn lại chạy mô hình nhỏ trước. Nhóm đo phí, thời gian phản hồi và Macro-F1, tức điểm F1 trung bình của các lớp với trọng số bằng nhau.
 
-## 11. Phí API phân loại giảm 51,2% trong thử nghiệm (5:00–5:45)
+Nguồn: Benchmark B, mục Auto-Triage và Human Ground Truth (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md) • project-docs, tài liệu đánh số theo tên tệp.
 
-Trong 250 mẫu, 128 trường hợp được giữ ở máy chủ và 122 trường hợp còn lại chuyển lên Jev. Với giả định đơn giá như nhau cho từng lượt, phí API giảm 51,2%. Phần đánh đổi là Macro-F1 giảm 0,0175. Trung vị giảm mạnh vì hơn một nửa số mẫu được xử lý cục bộ. Ở phân vị 95, cấu hình kết hợp vẫn mất 713 mili giây. Vì thế nhóm không khẳng định mọi yêu cầu đều phản hồi trong 23 mili giây.
+## 9. Kiến trúc tổng thể
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md · Benchmark B trên .NET 10.0.15, ngưỡng 0,85.*
+Thành viên 2   4:50–5:25
 
-## 12. Trợ lý tìm tài liệu của nhóm ngay khi cần (5:45–6:30)
+Người dùng mở thẻ trên giao diện web. API kiểm tra quyền truy cập trước khi xử lý. Trong mô-đun AI, RAG giúp trợ lý tìm các đoạn tài liệu liên quan trong phạm vi nhóm. Công cụ bên ngoài có thể gửi yêu cầu qua giao thức MCP. Khi một đề xuất tạo thẻ được duyệt, dịch vụ quản lý bảng mới thực hiện thay đổi. Bốn mô-đun dùng chung cơ sở dữ liệu PostgreSQL.
 
-Giả sử nhóm có tài liệu hướng dẫn xác thực. Khi gặp lỗi đăng nhập, lập trình viên có thể hỏi về quy trình đó. RAG tìm các đoạn liên quan bằng tìm kiếm ngữ nghĩa trên pgvector, trong phạm vi không gian làm việc. MCP cung cấp một giao thức để công cụ AI trong trình soạn thảo truy cập dữ liệu mà người dùng có quyền xem. Nếu người dùng muốn tạo thêm công việc, công cụ vẫn phải gửi đề xuất chờ duyệt. Phần tiếp theo minh họa một đề xuất cụ thể như vậy.
+Nguồn: 01, 09 và diagrams/TeamNexus-SystemArchitecture.drawio • project-docs, tài liệu đánh số theo tên tệp.
 
-*Tham khảo · project-docs/09-stateless-mcp-server-design.md và project-docs/competition/01-preliminary/assets/04-ui-hybrid-triage-and-rag.png*
+## 10. Định tuyến theo độ tin cậy
 
-## 13. Mỗi yêu cầu MCP đều có kiểm tra quyền (6:30–7:00)
+Thành viên 2   5:25–6:05
 
-MCP là giao thức kết nối công cụ AI với nguồn dữ liệu và thao tác bên ngoài. Máy chủ xử lý từng yêu cầu độc lập. Nếu một người đã rời nhóm, mã truy cập trước đây không đủ để tiếp tục xem dữ liệu. Công cụ đề xuất thay đổi cũng không tự phê duyệt được.
+Ta quay lại nhánh phân loại. Với cấu hình Single-Head, hệ thống chỉ dùng điểm tin cậy lĩnh vực để quyết định có gọi Jev hay không. Trong 250 mẫu, 128 mẫu đạt ngưỡng và được xử lý tại máy chủ. 122 mẫu còn lại chuyển lên Jev. Đây là quyết định bình thường khi mô hình thiếu tự tin. Nó khác với trường hợp dịch vụ gặp lỗi, và cũng không chuyển yêu cầu phân loại sang DeepSeek.
 
-*Tham khảo · project-docs/09-stateless-mcp-server-design.md và project-docs/competition/01-preliminary/assets/05-ui-stateless-mcp-and-accountability.png*
+Nguồn: Benchmark B và 03-fallback-and-safety-architecture.md (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md) • project-docs, tài liệu đánh số theo tên tệp.
 
-## 14. AI đề xuất hai việc, bảng vẫn có bảy thẻ (7:00–7:40)
+## 11. Kiểm soát và truy vết
 
-Quay lại TN-42. Trợ lý đề xuất một việc sửa lỗi xác thực và một việc kiểm thử sau khi đổi mật khẩu. Ở thời điểm này, hệ thống đã lưu đề xuất vào nhật ký nhưng bảng vẫn có bảy thẻ. Người quản lý có thể xem ngay nội dung sẽ được áp dụng. Nếu đã có người xử lý, họ có thể từ chối để tránh tạo việc trùng.
+Thành viên 2   6:05–7:00
 
-*Tham khảo · Lần quay TN-42 và project-docs/competition/02-semifinal-and-final/03-fallback-and-safety-architecture.md*
+Đối với TN-42, trợ lý đề xuất hai việc con. Ở thời điểm này, bảng chưa có thêm thẻ nào. Người quản lý có thể từ chối nếu đã có người xử lý. Nếu người quản lý duyệt, hệ thống kiểm tra quyền, tạo thẻ và lưu mã từng thẻ mới. Công cụ gọi qua MCP cũng chỉ có thể gửi đề xuất. Sau này, người quản lý có thể xem ai đã yêu cầu, ai đã duyệt và hoàn tác đúng hai thẻ đó. Trong video, mời thầy cô quan sát số thẻ trên bảng và vị trí của TN-42. Nhóm dùng phản hồi AI mô phỏng để lặp lại tình huống, còn thao tác trên bảng chạy trên ứng dụng thật.
 
-## 15. Người quản lý quyết định thay đổi nào có hiệu lực (7:40–8:20)
+Nguồn: 09, AiActionService.cs và CreateSubtasksApplier.cs
 
-Nếu quản lý đồng ý, hai thẻ mới xuất hiện và nhóm thấy thay đổi trên bảng. Nếu sau đó nhóm chọn phương án xử lý khác, quản lý hoàn tác đúng hành động vừa duyệt. Hệ thống sử dụng mã thẻ đã lưu, thay vì phỏng đoán theo tiêu đề. Với loại hành động tạo thẻ trong ví dụ này, thao tác gỡ là xóa mềm.
+## 12. Theo dấu TN-42
 
-*Tham khảo · AiActionService.cs và Services/Appliers/CreateSubtasksApplier.cs*
+Thành viên 2   7:00–8:00
 
-## 16. Kiểm thử xác nhận bảng trở về trạng thái ban đầu (8:20–9:00)
+[Phát video 60 giây, không đọc đè.] Khi chờ duyệt, bảng có bảy thẻ. TN-43 và TN-44 xuất hiện sau khi duyệt. Khi hoàn tác, bảng trở lại bảy thẻ và vẫn giữ TN-42. Thành viên 3 tiếp lời ngay khi video kết thúc.
 
-Đây là ca kiểm thử độc lập. Nhóm bắt đầu với bảng hai cột chưa có thẻ, yêu cầu Smart Setup đề xuất ba công việc và kiểm tra từng trạng thái. Ca này cho thấy một hành động tạo thẻ có thể hoàn tác trong điều kiện đã kiểm thử. Video tiếp theo dùng bảng có sẵn bảy thẻ để kiểm tra thêm một điểm. Thẻ cũ có được giữ lại hay không?
+Nguồn: videos/TNexus-pitch/output/TNexus-demo.mp4
 
-*Tham khảo · project-docs/report/phase-17-browser-qa-report.md · ACC-01a*
+## 13. Phí và chất lượng
 
-## 17. Theo dấu một công việc (9:00–10:00)
+Thành viên 3   8:00–9:10
 
-Đây là TN-42. Hệ thống gợi ý mức ưu tiên khẩn cấp cho sự cố đăng nhập. Trong môi trường thử nghiệm, nhóm dùng phản hồi AI mô phỏng để có thể lặp lại tình huống. Hãy quan sát cột Cần làm. Khi trợ lý mới đề xuất, hai thẻ chưa xuất hiện. Sau khi quản lý duyệt, TN-43 và TN-44 xuất hiện trên bảng. Bây giờ quản lý chọn hoàn tác. Hai thẻ mới biến mất, còn TN-42 vẫn ở đúng vị trí. Người quản lý có thể truy lại quyết định trong lịch sử. Đây là phần minh họa thao tác. Thời lượng từng cảnh đã được điều chỉnh để người xem theo dõi.
+Video vừa rồi minh họa quyền kiểm soát. Để trả lời câu hỏi về chi phí, chúng em quay lại phép đo trên 250 mẫu. Nếu mỗi lượt gọi có cùng đơn giá, 128 lượt xử lý cục bộ giúp giảm 51,2% phí API phân loại. Quy đổi trên 100.000 lượt, mức phí ước tính từ 3,05 còn 1,49 đô la Mỹ. Con số này chưa tính máy chủ. Đổi lại, Macro-F1 lĩnh vực giảm 0,0175 điểm. Với mức ưu tiên, mức giảm đáng chú ý hơn, từ 99,6% xuống 86%. Về tốc độ, một nửa yêu cầu hoàn thành trong khoảng 23 mili giây hoặc nhanh hơn, nhưng ở phân vị 95 vẫn cần 713 mili giây. Vì vậy nhóm không dùng trung vị để đại diện cho mọi yêu cầu.
 
-*Tham khảo · Video gốc do nhóm dựng cho bài trình bày. Phiên thử nghiệm cục bộ với PostgreSQL và phản hồi AI mô phỏng.*
+Nguồn: Benchmark B, Cloud và Cascade Single-Head 0,85 (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md)
 
-## 18. Độ chính xác giảm trên tập thẻ thực tế (10:00–10:35)
+## 14. Thẻ thực tế
 
-Đây là kết quả của mô hình chỉ chạy cục bộ, khác với cấu hình kết hợp ở phần trước. Trên 50 thẻ thực tế, chúng em thấy nhiều tiêu đề cụt và thiếu ngữ cảnh. Giảm độ chính xác là điều đã đo được. Để biết nguyên nhân chính xác cần thêm các thử nghiệm có đối chứng.
+Thành viên 3   9:10–10:05
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md · Benchmark C, LocalOnly.*
+Nhóm tiếp tục kiểm tra trên 50 thẻ thực tế. Ở cùng ngưỡng 0,85, hệ thống giữ lại 38 thẻ và chuyển 12 thẻ cho Jev. Cả 38 thẻ giữ lại đều đúng về lĩnh vực. Kết quả này chỉ áp dụng cho phần giữ lại và một tiêu chí. Để thấy giới hạn của mô hình nhỏ, hãy xét riêng cấu hình chỉ chạy cục bộ. Độ chính xác về mức ưu tiên là 71,6% ở tập trước và còn 52% ở tập thực tế. Một số thẻ chỉ có tiêu đề ngắn. Nhóm cần thử nghiệm có đối chứng để biết việc thiếu mô tả ảnh hưởng đến đâu.
 
-## 19. Nhóm phần mềm nhỏ là nơi thử nghiệm tiếp theo (10:35–11:20)
+Nguồn: Benchmark B và C (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md)
 
-Nhóm muốn thử ở một doanh nghiệp phần mềm có quy trình xử lý lỗi sẵn có. Có thể so sánh thời gian giao việc trước và sau khi bật trợ lý, đồng thời ghi nhận các đề xuất bị từ chối hoặc hoàn tác. Giá 129.000 đồng mới là giả định. Yếu tố quyết định là người dùng có tiết kiệm thời gian đủ để trả mức đó hay không và tổng chi phí vận hành có phù hợp hay không.
+## 15. Đánh giá mục tiêu
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/04-commercialization-and-gtm-plan.md và project-docs/competition/02-semifinal-and-final/02-tco-and-infrastructure-economics.md*
+Thành viên 3   10:05–11:00
 
-## 20. Hai kết quả từ cùng một bài toán điều phối (11:20–12:00)
+Quay lại ba câu hỏi ban đầu, nhóm đã phân công tác vụ theo đầu ra cần thiết. Chúng em chưa so sánh mọi phương án phân công để kết luận đây là cách tốt nhất. Với chi phí, phép thử xác nhận số lần gọi API giảm, đồng thời cho thấy cần theo dõi chất lượng từng nhãn. Với quyền kiểm soát, ngoài video bảy thẻ vừa xem, nhóm còn có một ca kiểm thử độc lập. Từ bảng trống, Smart Setup đề xuất ba thẻ. Sau khi duyệt rồi hoàn tác, bảng trở lại trạng thái trống. Kết luận này áp dụng cho thao tác tạo thẻ đã kiểm tra.
 
-Khi công việc mới đến, TeamNexus có thể xử lý một phần yêu cầu phân loại trên máy chủ. Khi AI muốn thay đổi bảng, người quản lý quyết định có áp dụng hay không. Mức tiết kiệm có giới hạn theo dữ liệu và cấu hình. Kết quả phê duyệt có thể xem trực tiếp trên bảng. Nhóm TNexus cảm ơn hội đồng và sẵn sàng trình diễn lại theo câu hỏi của thầy cô.
+Nguồn: 06, Benchmark B/C và báo cáo ACC-01a (project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md) project-docs/report/phase-17-browser-qa-report.md
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md và video thử nghiệm TN-42.*
+## 16. Kết luận và hướng phát triển
 
-## B1. Ngưỡng tin cậy ảnh hưởng thế nào đến phí API? (Phản biện)
+Thành viên 3   11:00–11:45
 
-Ngưỡng 0,85 là một phương án cân bằng trong thí nghiệm. Tăng ngưỡng có thể cải thiện Macro-F1 nhưng cũng tăng phí. Trên tập 50 thẻ thực tế, mô hình phân loại đúng lĩnh vực của 38 thẻ được giữ lại. Kết quả ấy không áp dụng cho mọi thẻ hoặc mọi tiêu chí.
+Đóng góp của nhóm là tách quyết định chọn cách xử lý khỏi quyết định có cần gọi dịch vụ bên ngoài hay không. Khi trợ lý muốn thay đổi bảng, người có quyền vẫn quyết định và có thể truy lại thao tác. Tiếp theo, nhóm muốn thử trên nhiều đội phần mềm, đo chi phí máy chủ cùng phí API và theo dõi cả thời gian giao việc. Nhóm cũng sẽ kiểm tra thêm các loại hành động, đặc biệt khi nhiều người cùng sửa dữ liệu sau lúc duyệt.
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/01-dataset-and-shift-analysis.md · Benchmark B và C.*
+Nguồn: Tổng hợp trang 13–15, hướng phát triển đề xuất
 
-## B2. Chi phí vận hành gồm những khoản nào? (Phản biện)
+## 17. Cảm ơn hội đồng
 
-Các khoảng giá là giả định trong hồ sơ kinh tế hạ tầng. Khoản tiết kiệm 51,2% chỉ áp dụng cho phí API phân loại. Cần biết số lượt gọi và tài nguyên bổ sung mới tính được điểm hòa vốn.
+Thành viên 3   11:45–12:00
 
-*Tham khảo · project-docs/competition/02-semifinal-and-final/02-tco-and-infrastructure-economics.md*
+Nhóm TNexus xin cảm ơn quý thầy cô đã lắng nghe. Chúng em xin tiếp nhận câu hỏi và sẵn sàng trình diễn lại từng bước trên TeamNexus.
 
-## B3. Nếu AI thiếu tự tin hoặc gặp lỗi thì sao? (Phản biện)
-
-Điểm tin cậy thấp là kết quả phân loại hợp lệ. Lỗi nhà cung cấp là tình huống vận hành khác. Cả hai đều không trao thêm quyền ghi cho trợ lý. Mỗi loại hành động có quy tắc hoàn tác riêng.
-
-*Tham khảo · project-docs/competition/02-semifinal-and-final/03-fallback-and-safety-architecture.md và CreateSubtasksApplier.cs*
-
-## B4. Giá dịch vụ là giả thuyết cần kiểm chứng (Phản biện)
-
-Nhóm sẽ bắt đầu bằng một thử nghiệm nhỏ và đo số người quay lại, thời gian tiết kiệm và chi phí trên mỗi nhóm. Các giả định về mức giá và biên lợi nhuận cần được cập nhật sau thử nghiệm.
-
-*Tham khảo · project-docs/competition/02-semifinal-and-final/04-commercialization-and-gtm-plan.md · Bảng giá dự kiến.*
-
+Nguồn: Tổng hợp trang 15
