@@ -1,0 +1,31 @@
+<template>
+  <section data-composition-id="triage" data-width="1920" data-height="1080" data-duration="14" class="scene">
+    <h1 class="classify"><b>Jev</b>  Phân loại và cảnh báo bảo mật</h1>
+    <div class="frame" data-layout-allow-overflow>
+      <img class="screen result" src="web/triage.png" alt="Phân loại thông minh cho TN-42">
+    </div>
+    <div class="explain" data-layout-allow-overlap>
+      <h2>Hai tầng xử lý của TeamNexus</h2>
+      <div class="tier decide">
+        <div><strong>Phân loại</strong><span class="code">System 1</span></div>
+        <p><em>Jev</em> gợi ý mức ưu tiên. Một số tác vụ phân loại có thể chạy tại chỗ qua <em>ONNX Runtime</em>.</p>
+      </div>
+      <div class="tier reason">
+        <div><strong>Suy luận</strong><span class="code">System 2</span></div>
+        <p><em>DeepSeek</em> đọc ngữ cảnh, tổng hợp tài liệu và giải thích cách xử lý trong Agent Chat.</p>
+      </div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('triage', 14);
+      shot.camera('result', 0, 812, 450, 1.3);
+      shot.camera('result', .25, 779, 571, 2.24, 1.15);
+      shot.camera('result', 3.45, 779, 618, 2.44, 1.15);
+      shot.reveal('explain', 6.3, .54);
+      shot.title('decide', 6.55);
+      shot.title('reason', 9.65);
+      shot.finish();
+    })();
+  </script>
+</template>

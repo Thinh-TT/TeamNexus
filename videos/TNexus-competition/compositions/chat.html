@@ -1,0 +1,35 @@
+<template>
+  <section data-composition-id="chat" data-width="1920" data-height="1080" data-duration="16" class="scene">
+    <h1 class="ask"><b>Agent Chat</b>  Cần kiểm tra bước nào?</h1>
+    <h1 class="source"><b>RAG</b>  Nguồn “Quy trình xác thực”</h1>
+    <h1 class="answer">Kiểm tra <b>phiên đăng nhập mới</b></h1>
+    <div class="frame" data-layout-allow-overflow>
+      <img class="screen chat" src="web/rag.png" alt="Câu hỏi về quy trình xác thực">
+      <div class="line lookup" data-layout-allow-overflow>
+        <img class="screen library" src="web/source.png" alt="Tài liệu Quy trình xác thực trong kho tri thức">
+      </div>
+      <div class="line response" data-layout-allow-overflow>
+        <img class="screen rag" src="web/rag.png" alt="Trả lời dựa trên tài liệu Quy trình xác thực">
+      </div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('chat', 16);
+      shot.title('ask', 0, 5.2);
+      shot.title('source', 5.2, 9);
+      shot.title('answer', 9);
+      shot.camera('chat', 0, 960, 461, .9);
+      shot.camera('chat', .2, 1656, 297, 2.74, 1.4);
+      shot.camera('chat', 2.65, 1680, 259, 3.3, 1);
+      shot.reveal('lookup', 5.2);
+      shot.camera('library', 0, 950, 443, 1.03);
+      shot.camera('library', 5.89, 813, 558, 1.95, 1.15);
+      shot.reveal('response', 9);
+      shot.camera('rag', 0, 1665, 407, 2.52);
+      shot.camera('rag', 10.3, 1665, 493, 3.07, 1.25);
+      shot.camera('rag', 14.1, 1662, 465, 2.54, 1.04);
+      shot.finish();
+    })();
+  </script>
+</template>

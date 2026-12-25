@@ -1,0 +1,34 @@
+<template>
+  <section data-composition-id="mcp" data-width="1920" data-height="1080" data-duration="18" class="scene">
+    <h1 class="read"><b>MCP từ dòng lệnh</b>  Đọc thẻ TN-42</h1>
+    <h1 class="propose"><b>MCP</b>  Đề xuất tách thành hai việc</h1>
+    <h1 class="pending"><b>Chờ duyệt</b>  Bảng vẫn có 7 thẻ</h1>
+    <h1 class="audit">Nhật ký ghi lại đề xuất <b>MCP</b></h1>
+    <div class="frame terminal" data-layout-allow-overflow>
+      <img class="screen" src="mcp/01-read.png" alt="Ứng dụng khách MCP đọc thẻ TN-42">
+      <div class="line request"><img class="screen" src="mcp/02-propose.png" alt="Đề xuất tạo hai thẻ"></div>
+      <div class="line response"><img class="screen" src="mcp/03-pending.png" alt="Đề xuất chờ duyệt, bảng có 7 thẻ"></div>
+      <div class="line log"><img class="screen" src="mcp/04-audit.png" alt="Nhật ký kiểm toán MCP"></div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('mcp', 18);
+      shot.title('read', 0, 4.2);
+      shot.title('propose', 4.2, 9.2);
+      shot.title('pending', 9.2, 14);
+      shot.title('audit', 14);
+      shot.reveal('request', 4.2);
+      shot.reveal('response', 9.2);
+      shot.reveal('log', 14);
+      shot.timeline.fromTo(shot.select('terminal'), {scale:.95}, {scale:1,duration:.66,ease:'power3.out'}, 0);
+      shot.timeline.to(shot.select('terminal'), {scale:1.08,duration:1.2,ease:'power2.inOut'}, 1.8);
+      shot.timeline.to(shot.select('terminal'), {scale:1,duration:.6,ease:'power3.out'}, 4.2);
+      shot.timeline.to(shot.select('terminal'), {scale:1.07,duration:1.3,ease:'power2.inOut'}, 6.3);
+      shot.timeline.to(shot.select('terminal'), {scale:1,duration:.65,ease:'power3.out'}, 9.2);
+      shot.timeline.to(shot.select('terminal'), {scale:1.08,duration:1.24,ease:'power2.inOut'}, 11.4);
+      shot.timeline.to(shot.select('terminal'), {scale:1,duration:.55,ease:'power3.out'}, 14);
+      shot.finish();
+    })();
+  </script>
+</template>

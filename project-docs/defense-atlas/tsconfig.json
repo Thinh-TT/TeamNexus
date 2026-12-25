@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2023"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "strict": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "allowArbitraryExtensions": true,
+    "noUncheckedSideEffectImports": false,
+    "paths": {
+      "react": [
+        "../../frontend/node_modules/@types/react"
+      ],
+      "react/*": [
+        "../../frontend/node_modules/@types/react/*"
+      ],
+      "react-dom/*": [
+        "../../frontend/node_modules/@types/react-dom/*"
+      ],
+      "antd": [
+        "../../frontend/node_modules/antd"
+      ],
+      "antd/*": [
+        "../../frontend/node_modules/antd/*"
+      ],
+      "@ant-design/icons": [
+        "../../frontend/node_modules/@ant-design/icons"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}
