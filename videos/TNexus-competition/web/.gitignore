@@ -1,0 +1,7 @@
+host/
+*.tmp
+*.flag
+*.log
+playwright-*
+mcp/
+problem.png

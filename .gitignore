@@ -528,3 +528,5 @@ videos/**/assets/audio/vo/*.merged.wav
 videos/**/assets/audio/vo/*.concat.txt
 videos/**/assets/audio/vo/_sil_*.wav
 videos/**/assets/audio/vo/test*
+
+*.zip

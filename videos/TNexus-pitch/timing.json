@@ -1,0 +1,204 @@
+{
+  "Bao-ve": [
+    {
+      "page": 1,
+      "title": "TeamNexus",
+      "speaker": 1,
+      "seconds": 15
+    },
+    {
+      "page": 2,
+      "title": "Ba vấn đề nghiên cứu",
+      "speaker": 1,
+      "seconds": 35
+    },
+    {
+      "page": 3,
+      "title": "Mục tiêu và phạm vi",
+      "speaker": 1,
+      "seconds": 30
+    },
+    {
+      "page": 4,
+      "title": "Đóng góp mới",
+      "speaker": 1,
+      "seconds": 40
+    },
+    {
+      "page": 5,
+      "title": "TN-42",
+      "speaker": 1,
+      "seconds": 35
+    },
+    {
+      "page": 6,
+      "title": "Hybrid AI",
+      "speaker": 1,
+      "seconds": 40
+    },
+    {
+      "page": 7,
+      "title": "Chưng cất và phân loại theo tầng",
+      "speaker": 1,
+      "seconds": 45
+    },
+    {
+      "page": 8,
+      "title": "Thiết kế thực nghiệm",
+      "speaker": 2,
+      "seconds": 50
+    },
+    {
+      "page": 9,
+      "title": "Kiến trúc tổng thể",
+      "speaker": 2,
+      "seconds": 35
+    },
+    {
+      "page": 10,
+      "title": "Định tuyến theo độ tin cậy",
+      "speaker": 2,
+      "seconds": 40
+    },
+    {
+      "page": 11,
+      "title": "Kiểm soát và truy vết",
+      "speaker": 2,
+      "seconds": 55
+    },
+    {
+      "page": 12,
+      "title": "Theo dấu TN-42",
+      "speaker": 2,
+      "seconds": 60
+    },
+    {
+      "page": 13,
+      "title": "Phí và chất lượng",
+      "speaker": 3,
+      "seconds": 70
+    },
+    {
+      "page": 14,
+      "title": "Thẻ thực tế",
+      "speaker": 3,
+      "seconds": 55
+    },
+    {
+      "page": 15,
+      "title": "Đánh giá mục tiêu",
+      "speaker": 3,
+      "seconds": 55
+    },
+    {
+      "page": 16,
+      "title": "Kết luận và hướng phát triển",
+      "speaker": 3,
+      "seconds": 45
+    },
+    {
+      "page": 17,
+      "title": "Cảm ơn hội đồng",
+      "speaker": 3,
+      "seconds": 15
+    }
+  ],
+  "Du-thi": [
+    {
+      "page": 1,
+      "title": "TeamNexus",
+      "speaker": 1,
+      "seconds": 15
+    },
+    {
+      "page": 2,
+      "title": "Lỗi đăng nhập TN-42",
+      "speaker": 1,
+      "seconds": 40
+    },
+    {
+      "page": 3,
+      "title": "Bốn trụ cột AI",
+      "speaker": 1,
+      "seconds": 40
+    },
+    {
+      "page": 4,
+      "title": "Hybrid AI",
+      "speaker": 1,
+      "seconds": 55
+    },
+    {
+      "page": 5,
+      "title": "Hiệu quả phân loại",
+      "speaker": 1,
+      "seconds": 50
+    },
+    {
+      "page": 6,
+      "title": "Agent Chat và RAG",
+      "speaker": 2,
+      "seconds": 40
+    },
+    {
+      "page": 7,
+      "title": "Stateless MCP",
+      "speaker": 2,
+      "seconds": 55
+    },
+    {
+      "page": 8,
+      "title": "Kiểm soát và truy vết",
+      "speaker": 2,
+      "seconds": 40
+    },
+    {
+      "page": 9,
+      "title": "Theo dấu TN-42",
+      "speaker": 2,
+      "seconds": 80
+    },
+    {
+      "page": 10,
+      "title": "Chi phí vận hành",
+      "speaker": 3,
+      "seconds": 40
+    },
+    {
+      "page": 11,
+      "title": "Thử nghiệm thị trường",
+      "speaker": 3,
+      "seconds": 50
+    },
+    {
+      "page": 12,
+      "title": "Trải nghiệm TeamNexus",
+      "speaker": 3,
+      "seconds": 35
+    },
+    {
+      "page": 13,
+      "title": "Ngưỡng phân loại",
+      "speaker": null,
+      "seconds": 0
+    },
+    {
+      "page": 14,
+      "title": "Điểm hòa vốn",
+      "speaker": null,
+      "seconds": 0
+    },
+    {
+      "page": 15,
+      "title": "Dự phòng và quyền thao tác",
+      "speaker": null,
+      "seconds": 0
+    },
+    {
+      "page": 16,
+      "title": "Kinh tế đơn vị",
+      "speaker": null,
+      "seconds": 0
+    }
+  ]
+}

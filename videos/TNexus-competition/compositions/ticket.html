@@ -1,0 +1,24 @@
+<template>
+  <section data-composition-id="ticket" data-width="1920" data-height="1080" data-duration="8" class="scene">
+    <h1><b class="code">TN-42</b>  Lỗi đăng nhập sau khi đổi mật khẩu</h1>
+    <div class="frame" data-layout-allow-overflow>
+      <img class="screen board" src="web/board.png" alt="Bảng phát hành phiên bản 2.0">
+      <div class="line detail" data-layout-allow-overflow>
+        <img class="screen task" src="web/task.png" alt="Chi tiết công việc TN-42">
+      </div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('ticket', 8);
+      shot.camera('board', 0, 960, 462, .9);
+      shot.camera('board', .65, 573, 365, 1.85, 1.55);
+      shot.camera('board', 2.6, 530, 329, 2.15, .72);
+      shot.reveal('detail', 3.6, .44);
+      shot.camera('task', 0, 959, 483, .94);
+      shot.camera('task', 4.5, 782, 305, 1.82, 1.3);
+      shot.camera('task', 6.6, 783, 379, 2.1, 1.15);
+      shot.finish();
+    })();
+  </script>
+</template>

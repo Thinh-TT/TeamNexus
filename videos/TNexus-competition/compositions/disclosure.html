@@ -1,0 +1,13 @@
+<template>
+  <div data-composition-id="disclosure" data-width="600" data-height="56" data-duration="77" class="notice">
+    <img src="assets/logo.svg" alt="">Dữ liệu thử nghiệm · Phản hồi AI mô phỏng
+  </div>
+  <script>
+    (() => {
+      const shot = scene('disclosure', 77);
+      shot.timeline.to(shot.select('notice'), {color:'#e9efff',duration:.2},14.45);
+      shot.timeline.to(shot.select('notice'), {color:'#435472',duration:.15},21.85);
+      shot.finish();
+    })();
+  </script>
+</template>

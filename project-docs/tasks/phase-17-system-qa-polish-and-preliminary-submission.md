@@ -198,3 +198,11 @@
 - **Kịch bản Video & Ảnh Minh họa (`02-kich-ban-video-demo-motion.md`, `03-chu-thich-5-anh.md`, `assets/01..02`):** Cập nhật kịch bản `3m45s` (`608` từ / `~670` âm tiết); tái dựng và kiểm duyệt thị giác 2 ảnh PNG `1920×1080` — `01-architecture-hybrid-ai-mcp.png` (`613,1 KB`) và `02-benchmark-onnx-cascading.png` (`485,8 KB`) bảo đảm `0` chồng nhãn, `0` cắt chữ, sắc nét dấu tiếng Việt.
 
 **Kiểm chứng.** Không chỉnh sửa mã nguồn Backend/Frontend/Tests/ML Pipeline. Chạy script kiểm định tự động xác nhận `0` thẻ `[TRACK_B:*]`, `5/5` mục `2.2–2.6` đạt chuẩn Rich Text và ngưỡng độ dài (`2.881–4.499` ký tự Plain), `2/2` ảnh tái xuất đúng `1920×1080` và `<= 2 MB`, đã duyệt thị giác trực tiếp.
+
+### 24/12/2026 — Defense Atlas · Kiến thức nền
+
+- **K1** Dùng một danh mục trong [content/study.mjs](../defense-atlas/content/study.mjs) cho 27 bài, 12 nhóm, 6 lộ trình, 102 mục từ và 27 tình huống phản biện. Liên kết bài với mã luồng và bước để mở trích đoạn sẵn có.
+- **K2** Lưu hai dấu đã học và cần ôn riêng trên trình duyệt. Nếu trình duyệt chặn lưu trữ, hiển thị cảnh báo và giữ trạng thái trong phiên.
+- **L1** Thẻ nhớ và trắc nghiệm dùng cùng 81 câu để người học có thể tự nhớ trước rồi nhận diện phương án sai. Điểm chỉ áp dụng cho lượt làm bài.
+- **BUG1** Đoạn địa chỉ trống bị chuyển thành số 0 khiến bài mở tự do hiện lộ trình đầu tiên. Đã xử lý riêng và bổ sung kiểm tra hồi quy.
+- **T1** Khi kiểm thử bàn phím và tìm kiếm, đợi bước hoặc tiêu đề hiển thị sau khi đổi địa chỉ. Bản giải nén chạy thành công 18 lượt kiểm tra hiển thị trên mỗi trình duyệt Chrome và Edge, gồm tệp ngoại tuyến, HTTP cục bộ và kích thước di động mô phỏng. Chrome mở cả 225 luồng và kiểm tra liên kết hai chiều của 27 bài. Build, TypeScript, Oxlint và kiểm tra dữ liệu Atlas trả mã 0. Không chạy lại bộ kiểm thử ứng dụng chính.

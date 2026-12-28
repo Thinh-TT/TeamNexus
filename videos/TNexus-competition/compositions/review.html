@@ -1,0 +1,58 @@
+<template>
+  <section data-composition-id="review" data-width="1920" data-height="1080" data-duration="21" class="scene">
+    <h1 class="before"><b>7 thẻ</b>  Người quản lý xem đề xuất</h1>
+    <h1 class="accept"><b>9 thẻ</b>  Hai việc mới sau khi duyệt</h1>
+    <h1 class="undo">Người quản lý chọn <b>Hoàn tác</b></h1>
+    <h1 class="after"><b>7 thẻ</b>  TN-42 vẫn ở cột Cần làm</h1>
+    <div class="frame" data-layout-allow-overflow>
+      <img class="screen pending" src="web/pending.png" alt="Đề xuất tạo hai công việc chờ phê duyệt">
+      <div class="line created" data-layout-allow-overflow>
+        <img class="screen approved" src="web/approved.png" alt="Hai thẻ mới trên bảng">
+      </div>
+      <div class="line nine" data-layout-allow-overflow>
+        <img class="screen result" src="web/nine.png" alt="Bảng có 9 thẻ, bao gồm TN-43 và TN-44">
+      </div>
+      <div class="line history" data-layout-allow-overflow>
+        <img class="screen approvedAgain" src="web/approved.png" alt="Lịch sử hành động AI và nút Hoàn tác hành động">
+      </div>
+      <div class="line confirm" data-layout-allow-overflow>
+        <img class="screen confirming" src="web/confirm.png" alt="Xác nhận hoàn tác">
+      </div>
+      <div class="line undone" data-layout-allow-overflow>
+        <img class="screen deleted" src="web/undone.png" alt="Đã hoàn tác">
+      </div>
+      <div class="line restored" data-layout-allow-overflow>
+        <img class="screen board" src="web/restored.png" alt="Bảng trở về 7 thẻ">
+      </div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('review', 21);
+      shot.title('before', 0, 5.35);
+      shot.title('accept', 5.35, 12.4);
+      shot.title('undo', 12.4, 16.1);
+      shot.title('after', 16.1);
+      shot.camera('pending', 0, 960, 460, .9);
+      shot.camera('pending', .28, 1555, 403, 2.06, 1.32);
+      shot.camera('pending', 3.3, 1578, 481, 2.4, 1.2);
+      shot.reveal('created', 5.35, .33);
+      shot.camera('approved', 0, 1578, 481, 2.4);
+      shot.reveal('nine', 6.35, .33);
+      shot.camera('result', 0, 960, 487, .9);
+      shot.camera('result', 7.9, 510, 691, 2.02, 1.12);
+      shot.camera('result', 10.65, 960, 499, .9, 1.18);
+      shot.reveal('history', 12.05, .33);
+      shot.camera('approvedAgain', 0, 1556, 407, 2.1);
+      shot.camera('approvedAgain', 12.32, 1550, 500, 2.35, 1.02);
+      shot.reveal('confirm', 13.95, .28);
+      shot.camera('confirming', 0, 1495, 508, 2.02);
+      shot.reveal('undone', 16.1, .28);
+      shot.camera('deleted', 0, 1552, 379, 2.16);
+      shot.reveal('restored', 18.25, .28);
+      shot.camera('board', 0, 960, 461, .9);
+      shot.camera('board', 19.35, 573, 363, 1.52, 1.24);
+      shot.finish();
+    })();
+  </script>
+</template>

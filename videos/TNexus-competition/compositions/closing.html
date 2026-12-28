@@ -1,0 +1,18 @@
+<template>
+  <section data-composition-id="closing" data-width="1920" data-height="1080" data-duration="3" class="scene close">
+    <div>
+      <img src="assets/logo.svg" alt="Biểu trưng TeamNexus">
+      <strong>TeamNexus</strong>
+      <p>AI đề xuất. Người quản lý quyết định.</p>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const shot = scene('closing', 3);
+      shot.timeline.from('#closing img', {scale:.7, duration:.72, ease:'power3.out'}, 0);
+      shot.timeline.from('#closing strong', {opacity:0, y:22, duration:.44, ease:'power3.out'}, .16);
+      shot.timeline.from('#closing p', {opacity:0, y:16, duration:.42, ease:'power3.out'}, .42);
+      shot.finish();
+    })();
+  </script>
+</template>

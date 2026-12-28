@@ -1,0 +1,32 @@
+* { box-sizing: border-box }
+body { margin: 0; font: 500 32px 'Be Vietnam Pro', sans-serif; color: #102345 }
+#film, .scene { position: relative; width: 1920px; height: 1080px; overflow: hidden }
+#film { background: #edf2fc; --accent: #553bd8 }
+.scene { background: linear-gradient(127deg, #fbfdff, #e6efff 78%, #eae5ff) }
+h1 { position: absolute; left: 116px; top: 76px; margin: 0; font-size: 48px; line-height: 1.35; font-weight: 700; letter-spacing: -1.6px; white-space: nowrap }
+h1 b { color: var(--accent) }
+.code { font: 600 34px 'JetBrains Mono', monospace; letter-spacing: -.6px }
+#disclosure { position: absolute; right: 110px; top: 86px; z-index: 10 }
+#disclosure .notice { display: flex; align-items: center; justify-content: flex-end; gap: 14px; font-weight: 500; font-size: 25px; color: #435472; white-space: nowrap }
+#disclosure img { width: 51px; height: 51px }
+.frame { position: absolute; top: 174px; left: 96px; width: 1728px; height: 830px; overflow: hidden; background: white; border-radius: 24px; box-shadow: 0 18px 55px #20367021 }
+.screen { width: 1920px; height: 1080px; transform-origin: top left; position: absolute; top: 0; left: 0 }
+.terminal { background: #0c1527 }
+.line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden }
+.frame .line { background: #fff }
+.terminal .line { background: #0c1527 }
+.terminal { width: 1472px; height: 828px; left: 224px }
+.terminal .screen { width: 1472px; height: 828px }
+.close { background: #fafcff; display: grid; place-items: center; text-align: center }
+.close img { width: 252px; height: 252px }
+.close strong { display: block; margin-top: 12px; font-size: 110px; letter-spacing: -5px }
+.close p { margin: 34px 0 0; color: var(--accent); font-size: 45px; font-weight: 600; letter-spacing: -1px }
+.explain { position: absolute; inset: 0; background: #152344; color: white; padding: 170px 190px 0 }
+.explain h2 { margin: 0 0 80px; font-weight: 700; font-size: 64px; letter-spacing: -2px }
+.tier { display: grid; grid-template-columns: 410px 1fr; align-items: center; padding: 50px 0; border-top: 2px solid #ffffff42 }
+.tier strong { font-size: 48px; display: block; margin-bottom: 16px }
+.tier span { color: #c2bcff }
+.tier p { margin: 0; font-size: 39px; line-height: 1.55; max-width: 960px }
+.reason span { color: #7adde4 }
+.explain p em { color: #c2bcff; font-style: normal; font-weight: 700 }
+.reason p em { color: #7adde4 }
